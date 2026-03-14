@@ -37,7 +37,7 @@
                 <!-- Sidebar -->
                 @include('layouts.clients.aside')
                 <!-- Main content -->
-                <div id="main-content" class="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg shadow-sm">
+                <div id="main-content" class="flex-1 min-w-0 relative z-0 bg-white border border-gray-200 rounded-lg shadow-sm">
                     <main class="p-6 lg:p-8">
                         {{ $slot }}
                     </main>
