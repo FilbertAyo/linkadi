@@ -17,37 +17,54 @@ class PaymentService
     {
         try {
             DB::transaction(function () use ($order, $paymentData) {
+                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->first();
+                if (!$lockedOrder) {
+                    throw new \RuntimeException('Order not found during payment processing.');
+                }
+
+                if ($lockedOrder->payment_status === 'paid') {
+                    Log::info('Payment already processed, skipping duplicate', [
+                        'order_id' => $lockedOrder->id,
+                        'reference' => $paymentData['reference'] ?? null,
+                    ]);
+                    return;
+                }
+
                 // Update order payment status
-                $order->update([
+                $lockedOrder->update([
                     'payment_status' => 'paid',
-                    'payment_method' => $paymentData['method'] ?? 'manual',
-                    'payment_reference' => $paymentData['reference'] ?? null,
+                    'payment_method' => $paymentData['method'] ?? $lockedOrder->payment_method ?? 'manual',
+                    'payment_reference' => $paymentData['reference'] ?? $lockedOrder->payment_reference,
                     'paid_at' => now(),
                     'status' => 'processing',
                 ]);
                 
                 // Activate all NFC cards and their profiles
-                $nfcCards = NfcCard::where('order_id', $order->id)->get();
+                $nfcCards = NfcCard::where('order_id', $lockedOrder->id)->lockForUpdate()->get();
                 
                 foreach ($nfcCards as $card) {
+                    $cardStartDate = $card->expires_at && $card->expires_at->isFuture()
+                        ? $card->expires_at->copy()
+                        : now();
+
                     // Activate card
                     $card->update([
                         'status' => 'pending_production',
-                        'activated_at' => now(),
-                        'expires_at' => now()->addYear(),
+                        'activated_at' => $card->activated_at ?? now(),
+                        'expires_at' => $cardStartDate->addMonths(12),
                     ]);
                     
                     // Activate profile
                     $profile = $card->profile;
                     if ($profile) {
-                        $profile->activate(12); // 12 months subscription
+                        $profile->renew(12);
                     }
                 }
                 
                 Log::info('Payment processed successfully', [
-                    'order_id' => $order->id,
-                    'amount' => $order->total_price,
-                    'method' => $paymentData['method'] ?? 'manual',
+                    'order_id' => $lockedOrder->id,
+                    'amount' => $lockedOrder->total_price,
+                    'method' => $paymentData['method'] ?? $lockedOrder->payment_method ?? 'manual',
                 ]);
             });
             

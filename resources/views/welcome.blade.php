@@ -1,38 +1,19 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@extends('layouts.landing')
 
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Linkadi - Digital Identity & NFC Business Cards</title>
+@section('title', 'Linkadi - Digital Identity & NFC Business Cards')
 
-    <!-- Meta SEO -->
-    <meta name="description" content="Linkadi is a digital identity and NFC business card platform. Create your digital profile once, share it with a tap using NFC cards or QR codes.">
-    <meta name="robots" content="index, follow">
-    <meta name="language" content="English">
-    <meta name="author" content="Linkadi">
+@section('meta_description', 'Linkadi is a digital identity and NFC business card platform. Create your digital profile once, share it with a tap using NFC cards or QR codes.')
 
+@push('meta')
     <!-- Social media share -->
     <meta property="og:title" content="Linkadi - Digital Identity & NFC Business Cards">
     <meta property="og:site_name" content="Linkadi">
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:description" content="Create your digital identity once, share it forever with NFC cards or QR codes. Update your profile anytime without reprogramming your card.">
     <meta property="og:type" content="website">
+@endpush
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-    <!-- Scripts -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-
-<body class="antialiased font-sans">
-
-     @include('layouts.landing.navigation')
-
+@section('content')
     <!-- Hero Section -->
     <section class="bg-white">
         <div class="grid max-w-screen-xl px-4 pt-20 pb-8 mx-auto lg:gap-8 xl:gap-0 lg:py-16 lg:grid-cols-12 lg:pt-28">
@@ -181,10 +162,7 @@
             <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                 @foreach($packages->flatten() as $package)
                 <div class="flex flex-col p-6 mx-auto max-w-lg text-center text-gray-900 bg-white border border-gray-200 rounded-lg shadow xl:p-8">
-                    @if($package->image)
-                    <img src="{{ $package->image_url }}" alt="{{ $package->name }}" class="w-full h-48 object-cover rounded-lg mb-4">
-                    @endif
-
+                  
                     <h3 class="mb-4 text-2xl font-semibold">{{ $package->name }}</h3>
 
                     @if($package->description)
@@ -228,8 +206,6 @@
             @endif
         </div>
     </section>
-
-
 
     <!-- FAQ Section -->
     <section id="faq" class="white mt-3">
@@ -293,13 +269,8 @@
             </div>
         </div>
     </section>
+@endsection
 
-    <!-- Footer -->
-    @include('layouts.landing.footer')
-
-    <!-- Flowbite JS for accordion -->
+@push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
-
-</body>
-
-</html>
+@endpush

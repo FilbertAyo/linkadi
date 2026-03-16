@@ -27,8 +27,10 @@ class SendWelcomeEmail
      */
     public function handle(Registered $event): void
     {
-        // Send welcome email to the newly registered user
-        Mail::to($event->user->email)->send(new WelcomeEmail($event->user));
+        // Send welcome email from info@ to the newly registered user
+        Mail::mailer('info')
+            ->to($event->user->email)
+            ->send(new WelcomeEmail($event->user));
     }
 
     /**

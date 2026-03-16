@@ -32,6 +32,7 @@ class Order extends Model
         'payment_status',
         'payment_method',
         'payment_reference',
+        'zenopay_order_id',
         'paid_at',
         'shipping_address',
         'notes',

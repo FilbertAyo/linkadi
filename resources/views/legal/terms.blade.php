@@ -1,0 +1,27 @@
+@extends('layouts.landing')
+
+@section('title', 'Terms of Service - Linkadi')
+
+@section('meta_description', 'Linkadi Terms of Service. Rules and guidelines for using our digital identity and NFC card platform.')
+
+@section('body_class', 'bg-gray-50')
+
+@section('content')
+    <section class="bg-gray-50">
+        <div class="max-w-screen-xl px-4 py-8 mx-auto lg:py-24 lg:px-6">
+            <h1 class="text-3xl font-bold text-gray-900 md:text-4xl">Terms of Service</h1>
+            <p class="mt-2 text-gray-500">Last updated: {{ now()->format('F j, Y') }}</p>
+
+            <div class="mt-10 text-gray-700 prose prose-gray max-w-none">
+                @if(!empty($content))
+                    {!! nl2br(e($content)) !!}
+                @else
+                    <p class="text-sm text-gray-500">
+                        Terms of Service content has not been configured yet. Please ask an administrator to update it in the admin settings panel.
+                    </p>
+                @endif
+            </div>
+          
+        </div>
+    </section>
+@endsection

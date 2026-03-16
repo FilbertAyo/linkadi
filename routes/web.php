@@ -10,6 +10,8 @@ use App\Http\Controllers\Client\QrCodeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
+Route::get('privacy', [App\Http\Controllers\LegalController::class, 'privacy'])->name('privacy');
+Route::get('terms', [App\Http\Controllers\LegalController::class, 'terms'])->name('terms');
 
 Route::get('packages/{package:slug}', [PackageController::class, 'show'])
     ->name('packages.show');
@@ -46,6 +48,8 @@ Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(func
             ->name('show');
         Route::get('/{order}/payment', [OrderController::class, 'payment'])
             ->name('payment');
+        Route::get('/{order}/payment-status', [OrderController::class, 'paymentStatus'])
+            ->name('payment-status');
         Route::post('/{order}/process-payment', [OrderController::class, 'processPayment'])
             ->name('process-payment');
     });
@@ -105,12 +109,17 @@ Route::middleware(['auth'])->group(function () {
         ->name('profile.qr.card');
 });
 
-// Webhook routes (no auth - verified via signature)
+// Webhook routes (no auth - verified via signature/key)
 Route::prefix('webhooks')->name('webhooks.')->group(function () {
     Route::post('/mpesa', [App\Http\Controllers\Webhook\PaymentWebhookController::class, 'mpesa'])
+        ->middleware('throttle:60,1')
         ->name('mpesa');
     Route::post('/stripe', [App\Http\Controllers\Webhook\PaymentWebhookController::class, 'stripe'])
+        ->middleware('throttle:60,1')
         ->name('stripe');
+    Route::post('/zenopay', [App\Http\Controllers\Webhook\PaymentWebhookController::class, 'zenopay'])
+        ->middleware('throttle:60,1')
+        ->name('zenopay');
 });
 
 // Admin routes - protected with admin middleware and rate limiting
@@ -146,6 +155,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->name('orders.mark-paid');
     Route::post('orders/{order}/refund', [App\Http\Controllers\Admin\OrderController::class, 'refund'])
         ->name('orders.refund');
+
+    // Payment transaction monitoring
+    Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])
+        ->name('transactions.index');
     
     // NFC Card management routes
     Route::prefix('nfc-cards')->name('nfc-cards.')->group(function () {
@@ -168,6 +181,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Manual payment confirmation
     Route::post('/payment/manual-confirm', [App\Http\Controllers\Webhook\PaymentWebhookController::class, 'manualConfirm'])
         ->name('payment.manual-confirm');
+
+    // Settings - legal & platform
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\SettingsController::class, 'index'])
+            ->name('index');
+        Route::post('/', [App\Http\Controllers\Admin\SettingsController::class, 'updateGeneral'])
+            ->name('update');
+        Route::get('/legal', [App\Http\Controllers\Admin\SettingsController::class, 'editLegal'])
+            ->name('legal.edit');
+        Route::post('/legal', [App\Http\Controllers\Admin\SettingsController::class, 'updateLegal'])
+            ->name('legal.update');
+    });
 });
 
 require __DIR__.'/auth.php';

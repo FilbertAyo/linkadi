@@ -101,6 +101,13 @@ class extends Component
             @enderror
         </div>
 
+        <p class="text-sm text-gray-600">
+            By creating an account, you agree to our
+            <a href="{{ route('privacy') }}" class="text-brand-600 hover:underline" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            and
+            <a href="{{ route('terms') }}" class="text-brand-600 hover:underline" target="_blank" rel="noopener noreferrer">Terms of Service</a>.
+        </p>
+
         <x-primary-button>
             Create account
         </x-primary-button>

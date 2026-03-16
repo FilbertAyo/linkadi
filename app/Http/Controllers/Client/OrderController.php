@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\ZenoPayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
@@ -93,24 +95,62 @@ class OrderController extends Controller
     /**
      * Process payment for an order.
      */
-    public function processPayment(Order $order, Request $request)
+    public function processPayment(Order $order, Request $request, ZenoPayService $zenopayService)
     {
         // Ensure user can only pay for their own orders
         if ($order->user_id !== Auth::id()) {
             abort(403, 'Unauthorized access to this order.');
         }
         
-        // Validate payment request
-        $validated = $request->validate([
-            'payment_method' => ['required', 'in:mpesa,tigo_pesa,airtel_money,halopesa'],
-            'phone_number' => ['required', 'regex:/^0[67]\d{8}$/'],
-        ]);
-        
         // Check if order is already paid
         if ($order->payment_status === 'paid') {
             return redirect()->route('dashboard.orders.show', $order)
                 ->with('info', 'This order has already been paid.');
         }
+
+        $paymentMethod = $request->input('payment_method');
+
+        // ZenoPay online payment
+        if ($paymentMethod === 'zenopay') {
+            $validated = $request->validate([
+                'payment_method' => ['required', 'in:zenopay'],
+                'phone_number' => ['required', 'regex:/^07[0-9]{8}$/', 'size:10'],
+                'buyer_email' => ['nullable', 'email'],
+                'buyer_name' => ['nullable', 'string', 'max:255'],
+                'retry' => ['nullable', 'boolean'],
+            ], [
+                'phone_number.regex' => 'Phone must be 10 digits starting with 07 (e.g. 0755237692).',
+                'phone_number.size' => 'Phone must be exactly 10 digits (e.g. 0755237692).',
+            ]);
+            $retry = (bool) ($validated['retry'] ?? false);
+
+            if ($order->payment_status === 'pending' && !empty($order->zenopay_order_id) && !$retry) {
+                return redirect()->route('dashboard.orders.payment', $order)
+                    ->with('info', 'Payment is already in progress. If your phone did not receive a prompt, use "Resend prompt".');
+            }
+
+            if ($retry && $order->updated_at && $order->updated_at->gt(now()->subSeconds(20))) {
+                return redirect()->route('dashboard.orders.payment', $order)
+                    ->with('info', 'Please wait a few seconds before retrying another prompt.');
+            }
+
+            $email = $validated['buyer_email'] ?? Auth::user()->email ?? '';
+            $name = $validated['buyer_name'] ?? Auth::user()->name ?? '';
+            $result = $zenopayService->initiatePayment($order, $validated['phone_number'], $email, $name, $retry);
+            if ($result['success']) {
+                return redirect()->route('dashboard.orders.payment', $order)
+                    ->with('success', $result['message']);
+            }
+            return redirect()->back()
+                ->with('error', $result['message'])
+                ->withInput($request->only('phone_number', 'buyer_email', 'buyer_name'));
+        }
+
+        // Legacy/mock: other mobile money methods (mpesa, tigo_pesa, etc.)
+        $validated = $request->validate([
+            'payment_method' => ['required', 'in:mpesa,tigo_pesa,airtel_money,halopesa'],
+            'phone_number' => ['required', 'regex:/^0[67]\d{8}$/'],
+        ]);
         
         // For now, simulate successful payment (mock data)
         // In production, this would integrate with actual payment gateway
@@ -190,6 +230,23 @@ class OrderController extends Controller
             ->with('success', $successMessage);
     }
     
+    /**
+     * Return payment status as JSON (for polling).
+     * Only reads from DB – does not call ZenoPay, so the phone prompt is never triggered by polling.
+     */
+    public function paymentStatus(Order $order)
+    {
+        if ($order->user_id !== Auth::id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $order->refresh();
+
+        return response()->json([
+            'status' => $order->payment_status,
+        ]);
+    }
+
     /**
      * Show pending payment orders (cart/invoices).
      */

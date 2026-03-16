@@ -29,10 +29,7 @@
                         <li>
                         <x-nav-link href="/#packages">Packages</x-nav-link>
                         </li>
-                       
-                        <li>
-                        <x-nav-link href="/#faq">FAQ</x-nav-link>
-                        </li>
+                      
                     </ul>
                 </div>
                         </div>

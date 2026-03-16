@@ -19,8 +19,8 @@
             <div>
                 <h3 class="mb-6 text-sm font-semibold text-white uppercase">Legal</h3>
                 <ul class="text-gray-300">
-                    <li class="mb-4"><a href="#" class="hover:underline">Privacy Policy</a></li>
-                    <li class="mb-4"><a href="#" class="hover:underline">Terms of Service</a></li>
+                    <li class="mb-4"><a href="{{ route('privacy') }}" class="hover:underline">Privacy Policy</a></li>
+                    <li class="mb-4"><a href="{{ route('terms') }}" class="hover:underline">Terms of Service</a></li>
                 </ul>
             </div>
             <div>
@@ -56,7 +56,9 @@
             <a href="{{ route('welcome') }}" class="flex items-center justify-center mb-5 text-2xl font-semibold text-white">
                 <img src="{{ asset('images/logo-white.svg') }}" class="h-6 sm:h-9" alt="Linkadi Logo" />
             </a>
-            <span class="block text-sm text-center text-gray-400">© {{ date('Y') }} Linkadi™. All Rights Reserved.</span>
+         <p class="mt-2 text-sm text-center text-gray-500">
+            © {{ date('Y') }} Linkadi. Powered by <a href="https://soscom.co.tz" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white hover:underline">Soscom Technologies</a>
+            </p>
         </div>
     </div>
 </footer>

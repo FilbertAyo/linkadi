@@ -15,9 +15,6 @@
         profiles = config.profiles || [];
         availableColors = config.availableColors || [];
         
-        // Debug: Log available colors to console
-        console.log('Available card colors from database:', availableColors);
-
         // Initialize on DOM ready
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initializeCheckout);
@@ -27,17 +24,28 @@
     };
 
     function initializeCheckout() {
-        console.log('Page loaded, initializing...');
-        console.log('Profiles:', profiles);
-        console.log('Subscription options:', subscriptionOptions);
-        
         updateCards();
         updatePrice();
 
+        // Order Now button: show Processing... and disable on submit to prevent double-clicks
+        const form = document.getElementById('checkoutForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitBtnText = document.getElementById('submitBtnText');
+        const submitBtnLoading = document.getElementById('submitBtnLoading');
+        if (form && submitBtn && submitBtnText && submitBtnLoading) {
+            form.addEventListener('submit', function() {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                submitBtnText.classList.add('hidden');
+                submitBtnLoading.classList.remove('hidden');
+                submitBtnLoading.classList.add('inline-flex');
+            });
+        }
+
         // Also run as backup
         setTimeout(() => {
-            if (!document.getElementById('cardsContainer').innerHTML.trim()) {
-                console.log('Cards not generated, running now...');
+            const cardsContainer = document.getElementById('cardsContainer');
+            if (cardsContainer && !cardsContainer.innerHTML.trim()) {
                 updateCards();
                 updatePrice();
             }
@@ -46,16 +54,23 @@
 
     // Make functions globally available
     window.updateCards = function() {
-        const quantity = parseInt(document.getElementById('quantity').value);
-        document.getElementById('hiddenQuantity').value = quantity;
-
+        const quantityEl = document.getElementById('quantity');
+        const hiddenQuantityEl = document.getElementById('hiddenQuantity');
+        const bulkToggleEl = document.getElementById('useSameConfig');
         const bulkSection = document.getElementById('bulkConfigSection');
         const container = document.getElementById('cardsContainer');
+
+        if (!quantityEl || !hiddenQuantityEl || !bulkToggleEl || !bulkSection || !container) {
+            return;
+        }
+
+        const quantity = parseInt(quantityEl.value, 10) || 1;
+        hiddenQuantityEl.value = quantity;
 
         bulkSection.style.display = quantity > 1 ? 'block' : 'none';
 
         if (quantity === 1) {
-            document.getElementById('useSameConfig').checked = false;
+            bulkToggleEl.checked = false;
             useBulkConfig = false;
         }
 
@@ -64,7 +79,8 @@
     };
 
     window.toggleBulkConfig = function() {
-        useBulkConfig = document.getElementById('useSameConfig').checked;
+        const bulkToggleEl = document.getElementById('useSameConfig');
+        useBulkConfig = bulkToggleEl ? bulkToggleEl.checked : false;
         updateCards();
     };
 
@@ -94,11 +110,6 @@
         // Use available colors from package - no fallback, use only what's in database
         const colors = Array.isArray(availableColors) ? availableColors : [];
         
-        // Debug: Log colors being used
-        if (index === 0) {
-            console.log('Colors being used for card options:', colors);
-        }
-        
         const defaultColor = colors.length > 0 ? colors[0] : null;
         const colorOptions = colors.length > 0 
             ? colors.map(c => `<option value="${c}" ${index === 0 && c === defaultColor ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('')
@@ -127,12 +138,17 @@
                         <input type="text" name="${prefix}[printing_text]" placeholder="Text to print" class="mt-1 w-full rounded-md border-gray-300 text-sm">
                     </span>
                 </label>
-            </div> --!>
+            </div> -->
         `;
     }
 
     window.updatePrice = function() {
-        const quantity = parseInt(document.getElementById('quantity').value) || 1;
+        const quantityEl = document.getElementById('quantity');
+        if (!quantityEl) {
+            return;
+        }
+
+        const quantity = parseInt(quantityEl.value, 10) || 1;
         const selectedYearsRadio = document.querySelector('input[name="subscription_years"]:checked');
         const selectedYears = selectedYearsRadio ? parseInt(selectedYearsRadio.value) : 1;
         const option = subscriptionOptions.find(opt => opt.years === selectedYears);

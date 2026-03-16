@@ -43,8 +43,20 @@ return [
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 2525),
+            'encryption' => env('MAIL_ENCRYPTION'),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        'info' => [
+            'transport' => 'smtp',
+            'host' => env('MAIL_INFO_HOST', env('MAIL_HOST', '127.0.0.1')),
+            'port' => env('MAIL_INFO_PORT', 465),
+            'encryption' => env('MAIL_INFO_ENCRYPTION', 'ssl'),
+            'username' => env('MAIL_INFO_USERNAME'),
+            'password' => env('MAIL_INFO_PASSWORD'),
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
@@ -114,5 +126,20 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
+
+    'from_info' => [
+        'address' => env('MAIL_INFO_FROM_ADDRESS', 'info@linkadi.co.tz'),
+        'name' => env('MAIL_INFO_FROM_NAME', 'Linkadi Info'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Order Notification Email
+    |--------------------------------------------------------------------------
+    |
+    | Email address to receive notifications when a customer places an NFC card order.
+    |
+    */
+    'admin_order_notification_email' => env('MAIL_ADMIN_ORDER_NOTIFICATION_EMAIL', 'info@adilisha.or.tz'),
 
 ];

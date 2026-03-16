@@ -1,0 +1,95 @@
+<x-admin-layout>
+    <div class="pt-6">
+        <div class="mb-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Legal & Policies</h1>
+                <p class="mt-1 text-sm text-gray-600">
+                    Update the Privacy Policy and Terms of Service content stored in the database.
+                </p>
+            </div>
+        </div>
+
+        @if (session('success'))
+            <div class="mb-4 rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <div class="bg-white shadow rounded-lg border border-gray-200 p-6">
+            <form method="POST" action="{{ route('admin.settings.legal.update') }}" class="space-y-8">
+                @csrf
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <div class="md:col-span-1">
+                    <h2 class="text-sm font-semibold text-gray-900">Privacy Policy</h2>
+                    <p class="mt-1 text-xs text-gray-500">
+                        This content is shown on the public Privacy Policy page.
+                    </p>
+                </div>
+                <div class="md:col-span-2">
+                    <textarea
+                        name="privacy"
+                        id="privacy"
+                        rows="10"
+                        class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500"
+                    >{{ old('privacy', $privacy) }}</textarea>
+                    @error('privacy')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <div class="md:col-span-1">
+                    <h2 class="text-sm font-semibold text-gray-900">Terms of Service</h2>
+                    <p class="mt-1 text-xs text-gray-500">
+                        This content is shown on the public Terms of Service page.
+                    </p>
+                </div>
+                <div class="md:col-span-2">
+                    <textarea
+                        name="terms"
+                        id="terms"
+                        rows="10"
+                        class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500"
+                    >{{ old('terms', $terms) }}</textarea>
+                    @error('terms')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="flex h-5 items-center">
+                    <input
+                        id="notify_users"
+                        name="notify_users"
+                        type="checkbox"
+                        value="1"
+                        class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                    >
+                </div>
+                <div class="text-sm">
+                    <label for="notify_users" class="font-medium text-gray-900">Send notification email</label>
+                    <p class="text-xs text-gray-500">
+                        When checked, an email notification will be sent to the configured admin email after saving changes.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+                <a href="{{ route('admin.dashboard') }}" class="text-sm text-gray-500 hover:text-gray-700">
+                    Cancel
+                </a>
+                <button
+                    type="submit"
+                    class="inline-flex items-center rounded-lg border border-transparent bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                >
+                    Save settings
+                </button>
+            </div>
+            </form>
+        </div>
+    </div>
+</x-admin-layout>
+

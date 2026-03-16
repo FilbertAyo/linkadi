@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AdminOrderPlacedMail;
 use App\Models\NfcCard;
 use App\Models\Order;
 use App\Models\Package;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class CardController extends Controller
 {
@@ -222,6 +224,19 @@ class CardController extends Controller
                 
                 return $order;
             });
+
+            // Notify administrator of new order
+            $adminEmail = config('mail.admin_order_notification_email', 'info@adilisha.or.tz');
+            try {
+                Mail::mailer('info')
+                    ->to($adminEmail)
+                    ->send(new AdminOrderPlacedMail($order));
+            } catch (\Exception $e) {
+                Log::warning('Failed to send admin order notification email', [
+                    'order_id' => $order->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
             
             // Redirect to payment page
             return redirect()->route('dashboard.orders.payment', $order)
