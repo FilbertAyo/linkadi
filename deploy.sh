@@ -96,9 +96,9 @@ php artisan view:cache || print_warning "view:cache failed"
 print_message "  - Optimizing application..."
 php artisan optimize || print_warning "optimize failed"
 
-# Run migrations (optional - uncomment if needed)
-# print_message "  - Running database migrations..."
-# php artisan migrate --force || print_warning "migrate failed"
+# Run migrations so any new tables are created (--force for non-interactive/production)
+print_message "  - Running database migrations (create/update tables)..."
+php artisan migrate --force || print_warning "migrate failed"
 
 # Step 4: Copy images from public/images to public_html/images
 print_message "Step 4: Syncing images to public_html..."
@@ -158,6 +158,7 @@ print_message "Summary:"
 print_message "  ✓ Code pulled from $BRANCH branch"
 print_message "  ✓ Dependencies updated"
 print_message "  ✓ Laravel caches cleared and optimized"
+print_message "  ✓ Database migrations run (tables created/updated)"
 print_message "  ✓ Images synced to public_html/images"
 print_message ""
 print_message "Next steps:"
