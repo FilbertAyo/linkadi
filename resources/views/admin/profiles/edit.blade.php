@@ -5,6 +5,8 @@
             <p class="text-gray-600 mt-2">Update profile information</p>
         </div>
 
+        @include('admin.profiles.partials.nfc-write-card', ['profileUrl' => url(route('admin.profiles.show', $profile))])
+
         <!-- Profile Owner Info -->
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <div class="flex items-center gap-4">
