@@ -31,8 +31,38 @@
                                         <p class="mt-1 text-xs text-gray-500">Additional fee if printing is required</p> @error('printing_fee') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                     </div>
                                 </div>
-                                <div class="mt-4"> <label for="card_colors" class="block text-sm font-medium text-gray-700 mb-2">Available Card Colors</label>
-                                    <div id="cardColorsContainer" class="space-y-2"> @if(old('card_colors')) @foreach(old('card_colors') as $index => $color) <div class="flex gap-2 card-color-item"> <input type="text" name="card_colors[]" value="{{ $color }}" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500" placeholder="Color name (e.g., white, black, blue)"> <button type="button" onclick="removeCardColor(this)" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Remove</button> </div> @endforeach @endif </div> <button type="button" onclick="addCardColor()" class="mt-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"> + Add Color </button> @error('card_colors') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                <div class="mt-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Available Card Colors (from Inventory)</label>
+                                    @php
+                                        $selectedColors = old('card_colors', []);
+                                        $selectedColors = is_array($selectedColors) ? array_map(fn($c) => strtolower(trim((string)$c)), $selectedColors) : [];
+                                    @endphp
+                                    <div id="cardColorsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        @forelse($inventoryColors as $inv)
+                                            @php
+                                                $color = strtolower(trim($inv->color));
+                                                $available = (int) $inv->total_quantity;
+                                                $isChecked = in_array($color, $selectedColors, true);
+                                                $isDisabled = $available <= 0 && ! $isChecked;
+                                            @endphp
+                                            <label class="flex items-center gap-2 p-3 border rounded-lg {{ $isDisabled ? 'opacity-50' : '' }}">
+                                                <input type="checkbox" name="card_colors[]" value="{{ $color }}" {{ $isChecked ? 'checked' : '' }} {{ $isDisabled ? 'disabled' : '' }} class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                <span class="text-sm text-gray-800">{{ ucfirst($color) }}</span>
+                                                <span class="ml-auto text-xs text-gray-500">avail: {{ $available }}</span>
+                                            </label>
+                                        @empty
+                                            <div class="md:col-span-3 text-sm text-gray-500">
+                                                No inventory colors found. Add colors in Inventory first.
+                                            </div>
+                                        @endforelse
+                                    </div>
+                                    @error('card_colors')
+                                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                    @enderror
+                                    @error('card_colors.*')
+                                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                    @enderror
+                                    <p class="mt-2 text-xs text-gray-500">Only colors that exist in Inventory can be selected. Colors with 0 available stock are disabled.</p>
                                 </div>
                             </div>
                             <div id="classicPricingFields" class="md:col-span-2" style="display: none;">

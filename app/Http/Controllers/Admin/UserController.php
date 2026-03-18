@@ -157,6 +157,7 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['exists:roles,id'],
+            'redirect_to' => ['nullable', 'string', 'max:2048'],
         ]);
 
         $oldValues = [];
@@ -180,6 +181,14 @@ class UserController extends Controller
 
         // Audit log
         AuditLog::log('user.created', $user, $oldValues, $newValues, "User created by admin");
+
+        $redirectTo = $request->input('redirect_to');
+        $appUrl = rtrim(config('app.url'), '/');
+        if ($redirectTo && is_string($redirectTo) && !str_contains($redirectTo, "\n")) {
+            if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
+                return redirect()->to($redirectTo)->with('success', 'User created successfully.');
+            }
+        }
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User created successfully.');
@@ -232,6 +241,7 @@ class UserController extends Controller
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['exists:roles,id'],
+            'redirect_to' => ['nullable', 'string', 'max:2048'],
         ]);
 
         $user->name = $validated['name'];
@@ -259,6 +269,14 @@ class UserController extends Controller
 
         // Audit log
         AuditLog::log('user.updated', $user, $oldValues, $newValues, "User updated by admin");
+
+        $redirectTo = $request->input('redirect_to');
+        $appUrl = rtrim(config('app.url'), '/');
+        if ($redirectTo && is_string($redirectTo) && !str_contains($redirectTo, "\n")) {
+            if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
+                return redirect()->to($redirectTo)->with('success', 'User updated successfully.');
+            }
+        }
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User updated successfully.');

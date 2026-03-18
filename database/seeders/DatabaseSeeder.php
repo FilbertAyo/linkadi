@@ -26,8 +26,8 @@ class DatabaseSeeder extends Seeder
 
         // Create admin user
         $admin = User::factory()->create([
-            'name' => 'Soscom technologies',
-            'email' => 'soscomtechnologies@gmail.com',
+            'name' => 'Filbert',
+            'email' => 'info@linkadi.co.tz',
             'password' => Hash::make('Soscom@2026!!'),
         ]);
         $admin->assignRole('admin');

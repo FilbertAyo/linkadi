@@ -159,6 +159,36 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Payment transaction monitoring
     Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])
         ->name('transactions.index');
+
+    // Inventory (cards by color)
+    Route::prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('/cards', [App\Http\Controllers\Admin\InventoryCardController::class, 'index'])
+            ->name('cards.index');
+        Route::post('/cards', [App\Http\Controllers\Admin\InventoryCardController::class, 'store'])
+            ->name('cards.store');
+        Route::put('/cards/{card}', [App\Http\Controllers\Admin\InventoryCardController::class, 'update'])
+            ->name('cards.update');
+
+        // Assign inventory to staff
+        Route::get('/assignments', [App\Http\Controllers\Admin\CardAssignmentController::class, 'index'])
+            ->name('assignments.index');
+        Route::get('/assignments/create', [App\Http\Controllers\Admin\CardAssignmentController::class, 'create'])
+            ->name('assignments.create');
+        Route::post('/assignments', [App\Http\Controllers\Admin\CardAssignmentController::class, 'store'])
+            ->name('assignments.store');
+
+        // Usage / retirement & delivery expenses (deduct from assignee balance)
+        Route::post('/usages', [App\Http\Controllers\Admin\CardAssignmentController::class, 'storeUsage'])
+            ->name('usages.store');
+
+        // Pending usage queue (unfinished retirement)
+        Route::post('/usage-tasks', [App\Http\Controllers\Admin\CardAssignmentController::class, 'storeUsageTask'])
+            ->name('usage-tasks.store');
+        Route::post('/usage-tasks/{task}/complete', [App\Http\Controllers\Admin\CardAssignmentController::class, 'completeUsageTask'])
+            ->name('usage-tasks.complete');
+        Route::post('/usage-tasks/{task}/cancel', [App\Http\Controllers\Admin\CardAssignmentController::class, 'cancelUsageTask'])
+            ->name('usage-tasks.cancel');
+    });
     
     // NFC Card management routes
     Route::prefix('nfc-cards')->name('nfc-cards.')->group(function () {

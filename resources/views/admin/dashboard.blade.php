@@ -21,9 +21,12 @@
                 <p class="text-sm font-medium text-gray-500">Users This Month</p>
                 <p class="text-2xl font-semibold text-gray-900 mt-1">{{ $stats['users_this_month'] }}</p>
             </div>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @if(Auth::user()?->hasAnyRole(['admin', 'moderator']))
+                <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
+                    <p class="text-sm font-medium text-gray-500">Cards Assigned to You</p>
+                    <p class="text-2xl font-semibold text-indigo-600 mt-1">{{ number_format($stats['my_assigned_cards'] ?? 0) }}</p>
+                </div>
+            @endif
             <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
                 <p class="text-sm font-medium text-gray-500">Total Collections</p>
                 <p class="text-2xl font-semibold text-gray-900 mt-1">{{ number_format($stats['total_collections']) }} TZS</p>
@@ -41,6 +44,8 @@
                 <p class="text-2xl font-semibold text-emerald-600 mt-1">{{ number_format($stats['paid_transactions']) }}</p>
             </div>
         </div>
+
+     
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div class="bg-white shadow rounded-lg border border-gray-200">

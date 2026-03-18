@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\InventoryCardAssignment;
 use App\Models\NfcCard;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -18,6 +21,25 @@ class DashboardController extends Controller
         $startOfMonth = now()->startOfMonth();
         $endOfMonth = now()->endOfMonth();
         $expiringTo = now()->copy()->addDays(30);
+
+        $myAssignedCards = 0;
+        if (Auth::check()) {
+            $userId = Auth::id();
+            $isAdminOrStaff = $userId
+                ? DB::table('model_has_roles')
+                    ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                    ->where('model_has_roles.model_type', User::class)
+                    ->where('model_has_roles.model_id', $userId)
+                    ->whereIn('roles.name', ['admin', 'moderator'])
+                    ->exists()
+                : false;
+
+            if ($isAdminOrStaff) {
+                $myAssignedCards = (int) InventoryCardAssignment::query()
+                    ->where('staff_id', $userId)
+                    ->sum('quantity');
+            }
+        }
 
         $stats = [
             'total_users' => User::count(),
@@ -31,6 +53,7 @@ class DashboardController extends Controller
             'profiles_this_month' => Profile::whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
                 ->count(),
+            'my_assigned_cards' => $myAssignedCards,
             'total_collections' => (float) Order::paid()->sum('total_price'),
             'collections_this_month' => (float) Order::paid()
                 ->whereBetween('paid_at', [$startOfMonth, $endOfMonth])

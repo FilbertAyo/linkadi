@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\InventoryCard;
 use App\Models\Package;
 use App\Models\PackagePricingTier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PackageController extends Controller
 {
@@ -51,7 +53,11 @@ class PackageController extends Controller
      */
     public function create()
     {
-        return view('admin.packages.create');
+        $inventoryColors = InventoryCard::query()
+            ->orderBy('color')
+            ->get(['color', 'total_quantity']);
+
+        return view('admin.packages.create', compact('inventoryColors'));
     }
 
     /**
@@ -59,6 +65,8 @@ class PackageController extends Controller
      */
     public function store(Request $request)
     {
+        $validInventoryColors = InventoryCard::query()->pluck('color')->toArray();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:packages,slug'],
@@ -72,7 +80,7 @@ class PackageController extends Controller
             'printing_fee' => ['nullable', 'numeric', 'min:0'],
             'design_fee' => ['nullable', 'numeric', 'min:0'],
             'card_colors' => ['nullable', 'array'],
-            'card_colors.*' => ['string', 'max:255'],
+            'card_colors.*' => ['string', 'max:255', Rule::in($validInventoryColors)],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:255'],
         ]);
@@ -92,8 +100,11 @@ class PackageController extends Controller
         $validated['display_order'] = $validated['display_order'] ?? 0;
         
         // Clean up empty card_colors array
-        if (isset($validated['card_colors']) && empty(array_filter($validated['card_colors']))) {
-            $validated['card_colors'] = null;
+        if (isset($validated['card_colors'])) {
+            $normalized = array_values(array_unique(array_filter(array_map(function ($c) {
+                return strtolower(trim((string) $c));
+            }, $validated['card_colors']))));
+            $validated['card_colors'] = empty($normalized) ? null : $normalized;
         }
 
         $package = Package::create($validated);
@@ -123,7 +134,11 @@ class PackageController extends Controller
     public function edit(Package $package)
     {
         $package->load('pricingTiers');
-        return view('admin.packages.edit', compact('package'));
+        $inventoryColors = InventoryCard::query()
+            ->orderBy('color')
+            ->get(['color', 'total_quantity']);
+
+        return view('admin.packages.edit', compact('package', 'inventoryColors'));
     }
 
     /**
@@ -131,6 +146,8 @@ class PackageController extends Controller
      */
     public function update(Request $request, Package $package)
     {
+        $validInventoryColors = InventoryCard::query()->pluck('color')->toArray();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:packages,slug,' . $package->id],
@@ -144,7 +161,7 @@ class PackageController extends Controller
             'printing_fee' => ['nullable', 'numeric', 'min:0'],
             'design_fee' => ['nullable', 'numeric', 'min:0'],
             'card_colors' => ['nullable', 'array'],
-            'card_colors.*' => ['string', 'max:255'],
+            'card_colors.*' => ['string', 'max:255', Rule::in($validInventoryColors)],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:255'],
         ]);
@@ -168,8 +185,11 @@ class PackageController extends Controller
         $validated['display_order'] = $validated['display_order'] ?? 0;
         
         // Clean up empty card_colors array
-        if (isset($validated['card_colors']) && empty(array_filter($validated['card_colors']))) {
-            $validated['card_colors'] = null;
+        if (isset($validated['card_colors'])) {
+            $normalized = array_values(array_unique(array_filter(array_map(function ($c) {
+                return strtolower(trim((string) $c));
+            }, $validated['card_colors']))));
+            $validated['card_colors'] = empty($normalized) ? null : $normalized;
         }
 
         $package->update($validated);
