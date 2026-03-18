@@ -74,7 +74,7 @@ class RolePermissionSeeder extends Seeder
         $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
 
         // Assign all permissions to admin
-        $adminRole->givePermissionTo(Permission::all());
+        $adminRole->syncPermissions(Permission::all());
 
         // Assign specific permissions to client (can view packages and create orders)
         $clientRole->givePermissionTo([
@@ -82,16 +82,8 @@ class RolePermissionSeeder extends Seeder
             'view orders',
         ]);
 
-        // Assign specific permissions to moderator
-        $moderatorRole->givePermissionTo([
-            'view users',
-            'view profiles',
-            'view all profiles',
-            'edit profiles',
-            'view social links',
-            'view analytics',
-            'view settings',
-        ]);
+        // Moderator (staff) has same permissions as admin
+        $moderatorRole->syncPermissions(Permission::all());
 
         // User role has no admin permissions (default)
     }

@@ -4,7 +4,10 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminMiddleware
@@ -17,15 +20,23 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         // Check if user is authenticated
-        if (!auth()->check()) {
+        if (!Auth::check()) {
             abort(403, 'Unauthorized access.');
         }
 
-        // Check if user has admin role
-        if (!auth()->user()->hasRole('admin')) {
+        $userId = Auth::id();
+        $isAdminOrStaff = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', \App\Models\User::class)
+            ->where('model_has_roles.model_id', $userId)
+            ->whereIn('roles.name', ['admin', 'moderator'])
+            ->exists();
+
+        // Check if user has admin or staff (moderator) role
+        if (! $isAdminOrStaff) {
             // Log unauthorized access attempt
-            \Log::warning('Unauthorized admin access attempt', [
-                'user_id' => auth()->id(),
+            Log::warning('Unauthorized admin access attempt', [
+                'user_id' => $userId,
                 'ip' => $request->ip(),
                 'url' => $request->fullUrl(),
             ]);
@@ -34,13 +45,13 @@ class AdminMiddleware
         }
 
         // Rate limiting for admin routes (more strict)
-        $key = 'admin:' . $request->ip() . ':' . auth()->id();
+        $key = 'admin:' . $request->ip() . ':' . $userId;
         
         if (RateLimiter::tooManyAttempts($key, 60)) { // 60 requests per minute
             $seconds = RateLimiter::availableIn($key);
             
-            \Log::warning('Admin rate limit exceeded', [
-                'user_id' => auth()->id(),
+            Log::warning('Admin rate limit exceeded', [
+                'user_id' => Auth::id(),
                 'ip' => $request->ip(),
             ]);
 

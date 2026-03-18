@@ -1,6 +1,8 @@
 <?php
 
 use App\Livewire\Forms\LoginForm;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -21,8 +23,18 @@ class extends Component
 
         Session::regenerate();
 
-        // Redirect admins to admin dashboard, others to regular dashboard
-        $redirectRoute = auth()->user()->hasRole('admin')
+        $userId = Auth::id();
+        $isAdminOrStaff = $userId
+            ? DB::table('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->where('model_has_roles.model_type', \App\Models\User::class)
+                ->where('model_has_roles.model_id', $userId)
+                ->whereIn('roles.name', ['admin', 'moderator'])
+                ->exists()
+            : false;
+
+        // Redirect admin/staff to admin dashboard, others to regular dashboard
+        $redirectRoute = $isAdminOrStaff
             ? route('admin.dashboard', absolute: false)
             : route('dashboard', absolute: false);
 
