@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Models\User;
+use App\Mail\LegalUpdatedMail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
+use Throwable;
 
 class SettingsController extends Controller
 {
@@ -47,6 +51,7 @@ class SettingsController extends Controller
             'privacy' => ['required', 'string'],
             'terms' => ['required', 'string'],
             'notify_users' => ['sometimes', 'boolean'],
+            'dry_run' => ['sometimes', 'boolean'],
         ]);
 
         $userId = Auth::id();
@@ -61,19 +66,83 @@ class SettingsController extends Controller
             ['value' => $data['terms'], 'updated_by' => $userId]
         );
 
-        if ($request->boolean('notify_users')) {
-            $to = config('mail.admin_order_notification_email', config('mail.from.address'));
+        $notifyUsers = $request->boolean('notify_users');
+        $dryRun = $request->boolean('dry_run');
 
-            if ($to) {
-                Mail::raw(
-                    "Legal documents (Privacy Policy / Terms of Service) were updated by admin ID {$userId}.",
-                    function ($message) use ($to) {
-                        $message->to($to)->subject('Linkadi legal documents updated');
-                    }
+        $recipientQuery = User::query()
+            ->role('client')
+            ->whereNotNull('email')
+            ->select(['id', 'email']);
+
+        $recipientCount = $recipientQuery->count();
+
+        if ($notifyUsers) {
+            if ($dryRun) {
+                return back()->with(
+                    'success',
+                    "Legal documents updated successfully. Preview only: {$recipientCount} client users would receive an email."
                 );
             }
+
+            $results = $this->sendLegalUpdateEmailsToClients($recipientCount, $userId);
+
+            if ($results['sent'] > 0 || $results['failed'] > 0) {
+                $msg = "Legal documents updated successfully. Email notification: sent to {$results['sent']} users.";
+                if ($results['failed'] > 0) {
+                    $msg .= " Failed for {$results['failed']} users. Check logs for details.";
+                }
+                return back()->with('success', $msg);
+            }
+
+            return back()->with(
+                'success',
+                "Legal documents updated successfully. No emails were sent (0 client recipients)."
+            );
         }
 
         return back()->with('success', 'Legal documents updated successfully.');
+    }
+
+    private function sendLegalUpdateEmailsToClients(int $recipientCount, int $adminUserId): array
+    {
+        $sent = 0;
+        $failed = 0;
+
+        Log::info('Starting legal update email batch', [
+            'admin_user_id' => $adminUserId,
+            'recipient_count' => $recipientCount,
+        ]);
+
+        User::query()
+            ->role('client')
+            ->whereNotNull('email')
+            ->select(['id', 'name', 'email'])
+            ->orderBy('id')
+            ->chunkById(100, function ($users) use (&$sent, &$failed) {
+                foreach ($users as $user) {
+                    try {
+                        Mail::mailer('info')
+                            ->to($user->email)
+                            ->send(new LegalUpdatedMail($user));
+
+                        $sent++;
+                    } catch (Throwable $exception) {
+                        $failed++;
+                        Log::error('Failed to send legal update email', [
+                            'user_id' => $user->id,
+                            'email' => $user->email,
+                            'error' => $exception->getMessage(),
+                        ]);
+                    }
+                }
+            });
+
+        Log::info('Finished legal update email batch', [
+            'admin_user_id' => $adminUserId,
+            'sent' => $sent,
+            'failed' => $failed,
+        ]);
+
+        return ['sent' => $sent, 'failed' => $failed];
     }
 }

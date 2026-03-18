@@ -66,13 +66,33 @@
                         name="notify_users"
                         type="checkbox"
                         value="1"
+                        @checked(old('notify_users'))
                         class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
                     >
                 </div>
                 <div class="text-sm">
                     <label for="notify_users" class="font-medium text-gray-900">Send notification email</label>
                     <p class="text-xs text-gray-500">
-                        When checked, an email notification will be sent to the configured admin email after saving changes.
+                        When checked, all client users will receive an email about the legal updates after saving.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="flex h-5 items-center">
+                    <input
+                        id="dry_run"
+                        name="dry_run"
+                        type="checkbox"
+                        value="1"
+                        @checked(old('dry_run'))
+                        class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                    >
+                </div>
+                <div class="text-sm">
+                    <label for="dry_run" class="font-medium text-gray-900">Preview only (no emails sent)</label>
+                    <p class="text-xs text-gray-500">
+                        When checked together with the send option, the page will show how many client users would receive the email, but it won't actually send it.
                     </p>
                 </div>
             </div>
