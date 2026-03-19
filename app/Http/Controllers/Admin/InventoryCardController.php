@@ -54,7 +54,7 @@ class InventoryCardController extends Controller
         try {
             DB::transaction(function () use ($validated) {
                 $color = strtolower(trim($validated['color']));
-                $newTotal = (int) $validated['total_quantity'];
+                $increment = (int) $validated['total_quantity'];
 
                 $existingCard = InventoryCard::query()
                     ->where('color', $color)
@@ -64,20 +64,16 @@ class InventoryCardController extends Controller
                 if (! $existingCard) {
                     InventoryCard::create([
                         'color' => $color,
-                        'total_quantity' => $newTotal,
+                        'total_quantity' => $increment,
                     ]);
 
                     return;
                 }
 
-                $minAllowed = $this->currentAssignedOutstandingForCard((int) $existingCard->id);
-                if ($newTotal < $minAllowed) {
-                    throw ValidationException::withMessages([
-                        'total_quantity' => "Total quantity cannot be below currently assigned unsold cards ({$minAllowed}).",
-                    ]);
-                }
-
-                $existingCard->update(['total_quantity' => $newTotal]);
+                // When new cards arrive, we ADD to the current inventory (do not overwrite).
+                $existingCard->update([
+                    'total_quantity' => (int) $existingCard->total_quantity + $increment,
+                ]);
             });
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
@@ -85,7 +81,7 @@ class InventoryCardController extends Controller
 
         return redirect()
             ->route('admin.inventory.cards.index')
-            ->with('success', 'Inventory updated successfully.');
+            ->with('success', 'Inventory added successfully.');
     }
 
     public function update(Request $request, InventoryCard $card)
