@@ -140,6 +140,6 @@ return [
     | Email address to receive notifications when a customer places an NFC card order.
     |
     */
-    'admin_order_notification_email' => env('MAIL_ADMIN_ORDER_NOTIFICATION_EMAIL', 'info@adilisha.or.tz'),
+    'admin_order_notification_email' => env('MAIL_ADMIN_ORDER_NOTIFICATION_EMAIL', 'info@linkadi.co.tz'),
 
 ];

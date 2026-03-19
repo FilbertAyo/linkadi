@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AdminOrderPlacedMail;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\PackagePricingTier;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
@@ -230,6 +233,39 @@ class OrderTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['quantity']);
+    }
+
+    public function test_admin_order_notification_is_sent_to_linkadi_info_email(): void
+    {
+        Mail::fake();
+
+        config()->set('mail.admin_order_notification_email', 'info@linkadi.co.tz');
+
+        $user = User::factory()->create();
+
+        $profile = $user->profiles()->create([
+            'slug' => 'profile-' . Str::random(12),
+        ]);
+
+        $package = Package::factory()->nfcCard()->create([
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->post('/dashboard/cards/order', [
+            'package_id' => $package->id,
+            'quantity' => 1,
+            'subscription_years' => 1,
+            'cards' => [
+                [
+                    'profile_id' => $profile->id,
+                    'card_color' => 'Red',
+                ],
+            ],
+            'shipping_address' => '123 Test St, Test City',
+            'notes' => 'Test notes',
+        ])->assertRedirect();
+
+        Mail::assertSent(AdminOrderPlacedMail::class, 'info@linkadi.co.tz');
     }
 }
 

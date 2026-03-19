@@ -44,7 +44,10 @@ class CardController extends Controller
         }
         
         // Get user's profiles that can be linked (not in orders, not linked to packages, no NFC cards)
-        $availableProfiles = Auth::user()->profiles()
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        $availableProfiles = $user->profiles()
             ->whereNull('order_id')
             ->whereNull('package_id')
             ->whereDoesntHave('nfcCards')
@@ -141,7 +144,10 @@ class CardController extends Controller
         
         // Validate all profiles belong to user
         $profileIds = array_column($cardConfigs, 'profile_id');
-        $userProfileCount = Auth::user()->profiles()->whereIn('id', $profileIds)->count();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        $userProfileCount = $user->profiles()->whereIn('id', $profileIds)->count();
         if ($userProfileCount !== count(array_unique($profileIds))) {
             return back()->withErrors(['cards' => 'One or more profiles do not belong to you.'])->withInput();
         }
@@ -226,7 +232,7 @@ class CardController extends Controller
             });
 
             // Notify administrator of new order
-            $adminEmail = config('mail.admin_order_notification_email', 'info@adilisha.or.tz');
+            $adminEmail = config('mail.admin_order_notification_email', 'info@linkadi.co.tz');
             try {
                 Mail::mailer('info')
                     ->to($adminEmail)
@@ -234,6 +240,7 @@ class CardController extends Controller
             } catch (\Exception $e) {
                 Log::warning('Failed to send admin order notification email', [
                     'order_id' => $order->id,
+                    'admin_email' => $adminEmail,
                     'error' => $e->getMessage(),
                 ]);
             }

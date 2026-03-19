@@ -9,10 +9,12 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
-class SendWelcomeEmail
+class SendWelcomeEmail implements ShouldQueue
 {
-    // Removed ShouldQueue to send emails immediately
-    // use InteractsWithQueue;
+    use InteractsWithQueue;
+
+    // Queue the listener so registration doesn't block on SMTP.
+    // Requires a queue worker to be running when QUEUE_CONNECTION != "sync".
 
     /**
      * Create the event listener.
