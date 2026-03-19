@@ -10,9 +10,11 @@ use App\Models\Package;
 use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class CardController extends Controller
 {
@@ -59,7 +61,9 @@ class CardController extends Controller
                 ->with('info', 'Please create a profile first before ordering an NFC card.');
         }
         
-        return view('client.cards.checkout', compact('package', 'availableProfiles'));
+        $submissionToken = (string) Str::uuid();
+
+        return view('client.cards.checkout', compact('package', 'availableProfiles', 'submissionToken'));
     }
     
     /**
@@ -68,6 +72,7 @@ class CardController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'submission_token' => 'required|string|uuid',
             'package_id' => 'required|exists:packages,id',
             'quantity' => 'required|integer|min:1|max:10',
             'subscription_years' => 'required|integer|min:1|max:10',
@@ -90,6 +95,25 @@ class CardController extends Controller
         // Validate package type
         if ($package->type !== 'nfc_card' || !$package->is_active) {
             return back()->with('error', 'This package is not available.');
+        }
+
+        // Guard against duplicate order creation from repeated clicks/submits.
+        $submissionKey = sprintf('checkout_submission:%d:%s', Auth::id(), $validated['submission_token']);
+        $isFirstSubmission = Cache::add($submissionKey, now()->toIso8601String(), now()->addMinutes(10));
+        if (!$isFirstSubmission) {
+            $existingOrder = Order::where('user_id', Auth::id())
+                ->where('package_id', $validated['package_id'])
+                ->where('status', 'pending')
+                ->where('payment_status', 'pending')
+                ->latest('id')
+                ->first();
+
+            if ($existingOrder) {
+                return redirect()->route('dashboard.orders.payment', $existingOrder)
+                    ->with('info', 'Your order is already being processed. Please continue with payment.');
+            }
+
+            return back()->withErrors(['error' => 'Duplicate submission detected. Please try again.'])->withInput();
         }
         
         // Validate card colors are from available package colors

@@ -34,6 +34,7 @@
 
         <form method="POST" action="{{ route('dashboard.cards.store') }}" id="checkoutForm">
             @csrf
+            <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
             <input type="hidden" name="package_id" value="{{ $package->id }}">
             <input type="hidden" name="quantity" id="hiddenQuantity" value="1">
 

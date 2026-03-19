@@ -33,7 +33,15 @@
         const submitBtnText = document.getElementById('submitBtnText');
         const submitBtnLoading = document.getElementById('submitBtnLoading');
         if (form && submitBtn && submitBtnText && submitBtnLoading) {
-            form.addEventListener('submit', function() {
+            let isSubmitting = false;
+
+            form.addEventListener('submit', function(event) {
+                if (isSubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                isSubmitting = true;
                 submitBtn.disabled = true;
                 submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 submitBtnText.classList.add('hidden');
