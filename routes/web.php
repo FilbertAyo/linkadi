@@ -140,6 +140,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->name('profiles.remind-payment');
     Route::post('profiles/{profile}/remind-expiry', [App\Http\Controllers\Admin\ProfileController::class, 'remindExpiry'])
         ->name('profiles.remind-expiry');
+    Route::post('profiles/{profile}/remind-draft', [App\Http\Controllers\Admin\ProfileController::class, 'remindDraft'])
+        ->name('profiles.remind-draft');
     
     // Package management routes
     Route::resource('packages', App\Http\Controllers\Admin\PackageController::class);

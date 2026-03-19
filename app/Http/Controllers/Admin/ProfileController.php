@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Profile;
+use App\Mail\ProfileDraftReminderMail;
 use App\Mail\ProfilePaymentReminderMail;
 use App\Mail\ProfileExpiryReminderMail;
 use Illuminate\Http\Request;
@@ -228,5 +229,44 @@ class ProfileController extends Controller
         }
 
         return back()->with('success', 'Expiry reminder email sent/queued successfully.');
+    }
+
+    public function remindDraft(Profile $profile)
+    {
+        $this->authorize('view', $profile);
+
+        $profile->loadMissing(['user']);
+
+        if (! $profile->isDraft()) {
+            return back()->withErrors(['profile' => 'This profile is not in draft status.']);
+        }
+
+        $email = $profile->user?->email;
+        if (! $email) {
+            return back()->withErrors(['email' => 'This client does not have an email address.']);
+        }
+
+        try {
+            Mail::mailer('info')->to($email)->send(new ProfileDraftReminderMail($profile));
+            AuditLog::log(
+                'profile.draft_reminder_sent',
+                $profile,
+                [],
+                [],
+                'Sent draft reminder email to client.'
+            );
+        } catch (Throwable $e) {
+            AuditLog::log(
+                'profile.draft_reminder_failed',
+                $profile,
+                [],
+                [],
+                'Failed to send draft reminder email: ' . $e->getMessage()
+            );
+
+            return back()->withErrors(['mail' => 'Failed to send reminder email.']);
+        }
+
+        return back()->with('success', 'Draft reminder email sent/queued successfully.');
     }
 }
