@@ -92,6 +92,21 @@ class Order extends Model
         return $this->hasMany(NfcCard::class);
     }
 
+    public function profile(): BelongsTo
+    {
+        return $this->belongsTo(Profile::class);
+    }
+
+    public function inventoryCardUsages(): HasMany
+    {
+        return $this->hasMany(InventoryCardUsage::class);
+    }
+
+    public function inventoryDeliveryExpenses(): HasMany
+    {
+        return $this->hasMany(InventoryDeliveryExpense::class);
+    }
+
     /**
      * Check if order is pending.
      */

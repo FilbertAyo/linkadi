@@ -134,6 +134,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/clients', [App\Http\Controllers\Admin\UserController::class, 'clientsIndex'])->name('clients.index');
     
     Route::resource('profiles', App\Http\Controllers\Admin\ProfileController::class)->except(['create', 'store']);
+
+    // Profile email reminders
+    Route::post('profiles/{profile}/remind-payment', [App\Http\Controllers\Admin\ProfileController::class, 'remindPayment'])
+        ->name('profiles.remind-payment');
+    Route::post('profiles/{profile}/remind-expiry', [App\Http\Controllers\Admin\ProfileController::class, 'remindExpiry'])
+        ->name('profiles.remind-expiry');
     
     // Package management routes
     Route::resource('packages', App\Http\Controllers\Admin\PackageController::class);

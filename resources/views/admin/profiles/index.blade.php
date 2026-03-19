@@ -84,13 +84,13 @@
                                         @can('update', $profile)
                                             <a href="{{ route('admin.profiles.edit', $profile) }}" class="text-blue-600 hover:text-blue-900">Edit</a>
                                         @endcan
-                                        @can('delete', $profile)
+                                        <!-- @can('delete', $profile)
                                             <form method="POST" action="{{ route('admin.profiles.destroy', $profile) }}" class="inline" onsubmit="return confirm('Are you sure you want to delete this profile? This action cannot be undone.');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-red-600 hover:text-red-900">Delete</button>
                                             </form>
-                                        @endcan
+                                        @endcan -->
                                     </div>
                                 </td>
                             </tr>

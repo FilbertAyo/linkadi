@@ -28,18 +28,9 @@ class DatabaseSeeder extends Seeder
         $admin = User::factory()->create([
             'name' => 'Filbert',
             'email' => 'info@linkadi.co.tz',
-            'password' => Hash::make('Soscom@2026!!'),
+            'password' => Hash::make('123'),
         ]);
         $admin->assignRole('admin');
 
-        // Create client user
-        $client = User::factory()->create([
-            'name' => 'Client User',
-            'email' => 'client00@example.com',
-            'password' => Hash::make('password'),
-        ]);
-        $client->assignRole('client');
     }
 }
-
-

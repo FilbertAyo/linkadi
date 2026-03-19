@@ -1,6 +1,6 @@
 @props(['profileUrl'])
 
-<div class="bg-white shadow rounded-lg border border-gray-200 p-6" x-data="nfcWriteCard()" data-profile-url="{{ $profileUrl }}">
+<div class="bg-white shadow rounded-lg border border-gray-200 p-6 mb-6" x-data="nfcWriteCard()" data-profile-url="{{ $profileUrl }}">
     <h2 class="text-xl font-bold text-gray-900 mb-2">Write to NFC Card</h2>
     <p class="text-sm text-gray-600 mb-3">Write this profile URL to an empty NFC card. When the card is tapped, it will open this profile.</p>
     <div class="flex flex-wrap items-center gap-3 mb-4">

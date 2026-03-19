@@ -5,7 +5,7 @@
             <p class="text-sm text-gray-500 mt-1">Monitor collections, pending payments, and payment references.</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="bg-white border border-gray-200 rounded-lg p-5">
                 <p class="text-sm text-gray-500">Total Collections</p>
                 <p class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($summary['total_collections']) }} TZS</p>
@@ -25,7 +25,7 @@
         </div>
 
         <div class="bg-white border border-gray-200 rounded-lg p-5">
-            <form method="GET" action="{{ route('admin.transactions.index') }}" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+            <form method="GET" action="{{ route('admin.transactions.index') }}" class="grid grid-cols-1 md:grid-cols-4 xl:grid-cols-5 gap-3">
                 <input
                     type="text"
                     name="search"
@@ -41,7 +41,7 @@
                 </select>
                 <select name="payment_method" class="rounded-md border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
                     <option value="">All methods</option>
-                    @foreach(['zenopay', 'manual', 'mpesa', 'tigo_pesa', 'airtel_money', 'halopesa'] as $method)
+                    @foreach(['zenopay', 'manual'] as $method)
                         <option value="{{ $method }}" @selected(($filters['payment_method'] ?? '') === $method)>{{ ucfirst(str_replace('_', ' ', $method)) }}</option>
                     @endforeach
                 </select>

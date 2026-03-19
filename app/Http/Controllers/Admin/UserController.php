@@ -28,7 +28,7 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -61,21 +61,14 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by role (only client role applies here)
-        if ($request->has('role') && $request->role && $request->role === 'client') {
-            $query->whereHas('roles', function ($q) {
-                $q->where('name', 'client');
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
         $clients = $query->latest()->paginate(15)->withQueryString();
-        $roles = Role::where('name', 'client')->get();
+        $clientRole = Role::where('name', 'client')->first();
 
-        return view('admin.clients.index', compact('clients', 'roles'));
+        return view('admin.clients.index', compact('clients', 'clientRole'));
     }
 
     /**
@@ -101,7 +94,7 @@ class UserController extends Controller
             $search = $request->search;
             $adminModeratorQuery->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -110,7 +103,7 @@ class UserController extends Controller
             $search = $request->search;
             $clientQuery->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -141,6 +134,7 @@ class UserController extends Controller
         $this->authorize('create', User::class);
 
         $roles = Role::all();
+
         return view('admin.users.create', compact('roles'));
     }
 
@@ -180,11 +174,11 @@ class UserController extends Controller
         }
 
         // Audit log
-        AuditLog::log('user.created', $user, $oldValues, $newValues, "User created by admin");
+        AuditLog::log('user.created', $user, $oldValues, $newValues, 'User created by admin');
 
         $redirectTo = $request->input('redirect_to');
         $appUrl = rtrim(config('app.url'), '/');
-        if ($redirectTo && is_string($redirectTo) && !str_contains($redirectTo, "\n")) {
+        if ($redirectTo && is_string($redirectTo) && ! str_contains($redirectTo, "\n")) {
             if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
                 return redirect()->to($redirectTo)->with('success', 'User created successfully.');
             }
@@ -219,8 +213,13 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
 
-        $roles = Role::all();
         $user->load('roles');
+
+        if ($this->isClientOnlyUser($user)) {
+            return redirect()->route('admin.clients.index', ['edit' => $user->id]);
+        }
+
+        $roles = Role::whereIn('name', ['admin', 'moderator'])->get();
 
         return view('admin.users.edit', compact('user', 'roles'));
     }
@@ -254,7 +253,9 @@ class UserController extends Controller
         $user->save();
 
         // Update roles
-        if ($request->has('roles')) {
+        if ($this->isClientOnlyUser($user)) {
+            $user->syncRoles(['client']);
+        } elseif ($request->has('roles')) {
             $roleIds = $request->input('roles');
             $roles = Role::whereIn('id', $roleIds)->pluck('name')->toArray();
             $user->syncRoles($roles);
@@ -268,11 +269,11 @@ class UserController extends Controller
         $oldValues['roles'] = $oldRoles;
 
         // Audit log
-        AuditLog::log('user.updated', $user, $oldValues, $newValues, "User updated by admin");
+        AuditLog::log('user.updated', $user, $oldValues, $newValues, 'User updated by admin');
 
         $redirectTo = $request->input('redirect_to');
         $appUrl = rtrim(config('app.url'), '/');
-        if ($redirectTo && is_string($redirectTo) && !str_contains($redirectTo, "\n")) {
+        if ($redirectTo && is_string($redirectTo) && ! str_contains($redirectTo, "\n")) {
             if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
                 return redirect()->to($redirectTo)->with('success', 'User updated successfully.');
             }
@@ -307,5 +308,10 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User deleted successfully.');
+    }
+
+    private function isClientOnlyUser(User $user): bool
+    {
+        return ! $user->hasAnyRole(['admin', 'moderator']);
     }
 }

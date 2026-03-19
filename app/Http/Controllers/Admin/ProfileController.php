@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Profile;
+use App\Mail\ProfilePaymentReminderMail;
+use App\Mail\ProfileExpiryReminderMail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -146,5 +150,83 @@ class ProfileController extends Controller
 
         return redirect()->route('admin.profiles.index')
             ->with('success', 'Profile deleted successfully.');
+    }
+
+    public function remindPayment(Profile $profile)
+    {
+        $this->authorize('view', $profile);
+
+        $profile->loadMissing(['user', 'order']);
+
+        if (! $profile->isPendingPayment()) {
+            return back()->withErrors(['profile' => 'This profile is not pending payment.']);
+        }
+
+        $email = $profile->user?->email;
+        if (! $email) {
+            return back()->withErrors(['email' => 'This client does not have an email address.']);
+        }
+
+        try {
+            Mail::mailer('info')->to($email)->send(new ProfilePaymentReminderMail($profile));
+            AuditLog::log(
+                'profile.payment_reminder_sent',
+                $profile,
+                [],
+                [],
+                'Sent payment reminder email to client.'
+            );
+        } catch (Throwable $e) {
+            AuditLog::log(
+                'profile.payment_reminder_failed',
+                $profile,
+                [],
+                [],
+                'Failed to send payment reminder email: ' . $e->getMessage()
+            );
+
+            return back()->withErrors(['mail' => 'Failed to send reminder email.']);
+        }
+
+        return back()->with('success', 'Payment reminder email sent/queued successfully.');
+    }
+
+    public function remindExpiry(Profile $profile)
+    {
+        $this->authorize('view', $profile);
+
+        $profile->loadMissing(['user']);
+
+        if (! $profile->isExpiringSoon()) {
+            return back()->withErrors(['profile' => 'This profile is not expiring soon.']);
+        }
+
+        $email = $profile->user?->email;
+        if (! $email) {
+            return back()->withErrors(['email' => 'This client does not have an email address.']);
+        }
+
+        try {
+            Mail::mailer('info')->to($email)->send(new ProfileExpiryReminderMail($profile));
+            AuditLog::log(
+                'profile.expiry_reminder_sent',
+                $profile,
+                [],
+                [],
+                'Sent expiry reminder email to client.'
+            );
+        } catch (Throwable $e) {
+            AuditLog::log(
+                'profile.expiry_reminder_failed',
+                $profile,
+                [],
+                [],
+                'Failed to send expiry reminder email: ' . $e->getMessage()
+            );
+
+            return back()->withErrors(['mail' => 'Failed to send reminder email.']);
+        }
+
+        return back()->with('success', 'Expiry reminder email sent/queued successfully.');
     }
 }

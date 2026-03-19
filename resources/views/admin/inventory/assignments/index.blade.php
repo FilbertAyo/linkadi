@@ -9,12 +9,6 @@
                 <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: 'assign-inventory-cards' }))" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
                     Assign (Admin/Staff)
                 </button>
-                <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: 'add-pending-usage' }))" class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700">
-                    Add Pending
-                </button>
-                <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: 'record-inventory-usage' }))" class="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800">
-                    Record Usage
-                </button>
             </div>
         </div>
 
@@ -100,8 +94,8 @@
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
                 <div class="p-4 border-b border-gray-200">
-                    <h2 class="text-lg font-bold text-gray-900">Pending usage (unfinished retirement)</h2>
-                    <p class="text-xs text-gray-500 mt-1">Add pending when delivery/transaction happens, then Complete later to deduct from the correct user.</p>
+                    <h2 class="text-lg font-bold text-gray-900">Pending usage (legacy queue)</h2>
+                    <p class="text-xs text-gray-500 mt-1">New deliveries are recorded from each order’s admin page (deducts inventory there). Complete or cancel any older pending rows here.</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
@@ -237,176 +231,6 @@
                     </button>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
                         Assign
-                    </button>
-                </div>
-            </form>
-        </div>
-    </x-modal>
-
-    <x-modal name="record-inventory-usage" :show="$errors->hasAny(['staff_id','inventory_card_id','quantity','profile_id','order_id','transport_amount'])">
-        <div class="p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Record usage (deduct from user balance)</h2>
-                <button type="button" x-on:click="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'record-inventory-usage' }))" class="text-gray-400 hover:text-gray-600">
-                    <span class="sr-only">Close</span>
-                    <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                </button>
-            </div>
-            <form method="POST" action="{{ route('admin.inventory.usages.store') }}">
-                @csrf
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">User (Admin/Staff)</label>
-                        <select name="staff_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" required>
-                            <option value="">Select user</option>
-                            @foreach($assignees as $s)
-                                <option value="{{ $s->id }}" {{ old('staff_id') == $s->id ? 'selected' : '' }}>{{ $s->name }} ({{ $s->email }})</option>
-                            @endforeach
-                        </select>
-                        @error('staff_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Card color</label>
-                        <select name="inventory_card_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" required>
-                            <option value="">Select color</option>
-                            @foreach($inventory as $item)
-                                <option value="{{ $item->id }}" {{ old('inventory_card_id') == $item->id ? 'selected' : '' }}>{{ ucfirst($item->color) }}</option>
-                            @endforeach
-                        </select>
-                        @error('inventory_card_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                            <input type="number" min="1" step="1" name="quantity" value="{{ old('quantity', 1) }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('quantity')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Transport expense (TZS)</label>
-                            <input type="number" min="0" step="0.01" name="transport_amount" value="{{ old('transport_amount') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="Optional">
-                            @error('transport_amount')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Profile ID (optional)</label>
-                            <input type="number" min="1" step="1" name="profile_id" value="{{ old('profile_id') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('profile_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Order ID (optional)</label>
-                            <input type="number" min="1" step="1" name="order_id" value="{{ old('order_id') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('order_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Transport description / notes (optional)</label>
-                        <textarea name="transport_description" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="e.g. delivery to client, courier, fuel">{{ old('transport_description') }}</textarea>
-                        @error('transport_description')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Usage notes (optional)</label>
-                        <textarea name="notes" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="Any extra info">{{ old('notes') }}</textarea>
-                        @error('notes')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-                </div>
-
-                <div class="mt-6 flex gap-3 justify-end">
-                    <button type="button" x-on:click="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'record-inventory-usage' }))" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">
-                        Cancel
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800">
-                        Save Usage
-                    </button>
-                </div>
-            </form>
-        </div>
-    </x-modal>
-
-    <x-modal name="add-pending-usage" :show="$errors->hasAny(['staff_id','inventory_card_id','quantity','profile_id','order_id','transport_amount'])">
-        <div class="p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Add pending usage</h2>
-                <button type="button" x-on:click="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'add-pending-usage' }))" class="text-gray-400 hover:text-gray-600">
-                    <span class="sr-only">Close</span>
-                    <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                </button>
-            </div>
-            <form method="POST" action="{{ route('admin.inventory.usage-tasks.store') }}">
-                @csrf
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">User (Admin/Staff)</label>
-                        <select name="staff_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" required>
-                            <option value="">Select user</option>
-                            @foreach($assignees as $s)
-                                <option value="{{ $s->id }}" {{ old('staff_id') == $s->id ? 'selected' : '' }}>{{ $s->name }} ({{ $s->email }})</option>
-                            @endforeach
-                        </select>
-                        @error('staff_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Card color</label>
-                        <select name="inventory_card_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" required>
-                            <option value="">Select color</option>
-                            @foreach($inventory as $item)
-                                <option value="{{ $item->id }}" {{ old('inventory_card_id') == $item->id ? 'selected' : '' }}>{{ ucfirst($item->color) }}</option>
-                            @endforeach
-                        </select>
-                        @error('inventory_card_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                            <input type="number" min="1" step="1" name="quantity" value="{{ old('quantity', 1) }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('quantity')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Transport expense (TZS)</label>
-                            <input type="number" min="0" step="0.01" name="transport_amount" value="{{ old('transport_amount') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="Optional">
-                            @error('transport_amount')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Profile ID (optional)</label>
-                            <input type="number" min="1" step="1" name="profile_id" value="{{ old('profile_id') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('profile_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Order ID (optional)</label>
-                            <input type="number" min="1" step="1" name="order_id" value="{{ old('order_id') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
-                            @error('order_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Transport description / notes (optional)</label>
-                        <textarea name="transport_description" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="e.g. delivery to client, courier, fuel">{{ old('transport_description') }}</textarea>
-                        @error('transport_description')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Usage notes (optional)</label>
-                        <textarea name="notes" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900" placeholder="Any extra info">{{ old('notes') }}</textarea>
-                        @error('notes')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
-                </div>
-
-                <div class="mt-6 flex gap-3 justify-end">
-                    <button type="button" x-on:click="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'add-pending-usage' }))" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">
-                        Cancel
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700">
-                        Save Pending
                     </button>
                 </div>
             </form>
