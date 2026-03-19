@@ -1,11 +1,5 @@
 <x-client-layout>
-    <div
-        id="paymentPageRoot"
-        class="max-w-3xl mx-auto space-y-6"
-        data-zenopay-pending="{{ ($order->payment_status === 'pending' && !empty($order->zenopay_order_id)) ? '1' : '0' }}"
-        data-status-url="{{ route('dashboard.orders.payment-status', $order) }}"
-        data-order-show-url="{{ route('dashboard.orders.show', $order) }}"
-    >
+    <div class="max-w-3xl mx-auto space-y-6">
         <!-- Page Header -->
         <div>
             <a href="{{ route('dashboard.orders.show', $order) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 mb-4">
@@ -143,7 +137,7 @@
                         <div class="flex-1">
                             <h4 class="text-base font-semibold text-gray-900">Waiting for payment</h4>
                             <p class="text-sm text-gray-600 mt-1">Complete the payment prompt on your phone (M-Pesa, Tigo Pesa, or Airtel Money). This page updates automatically when payment is received.</p>
-                            <p id="zenopayPollMessage" class="text-xs text-gray-500 mt-2">Checking status...</p>
+                            <p id="zenopayPollMessage" class="text-xs text-gray-500 mt-2">Checking status…</p>
                             <p class="text-xs text-gray-500 mt-2">No prompt on your phone? Use the resend form below.</p>
                         </div>
                     </div>
@@ -165,7 +159,7 @@
                             <h4 class="text-base font-semibold text-gray-900">Online Payment</h4>
                             <p class="text-sm text-gray-500 mt-0.5">M-Pesa, Tigo Pesa, Airtel Money – pay with your mobile number.</p>
                             @if(!$zenopayPending)
-                                <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="mt-4 space-y-3" data-pay-trigger-form>
+                                <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="mt-4 space-y-3">
                                     @csrf
                                     <input type="hidden" name="payment_method" value="zenopay">
                                     <div>
@@ -191,7 +185,7 @@
                                                 class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm">
                                         </div>
                                     </div>
-                                    <button type="submit" class="w-full sm:w-auto text-white bg-brand-600 hover:bg-brand-700 focus:ring-4 focus:ring-brand-200 font-medium rounded-lg text-base px-5 py-3 text-center inline-flex items-center justify-center disabled:opacity-75 disabled:cursor-not-allowed" data-pay-trigger-button data-loading-text="Sending payment prompt...">
+                                    <button type="submit" class="w-full sm:w-auto text-white bg-brand-600 hover:bg-brand-700 focus:ring-4 focus:ring-brand-200 font-medium rounded-lg text-base px-5 py-3 text-center inline-flex items-center justify-center disabled:opacity-75 disabled:cursor-not-allowed">
                                         Pay {{ number_format($order->total_price) }} TZS
                                     </button>
                                 </form>
@@ -200,7 +194,7 @@
                                     <p class="text-sm text-gray-700">
                                         Payment is already initiated for this order. If your phone did not receive the prompt, resend it below.
                                     </p>
-                                    <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="space-y-3" data-pay-trigger-form>
+                                    <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="space-y-3">
                                         @csrf
                                         <input type="hidden" name="payment_method" value="zenopay">
                                         <input type="hidden" name="retry" value="1">
@@ -223,7 +217,7 @@
                                                     class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm">
                                             </div>
                                         </div>
-                                        <button type="submit" class="w-full sm:w-auto text-white bg-brand-600 hover:bg-brand-700 focus:ring-4 focus:ring-brand-200 font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center justify-center disabled:opacity-75 disabled:cursor-not-allowed" data-pay-trigger-button data-loading-text="Resending prompt...">
+                                        <button type="submit" class="w-full sm:w-auto text-white bg-brand-600 hover:bg-brand-700 focus:ring-4 focus:ring-brand-200 font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center justify-center">
                                             Resend payment prompt
                                         </button>
                                     </form>
@@ -275,4 +269,42 @@
             </div>
         </div>
     </div>
+
+    @if($zenopayPending)
+        <script>
+            (function() {
+                var statusUrl = "{{ route('dashboard.orders.payment-status', $order) }}";
+                var orderShowUrl = "{{ route('dashboard.orders.show', $order) }}";
+                var interval = 3000;
+                var el = document.getElementById('zenopayPollMessage');
+                function check() {
+                    if (!el) return;
+                    el.textContent = 'Checking status…';
+                    fetch(statusUrl, {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data.status === 'paid') {
+                            el.textContent = 'Payment received! Redirecting…';
+                            window.location.href = orderShowUrl + '?paid=1';
+                            return;
+                        }
+                        if (data.status === 'failed' || data.status === 'cancelled') {
+                            el.textContent = 'Payment was not completed. You can try again below.';
+                            return;
+                        }
+                        el.textContent = 'Still waiting. Next check in ' + (interval / 1000) + 's…';
+                        setTimeout(check, interval);
+                    })
+                    .catch(function() {
+                        el.textContent = 'Could not check status. Retrying…';
+                        setTimeout(check, interval);
+                    });
+                }
+                setTimeout(check, 2000);
+            })();
+        </script>
+    @endif
 </x-client-layout> 

@@ -77,8 +77,7 @@ class ZenoPayService
         ];
 
         $attempt = 0;
-        // Avoid duplicate push prompts caused by client-side/API retries.
-        $maxAttempts = 1;
+        $maxAttempts = 2;
 
         while ($attempt < $maxAttempts) {
             $attempt++;
@@ -139,6 +138,8 @@ class ZenoPayService
                         'message' => is_string($message) && strlen($message) > 0 ? $message : 'Payment prompt could not be sent. Please try again in a moment.',
                     ];
                 }
+
+                sleep(3);
             } catch (\Exception $e) {
                 Log::error('ZenoPay API error', [
                     'order_id' => $order->id,
@@ -153,6 +154,8 @@ class ZenoPayService
                         'message' => 'Unable to reach payment provider. Please try again in a moment.',
                     ];
                 }
+
+                sleep(3);
             }
         }
 
