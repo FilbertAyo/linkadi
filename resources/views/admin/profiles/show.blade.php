@@ -17,7 +17,7 @@
                     <form method="POST" action="{{ route('admin.profiles.remind-payment', $profile) }}" class="m-0">
                         @csrf
                         <button type="submit" class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 whitespace-nowrap">
-                            Send Payment Reminder
+                        Payment Reminder
                         </button>
                     </form>
                 @endif
@@ -26,7 +26,7 @@
                     <form method="POST" action="{{ route('admin.profiles.remind-expiry', $profile) }}" class="m-0">
                         @csrf
                         <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 whitespace-nowrap">
-                            Send Expiry Reminder
+                        Expiry Reminder
                         </button>
                     </form>
                 @endif
@@ -34,8 +34,8 @@
                 @if($profile->user?->email && $profile->isDraft())
                     <form method="POST" action="{{ route('admin.profiles.remind-draft', $profile) }}" class="m-0">
                         @csrf
-                        <button type="submit" class="px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 whitespace-nowrap">
-                            Send Draft Reminder
+                        <button type="submit" class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-sky-700 whitespace-nowrap">
+                         Draft Reminder
                         </button>
                     </form>
                 @endif
