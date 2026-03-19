@@ -21,6 +21,28 @@ class CardAssignmentController extends Controller
             ->orderBy('color')
             ->get();
 
+        $assignedByCard = InventoryCardAssignment::query()
+            ->selectRaw('inventory_card_id, SUM(quantity) as assigned_qty')
+            ->groupBy('inventory_card_id')
+            ->pluck('assigned_qty', 'inventory_card_id');
+
+        $usedByCard = InventoryCardUsage::query()
+            ->selectRaw('inventory_card_id, SUM(quantity) as used_qty')
+            ->groupBy('inventory_card_id')
+            ->pluck('used_qty', 'inventory_card_id');
+
+        $inventory = $inventory->map(function (InventoryCard $card) use ($assignedByCard, $usedByCard) {
+            $assignedTotal = (int) ($assignedByCard[$card->id] ?? 0);
+            $usedTotal = (int) ($usedByCard[$card->id] ?? 0);
+            $assignedOutstanding = max(0, $assignedTotal - $usedTotal);
+            $unassigned = max(0, (int) $card->total_quantity - $assignedOutstanding);
+
+            $card->setAttribute('assigned_quantity', $assignedOutstanding);
+            $card->setAttribute('unassigned_quantity', $unassigned);
+
+            return $card;
+        });
+
         $assignees = User::query()
             ->whereHas('roles', function ($q) {
                 $q->whereIn('name', ['admin', 'moderator']);
@@ -112,9 +134,22 @@ class CardAssignmentController extends Controller
                     ->findOrFail((int) $validated['inventory_card_id']);
 
                 $qty = (int) $validated['quantity'];
-                if ($card->total_quantity < $qty) {
+                $assignedTotal = (int) InventoryCardAssignment::query()
+                    ->where('inventory_card_id', $card->id)
+                    ->lockForUpdate()
+                    ->sum('quantity');
+
+                $usedTotal = (int) InventoryCardUsage::query()
+                    ->where('inventory_card_id', $card->id)
+                    ->lockForUpdate()
+                    ->sum('quantity');
+
+                $currentlyAssigned = max(0, $assignedTotal - $usedTotal);
+                $unassigned = max(0, (int) $card->total_quantity - $currentlyAssigned);
+
+                if ($unassigned < $qty) {
                     throw ValidationException::withMessages([
-                        'quantity' => "Not enough inventory available. Available: {$card->total_quantity}.",
+                        'quantity' => "Not enough unassigned inventory available. Available: {$unassigned}.",
                     ]);
                 }
 
@@ -123,9 +158,6 @@ class CardAssignmentController extends Controller
                     'inventory_card_id' => (int) $validated['inventory_card_id'],
                     'quantity' => $qty,
                 ]);
-
-                $card->total_quantity = $card->total_quantity - $qty;
-                $card->save();
             });
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
@@ -179,6 +211,17 @@ class CardAssignmentController extends Controller
                     ]);
                 }
 
+                $card = InventoryCard::query()
+                    ->whereKey((int) $validated['inventory_card_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ((int) $card->total_quantity < $qty) {
+                    throw ValidationException::withMessages([
+                        'quantity' => "Not enough total inventory for this color. Remaining total: {$card->total_quantity}.",
+                    ]);
+                }
+
                 InventoryCardUsage::create([
                     'staff_id' => $assignee->id,
                     'inventory_card_id' => (int) $validated['inventory_card_id'],
@@ -188,6 +231,9 @@ class CardAssignmentController extends Controller
                     'used_at' => now(),
                     'notes' => $validated['notes'] ?? null,
                 ]);
+
+                $card->total_quantity = max(0, (int) $card->total_quantity - $qty);
+                $card->save();
 
                 if (isset($validated['transport_amount']) && $validated['transport_amount'] !== null && (float) $validated['transport_amount'] > 0) {
                     InventoryDeliveryExpense::create([
@@ -295,6 +341,15 @@ class CardAssignmentController extends Controller
                     throw ValidationException::withMessages(['task' => "Not enough assigned stock. Remaining: {$remaining}."]);
                 }
 
+                $card = InventoryCard::query()
+                    ->whereKey((int) $task->inventory_card_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ((int) $card->total_quantity < $qty) {
+                    throw ValidationException::withMessages(['task' => "Not enough total inventory. Remaining total: {$card->total_quantity}."]);
+                }
+
                 InventoryCardUsage::create([
                     'staff_id' => $assignee->id,
                     'inventory_card_id' => (int) $task->inventory_card_id,
@@ -304,6 +359,9 @@ class CardAssignmentController extends Controller
                     'used_at' => now(),
                     'notes' => $task->notes,
                 ]);
+
+                $card->total_quantity = max(0, (int) $card->total_quantity - $qty);
+                $card->save();
 
                 if ($task->transport_amount !== null && (float) $task->transport_amount > 0) {
                     InventoryDeliveryExpense::create([

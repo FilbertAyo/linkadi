@@ -41,7 +41,7 @@
                             @forelse($inventory as $item)
                                 <tr>
                                     <td class="px-4 py-2 text-sm text-gray-900">{{ ucfirst($item->color) }}</td>
-                                    <td class="px-4 py-2 text-sm text-right font-semibold text-gray-900">{{ number_format($item->total_quantity) }}</td>
+                                    <td class="px-4 py-2 text-sm text-right font-semibold text-gray-900">{{ number_format((int) ($item->unassigned_quantity ?? $item->total_quantity)) }}</td>
                                     <td class="px-4 py-2 text-sm text-gray-500">{{ $item->updated_at?->format('M d, Y H:i') ?? '—' }}</td>
                                 </tr>
                             @empty
@@ -208,7 +208,7 @@
                             <option value="">Select color</option>
                             @foreach($inventory as $item)
                                 <option value="{{ $item->id }}" {{ old('inventory_card_id') == $item->id ? 'selected' : '' }}>
-                                    {{ ucfirst($item->color) }} (available: {{ $item->total_quantity }})
+                                    {{ ucfirst($item->color) }} (available: {{ (int) ($item->unassigned_quantity ?? $item->total_quantity) }})
                                 </option>
                             @endforeach
                         </select>

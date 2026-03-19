@@ -3,7 +3,7 @@
         <div class="mb-6 flex justify-between items-center">
             <div>
                 <h1 class="text-3xl font-bold text-gray-900">Inventory</h1>
-                <p class="text-gray-600 mt-2">Manage NFC card stock by color</p>
+                <p class="text-gray-600 mt-2">Manage card stock by color (total, assigned, and unassigned)</p>
             </div>
             <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: 'add-inventory-color' }))" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
                 Add / Update Color
@@ -28,6 +28,8 @@
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Color</th>
                             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Total quantity</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Assigned</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Unassigned</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Last updated</th>
                             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                         </tr>
@@ -41,6 +43,12 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900 border-r border-gray-300">
                                     {{ number_format($item->total_quantity) }}
                                 </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900 border-r border-gray-300">
+                                    {{ number_format((int) ($item->assigned_quantity ?? 0)) }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900 border-r border-gray-300">
+                                    {{ number_format((int) ($item->unassigned_quantity ?? $item->total_quantity)) }}
+                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-300">
                                     {{ $item->updated_at?->format('M d, Y H:i') ?? '—' }}
                                 </td>
@@ -50,7 +58,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-4 text-center text-gray-500">No inventory records yet</td>
+                                <td colspan="6" class="px-6 py-4 text-center text-gray-500">No inventory records yet</td>
                             </tr>
                         @endforelse
                     </tbody>

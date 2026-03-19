@@ -162,6 +162,7 @@ class OrderController extends Controller
                 foreach ($quantitiesByColor as $color => $qty) {
                     $card = InventoryCard::query()
                         ->where('color', $color)
+                        ->lockForUpdate()
                         ->first();
 
                     if (! $card) {
@@ -198,6 +199,12 @@ class OrderController extends Controller
                         ]);
                     }
 
+                    if ((int) $card->total_quantity < (int) $qty) {
+                        throw ValidationException::withMessages([
+                            'quantity' => "Not enough total inventory for {$color}. Remaining total: {$card->total_quantity}.",
+                        ]);
+                    }
+
                     InventoryCardUsage::create([
                         'staff_id' => $staff->id,
                         'inventory_card_id' => (int) $card->id,
@@ -207,6 +214,9 @@ class OrderController extends Controller
                         'used_at' => now(),
                         'notes' => $validated['notes'] ?? null,
                     ]);
+
+                    $card->total_quantity = max(0, (int) $card->total_quantity - (int) $qty);
+                    $card->save();
                 }
 
                 // Create transport expense (once per order).
