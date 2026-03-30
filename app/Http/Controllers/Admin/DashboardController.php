@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\InventoryCardAssignment;
+use App\Models\InventoryDeliveryExpense;
 use App\Models\NfcCard;
 use App\Models\Order;
 use App\Models\Profile;
@@ -41,6 +42,30 @@ class DashboardController extends Controller
             }
         }
 
+        // Current user only: paid order totals for deliveries they recorded (one sum per order).
+        $userId = Auth::id();
+        $myPerOrderTotals = DB::table('inventory_card_usages as icu')
+            ->join('orders as o', 'o.id', '=', 'icu.order_id')
+            ->where('o.payment_status', 'paid')
+            ->where('icu.staff_id', $userId)
+            ->select('o.id as order_id', DB::raw('MAX(o.total_price) as order_total'))
+            ->groupBy('o.id');
+
+        $myStaffCollectionTotal = (float) (DB::query()
+            ->fromSub($myPerOrderTotals, 'order_totals')
+            ->sum('order_total') ?? 0);
+
+        $myOrdersDeliveredCount = (int) DB::query()
+            ->fromSub($myPerOrderTotals, 'order_totals')
+            ->count();
+
+        // Transport / delivery expenses entered when marking orders delivered (admin order page).
+        $totalDeliveryExpenses = (float) InventoryDeliveryExpense::query()->sum('amount');
+
+        $myStaffExpenseTotal = (float) InventoryDeliveryExpense::query()
+            ->where('staff_id', $userId)
+            ->sum('amount');
+
         $stats = [
             'total_users' => User::count(),
             'total_profiles' => Profile::count(),
@@ -73,6 +98,10 @@ class DashboardController extends Controller
                 ->orderBy('expires_at')
                 ->take(8)
                 ->get(),
+            'my_staff_collection_total' => $myStaffCollectionTotal,
+            'my_staff_expense_total' => $myStaffExpenseTotal,
+            'my_orders_delivered_count' => $myOrdersDeliveredCount,
+            'total_delivery_expenses' => $totalDeliveryExpenses,
         ];
 
         return view('admin.dashboard', compact('stats'));

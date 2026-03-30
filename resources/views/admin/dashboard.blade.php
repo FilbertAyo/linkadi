@@ -4,6 +4,19 @@
             <p class="text-gray-600">Welcome back, {{ Auth::user()->name }}. Here's an overview of your system.</p>
         </div>
 
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+            <div class="bg-white shadow rounded-lg border border-emerald-200 p-6">
+                <p class="text-sm font-medium text-emerald-800">Amount you make (TZS)</p>
+                <p class="text-2xl font-semibold text-emerald-700 mt-1 tabular-nums">{{ number_format($stats['my_staff_collection_total']) }} TZS</p>
+                <p class="text-xs text-gray-500 mt-2">{{ $stats['my_orders_delivered_count'] }} {{ $stats['my_orders_delivered_count'] === 1 ? 'delivery' : 'deliveries' }}</p>
+            </div>
+
+            <div class="bg-white shadow rounded-lg border border-red-200 p-6">
+                <p class="text-sm font-medium text-red-800">Your expenses (TZS)</p>
+                <p class="text-2xl font-semibold text-red-700 mt-1 tabular-nums">{{ number_format($stats['my_staff_expense_total']) }} TZS</p>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
                 <p class="text-sm font-medium text-gray-500">Total Users</p>
@@ -30,6 +43,10 @@
             <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
                 <p class="text-sm font-medium text-gray-500">Total Collections</p>
                 <p class="text-2xl font-semibold text-gray-900 mt-1">{{ number_format($stats['total_collections']) }} TZS</p>
+            </div>
+            <div class="bg-white shadow rounded-lg p-6 border border-red-200">
+                <p class="text-sm font-medium text-red-700">Total delivery cost</p>
+                <p class="text-2xl font-semibold text-red-700 mt-1">{{ number_format($stats['total_delivery_expenses']) }} TZS</p>
             </div>
             <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
                 <p class="text-sm font-medium text-gray-500">Collections This Month</p>
