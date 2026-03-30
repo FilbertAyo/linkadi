@@ -22,6 +22,7 @@ class DashboardController extends Controller
         $startOfMonth = now()->startOfMonth();
         $endOfMonth = now()->endOfMonth();
         $expiringTo = now()->copy()->addDays(30);
+        $trendStart = now()->copy()->startOfMonth()->subMonths(5);
 
         $myAssignedCards = 0;
         if (Auth::check()) {
@@ -66,6 +67,43 @@ class DashboardController extends Controller
             ->where('staff_id', $userId)
             ->sum('amount');
 
+        // Build 6-month trend series for dashboard line chart.
+        $trendMonths = collect(range(0, 5))->map(function (int $offset) {
+            return $this->monthKey(now()->copy()->startOfMonth()->subMonths(5 - $offset));
+        });
+
+        $trendLabels = $trendMonths->map(function (string $monthKey) {
+            return \Carbon\Carbon::createFromFormat('Y-m', $monthKey)->format('M Y');
+        })->values()->all();
+
+        $collectionRows = Order::paid()
+            ->whereNotNull('paid_at')
+            ->where('paid_at', '>=', $trendStart)
+            ->get(['paid_at', 'total_price']);
+
+        $collectionsByMonth = [];
+        foreach ($collectionRows as $row) {
+            $key = $this->monthKey($row->paid_at);
+            $collectionsByMonth[$key] = ($collectionsByMonth[$key] ?? 0) + (float) $row->total_price;
+        }
+
+        $expenseRows = InventoryDeliveryExpense::query()
+            ->where('created_at', '>=', $trendStart)
+            ->get(['created_at', 'amount']);
+
+        $expensesByMonth = [];
+        foreach ($expenseRows as $row) {
+            $key = $this->monthKey($row->created_at);
+            $expensesByMonth[$key] = ($expensesByMonth[$key] ?? 0) + (float) $row->amount;
+        }
+
+        $trendCollections = $trendMonths->map(fn (string $monthKey) => round($collectionsByMonth[$monthKey] ?? 0, 2))
+            ->values()
+            ->all();
+        $trendExpenses = $trendMonths->map(fn (string $monthKey) => round($expensesByMonth[$monthKey] ?? 0, 2))
+            ->values()
+            ->all();
+
         $stats = [
             'total_users' => User::count(),
             'total_profiles' => Profile::count(),
@@ -102,8 +140,16 @@ class DashboardController extends Controller
             'my_staff_expense_total' => $myStaffExpenseTotal,
             'my_orders_delivered_count' => $myOrdersDeliveredCount,
             'total_delivery_expenses' => $totalDeliveryExpenses,
+            'trend_labels' => $trendLabels,
+            'trend_collections' => $trendCollections,
+            'trend_expenses' => $trendExpenses,
         ];
 
         return view('admin.dashboard', compact('stats'));
+    }
+
+    private function monthKey($date): string
+    {
+        return \Carbon\Carbon::parse($date)->format('Y-m');
     }
 }

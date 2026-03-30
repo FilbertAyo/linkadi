@@ -17,6 +17,23 @@
             </div>
         </div>
 
+        <div class="bg-white shadow rounded-lg border border-gray-200">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-900">Collections vs Delivery Expenses</h2>
+                    <p class="text-xs text-gray-500">Last 6 months</p>
+                </div>
+                <div class="h-72">
+                    <canvas
+                        id="financeTrendChart"
+                        data-labels='@json($stats['trend_labels'] ?? [])'
+                        data-collections='@json($stats['trend_collections'] ?? [])'
+                        data-expenses='@json($stats['trend_expenses'] ?? [])'
+                    ></canvas>
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
                 <p class="text-sm font-medium text-gray-500">Total Users</p>
@@ -63,6 +80,7 @@
         </div>
 
      
+
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div class="bg-white shadow rounded-lg border border-gray-200">
@@ -144,4 +162,70 @@
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const canvas = document.getElementById('financeTrendChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const labels = JSON.parse(canvas.dataset.labels || '[]');
+            const collections = JSON.parse(canvas.dataset.collections || '[]');
+            const expenses = JSON.parse(canvas.dataset.expenses || '[]');
+
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Collections (TZS)',
+                            data: collections,
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                            pointBackgroundColor: '#059669',
+                            tension: 0.35,
+                            borderWidth: 2,
+                            fill: false
+                        },
+                        {
+                            label: 'Delivery Expenses (TZS)',
+                            data: expenses,
+                            borderColor: '#dc2626',
+                            backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                            pointBackgroundColor: '#dc2626',
+                            tension: 0.35,
+                            borderWidth: 2,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.raw).toLocaleString()}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => Number(value).toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
 </x-admin-layout> 
