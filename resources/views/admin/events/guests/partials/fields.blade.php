@@ -1,0 +1,35 @@
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+    <input type="text" name="full_name" value="{{ old('full_name', $guest->full_name ?? '') }}" required class="w-full px-4 py-2 border rounded-lg">
+</div>
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+    <input type="text" name="phone" value="{{ old('phone', $guest->phone ?? '') }}" class="w-full px-4 py-2 border rounded-lg">
+</div>
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Guest Category</label>
+    <input type="text" name="guest_category" value="{{ old('guest_category', $guest->guest_category ?? '') }}" class="w-full px-4 py-2 border rounded-lg">
+</div>
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">VIP Category</label>
+    <select name="vip_category" class="w-full px-4 py-2 border rounded-lg">
+        <option value="">None</option>
+        @foreach($vipCategories as $vip)
+            <option value="{{ $vip->value }}" {{ old('vip_category', $guest->vip_category?->value ?? '') === $vip->value ? 'selected' : '' }}>{{ $vip->label() }}</option>
+        @endforeach
+    </select>
+</div>
+<div class="grid grid-cols-2 gap-4">
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Amount Contributed</label>
+        <input type="number" name="amount" step="0.01" min="0" value="{{ old('amount', $guest->contribution->amount ?? '') }}" class="w-full px-4 py-2 border rounded-lg">
+    </div>
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Payment Date</label>
+        <input type="date" name="payment_date" value="{{ old('payment_date', isset($guest->contribution) ? $guest->contribution->payment_date?->format('Y-m-d') : '') }}" class="w-full px-4 py-2 border rounded-lg">
+    </div>
+</div>
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+    <textarea name="notes" rows="2" class="w-full px-4 py-2 border rounded-lg">{{ old('notes', $guest->notes ?? '') }}</textarea>
+</div>

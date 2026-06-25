@@ -1,0 +1,42 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('events', function (Blueprint $table) {
+            $table->id();
+            $table->uuid('uuid')->unique();
+            $table->string('slug')->unique();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('bride_name');
+            $table->string('groom_name');
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->string('poster_path')->nullable();
+            $table->dateTime('event_date');
+            $table->string('venue');
+            $table->string('location_map_url')->nullable();
+            $table->date('contribution_deadline')->nullable();
+            $table->string('status')->default('draft');
+            $table->string('organizer_name')->nullable();
+            $table->json('contact_phones')->nullable();
+            $table->json('settings')->nullable();
+            $table->timestamp('published_at')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+
+            $table->index('status');
+            $table->index('event_date');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('events');
+    }
+};

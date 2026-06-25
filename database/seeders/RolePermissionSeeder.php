@@ -61,6 +61,18 @@ class RolePermissionSeeder extends Seeder
             'manage roles',
             'view roles',
             'assign roles',
+
+            // Event management
+            'view events',
+            'create events',
+            'edit events',
+            'delete events',
+            'manage event guests',
+            'import guests',
+            'manage event staff',
+            'scan guests',
+            'view event reports',
+            'manage event settings',
         ];
 
         foreach ($permissions as $permission) {

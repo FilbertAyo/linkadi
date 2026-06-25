@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PaymentStatus;
+use App\Enums\VipCategory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class Guest extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'uuid',
+        'event_id',
+        'guest_code',
+        'full_name',
+        'phone',
+        'guest_category',
+        'vip_category',
+        'notes',
+        'payment_status',
+        'event_table_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'vip_category' => VipCategory::class,
+            'payment_status' => PaymentStatus::class,
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Guest $guest) {
+            if (empty($guest->uuid)) {
+                $guest->uuid = (string) Str::uuid();
+            }
+            if (empty($guest->guest_code)) {
+                $guest->guest_code = static::generateGuestCode($guest->event_id);
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    public static function generateGuestCode(int $eventId): string
+    {
+        $count = static::withTrashed()->where('event_id', $eventId)->count() + 1;
+
+        return 'G-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    public function contribution(): HasOne
+    {
+        return $this->hasOne(Contribution::class);
+    }
+
+    public function qrCode(): HasOne
+    {
+        return $this->hasOne(GuestQrCode::class)->where('is_active', true)->latest('id');
+    }
+
+    public function qrCodes(): HasMany
+    {
+        return $this->hasMany(GuestQrCode::class);
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    public function checkIn(): HasOne
+    {
+        return $this->hasOne(CheckIn::class);
+    }
+
+    public function rsvp(): HasOne
+    {
+        return $this->hasOne(Rsvp::class);
+    }
+
+    public function table(): BelongsTo
+    {
+        return $this->belongsTo(EventTable::class, 'event_table_id');
+    }
+
+    public function seat(): HasOne
+    {
+        return $this->hasOne(Seat::class);
+    }
+
+    public function updatePaymentStatus(): void
+    {
+        $amount = $this->contribution?->amount ?? 0;
+
+        if ($amount <= 0) {
+            $this->payment_status = PaymentStatus::Unpaid;
+        } elseif ($amount > 0) {
+            $this->payment_status = PaymentStatus::Paid;
+        }
+
+        $this->saveQuietly();
+    }
+
+    public function isCheckedIn(): bool
+    {
+        return $this->checkIn()->exists();
+    }
+}

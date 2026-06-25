@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EventStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+class Event extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'uuid',
+        'slug',
+        'user_id',
+        'bride_name',
+        'groom_name',
+        'title',
+        'description',
+        'poster_path',
+        'event_date',
+        'venue',
+        'location_map_url',
+        'contribution_deadline',
+        'status',
+        'organizer_name',
+        'contact_phones',
+        'settings',
+        'published_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'event_date' => 'datetime',
+            'contribution_deadline' => 'date',
+            'contact_phones' => 'array',
+            'settings' => 'array',
+            'published_at' => 'datetime',
+            'status' => EventStatus::class,
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Event $event) {
+            if (empty($event->uuid)) {
+                $event->uuid = (string) Str::uuid();
+            }
+            if (empty($event->slug)) {
+                $event->slug = static::generateUniqueSlug($event->title);
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public static function generateUniqueSlug(string $base): string
+    {
+        $slug = Str::slug($base);
+        $originalSlug = $slug;
+        $counter = 1;
+
+        while (static::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $originalSlug . '-' . $counter++;
+        }
+
+        return $slug;
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function story(): HasOne
+    {
+        return $this->hasOne(EventStory::class);
+    }
+
+    public function staff(): HasMany
+    {
+        return $this->hasMany(EventStaff::class);
+    }
+
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
+
+    public function contributions(): HasMany
+    {
+        return $this->hasMany(Contribution::class);
+    }
+
+    public function tables(): HasMany
+    {
+        return $this->hasMany(EventTable::class)->orderBy('sort_order');
+    }
+
+    public function galleries(): HasMany
+    {
+        return $this->hasMany(Gallery::class)->orderBy('sort_order');
+    }
+
+    public function giftRegistryItems(): HasMany
+    {
+        return $this->hasMany(GiftRegistryItem::class);
+    }
+
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
+    }
+
+    public function scanLogs(): HasMany
+    {
+        return $this->hasMany(ScanLog::class);
+    }
+
+    public function guestImports(): HasMany
+    {
+        return $this->hasMany(GuestImport::class);
+    }
+
+    public function getPosterUrlAttribute(): ?string
+    {
+        return $this->poster_path ? asset('storage/' . $this->poster_path) : null;
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        return "{$this->bride_name} & {$this->groom_name}";
+    }
+
+    public function isRsvpEnabled(): bool
+    {
+        return (bool) ($this->settings['rsvp_enabled'] ?? true);
+    }
+
+    public function getStatusBadgeColorAttribute(): string
+    {
+        return $this->status->badgeColor();
+    }
+
+    public function getArrivedCountAttribute(): int
+    {
+        return Cache::remember("event:{$this->id}:arrived", 60, function () {
+            return $this->checkIns()->count();
+        });
+    }
+
+    public function clearStatsCache(): void
+    {
+        Cache::forget("event:{$this->id}:arrived");
+        Cache::forget("event:{$this->id}:stats");
+    }
+
+    public function scopeForUser($query, User $user)
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereHas('staff', fn ($sq) => $sq->where('user_id', $user->id));
+        });
+    }
+}

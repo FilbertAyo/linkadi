@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\ImportGuestsJob;
+use App\Models\Event;
+use App\Models\GuestImport;
+use App\Services\EventGuestImportService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class EventGuestImportController extends Controller
+{
+    public function show(Event $event)
+    {
+        $this->authorize('importGuests', $event);
+
+        $imports = $event->guestImports()->with('importer')->latest()->paginate(10);
+
+        return view('admin.events.import.show', compact('event', 'imports'));
+    }
+
+    public function store(Request $request, Event $event, EventGuestImportService $importService)
+    {
+        $this->authorize('importGuests', $event);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+            'duplicate_action' => ['required', 'in:skip,merge'],
+        ]);
+
+        $guestImport = $importService->storeUpload(
+            $event,
+            $request->file('file'),
+            $request->user(),
+            ['duplicate_action' => $request->duplicate_action]
+        );
+
+        ImportGuestsJob::dispatch($guestImport);
+
+        return redirect()->route('admin.events.import.show', $event)
+            ->with('success', 'Import started. This may take a few minutes for large files.');
+    }
+
+    public function downloadErrors(Event $event, GuestImport $import)
+    {
+        $this->authorize('importGuests', $event);
+        abort_unless($import->event_id === $event->id, 404);
+
+        if (!$import->error_report_path) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->download($import->error_report_path, "import-errors-{$import->id}.csv");
+    }
+}

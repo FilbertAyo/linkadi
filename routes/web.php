@@ -22,6 +22,14 @@ Route::get('p/{slug}', [PublicProfileController::class, 'show'])
 Route::get('p/{slug}/vcard', [PublicProfileController::class, 'downloadVCard'])
     ->name('profile.vcard');
 
+// Public event invitation & story pages
+Route::get('i/{event:slug}', [App\Http\Controllers\Public\InvitationController::class, 'show'])
+    ->name('invitation.show');
+Route::post('i/{event:slug}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvp'])
+    ->name('invitation.rsvp');
+Route::get('e/{event:slug}', [App\Http\Controllers\Public\EventStoryController::class, 'show'])
+    ->name('event.story');
+
 // Dashboard routes - protected with auth
 Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(function () {
     // QR Codes
@@ -230,6 +238,64 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             ->name('legal.edit');
         Route::post('/legal', [App\Http\Controllers\Admin\SettingsController::class, 'updateLegal'])
             ->name('legal.update');
+    });
+
+    // Wedding & Event Management
+    Route::prefix('events')->name('events.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\EventController::class, 'index'])->name('index');
+        Route::get('/create', [App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\Admin\EventController::class, 'store'])->name('store');
+        Route::get('/{event}', [App\Http\Controllers\Admin\EventController::class, 'show'])->name('show');
+        Route::get('/{event}/edit', [App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
+        Route::put('/{event}', [App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
+        Route::delete('/{event}', [App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
+
+        Route::prefix('{event}')->group(function () {
+            Route::get('guests', [App\Http\Controllers\Admin\EventGuestController::class, 'index'])->name('guests.index');
+            Route::get('guests/create', [App\Http\Controllers\Admin\EventGuestController::class, 'create'])->name('guests.create');
+            Route::post('guests', [App\Http\Controllers\Admin\EventGuestController::class, 'store'])->name('guests.store');
+            Route::get('guests/{guest}/edit', [App\Http\Controllers\Admin\EventGuestController::class, 'edit'])->name('guests.edit');
+            Route::put('guests/{guest}', [App\Http\Controllers\Admin\EventGuestController::class, 'update'])->name('guests.update');
+            Route::delete('guests/{guest}', [App\Http\Controllers\Admin\EventGuestController::class, 'destroy'])->name('guests.destroy');
+
+            Route::get('import', [App\Http\Controllers\Admin\EventGuestImportController::class, 'show'])->name('import.show');
+            Route::post('import', [App\Http\Controllers\Admin\EventGuestImportController::class, 'store'])->name('import.store');
+            Route::get('import/{import}/errors', [App\Http\Controllers\Admin\EventGuestImportController::class, 'downloadErrors'])->name('import.errors');
+
+            Route::get('qr', [App\Http\Controllers\Admin\EventQrController::class, 'index'])->name('qr.index');
+            Route::post('qr/generate-all', [App\Http\Controllers\Admin\EventQrController::class, 'generateAll'])->name('qr.generate-all');
+            Route::post('qr/{guest}/generate', [App\Http\Controllers\Admin\EventQrController::class, 'generate'])->name('qr.generate');
+            Route::get('qr/{guest}/download', [App\Http\Controllers\Admin\EventQrController::class, 'download'])->name('qr.download');
+            Route::get('qr/{guest}/share', [App\Http\Controllers\Admin\EventQrController::class, 'shareLinks'])->name('qr.share');
+
+            Route::get('scanner', [App\Http\Controllers\Admin\EventScannerController::class, 'index'])->name('scanner.index');
+            Route::post('scanner/verify', [App\Http\Controllers\Admin\EventScannerController::class, 'verify'])->middleware('throttle:30,1')->name('scanner.verify');
+            Route::get('scanner/stats', [App\Http\Controllers\Admin\EventScannerController::class, 'stats'])->name('scanner.stats');
+
+            Route::get('reports', [App\Http\Controllers\Admin\EventReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/analytics', [App\Http\Controllers\Admin\EventReportController::class, 'analytics'])->name('reports.analytics');
+            Route::get('reports/download', [App\Http\Controllers\Admin\EventReportController::class, 'download'])->name('reports.download');
+
+            Route::get('staff', [App\Http\Controllers\Admin\EventStaffController::class, 'index'])->name('staff.index');
+            Route::post('staff', [App\Http\Controllers\Admin\EventStaffController::class, 'store'])->name('staff.store');
+            Route::delete('staff/{staff}', [App\Http\Controllers\Admin\EventStaffController::class, 'destroy'])->name('staff.destroy');
+
+            Route::get('tables', [App\Http\Controllers\Admin\EventTableController::class, 'index'])->name('tables.index');
+            Route::post('tables', [App\Http\Controllers\Admin\EventTableController::class, 'store'])->name('tables.store');
+            Route::post('tables/assign', [App\Http\Controllers\Admin\EventTableController::class, 'assign'])->name('tables.assign');
+            Route::delete('tables/{table}', [App\Http\Controllers\Admin\EventTableController::class, 'destroy'])->name('tables.destroy');
+
+            Route::get('gallery', [App\Http\Controllers\Admin\EventGalleryController::class, 'index'])->name('gallery.index');
+            Route::post('gallery', [App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
+            Route::delete('gallery/{gallery}', [App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
+
+            Route::get('story', [App\Http\Controllers\Admin\EventStoryAdminController::class, 'edit'])->name('story.edit');
+            Route::put('story', [App\Http\Controllers\Admin\EventStoryAdminController::class, 'update'])->name('story.update');
+
+            Route::get('gift-registry', [App\Http\Controllers\Admin\GiftRegistryController::class, 'index'])->name('gift-registry.index');
+            Route::post('gift-registry', [App\Http\Controllers\Admin\GiftRegistryController::class, 'store'])->name('gift-registry.store');
+            Route::delete('gift-registry/{item}', [App\Http\Controllers\Admin\GiftRegistryController::class, 'destroy'])->name('gift-registry.destroy');
+        });
     });
 });
 
