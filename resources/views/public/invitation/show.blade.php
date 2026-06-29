@@ -35,22 +35,35 @@
             @endif
 
             @if($event->isRsvpEnabled())
-            <form method="POST" action="{{ URL::signedRoute('invitation.rsvp', ['event' => $event->slug, 'guest' => $guest->uuid, 'token' => $token], now()->addYear()) }}">
-                @csrf
-                <input type="hidden" name="guest" value="{{ $guest->uuid }}">
-                <input type="hidden" name="token" value="{{ $token }}">
-                <p class="text-sm font-medium text-gray-700 mb-3">Will you attend?</p>
-                <div class="grid grid-cols-3 gap-2 mb-4">
-                    @foreach(App\Enums\RsvpStatus::cases() as $status)
-                    <label class="cursor-pointer">
-                        <input type="radio" name="status" value="{{ $status->value }}" class="sr-only peer" {{ $guest->rsvp?->status === $status ? 'checked' : '' }}>
-                        <span class="block text-center py-2 px-2 text-xs rounded-lg border peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600">{{ $status->label() }}</span>
-                    </label>
-                    @endforeach
-                </div>
-                <textarea name="message" rows="2" placeholder="Optional message..." class="w-full px-3 py-2 border rounded-lg text-sm mb-3">{{ $guest->rsvp?->message }}</textarea>
-                <button type="submit" class="w-full py-3 bg-brand-600 text-white rounded-lg font-medium">Submit RSVP</button>
-            </form>
+                @if($guest->rsvp && $guest->rsvp->responded_at)
+                    <div class="text-center py-4 bg-gray-50 rounded-lg">
+                        <p class="text-sm font-medium text-gray-700 mb-2">Your Response</p>
+                        <span class="inline-block px-4 py-2 text-sm font-medium rounded-full {{ $guest->rsvp->status->badgeColor() }}">
+                            {{ $guest->rsvp->status->label() }}
+                        </span>
+                        @if($guest->rsvp->message)
+                            <p class="mt-3 text-sm text-gray-600 italic">"{{ $guest->rsvp->message }}"</p>
+                        @endif
+                        <p class="mt-2 text-xs text-gray-400">Responded on {{ $guest->rsvp->responded_at->format('M d, Y') }}</p>
+                    </div>
+                @else
+                    <form method="POST" action="{{ URL::signedRoute('invitation.rsvp', ['event' => $event->slug, 'guest' => $guest->uuid, 'token' => $token], now()->addYear()) }}">
+                        @csrf
+                        <input type="hidden" name="guest" value="{{ $guest->uuid }}">
+                        <input type="hidden" name="token" value="{{ $token }}">
+                        <p class="text-sm font-medium text-gray-700 mb-3">Will you attend?</p>
+                        <div class="grid grid-cols-3 gap-2 mb-4">
+                            @foreach(App\Enums\RsvpStatus::cases() as $status)
+                            <label class="cursor-pointer block">
+                                <input type="radio" name="status" value="{{ $status->value }}" class="peer sr-only" {{ $guest->rsvp?->status === $status ? 'checked' : '' }}>
+                                <span class="block text-center py-2 px-2 text-xs rounded-lg border border-gray-200 hover:border-brand-300 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition-colors">{{ $status->label() }}</span>
+                            </label>
+                            @endforeach
+                        </div>
+                        <textarea name="message" rows="2" placeholder="Optional message..." class="w-full px-3 py-2 border rounded-lg text-sm mb-3 focus:ring-2 focus:ring-brand-500 focus:border-brand-500">{{ $guest->rsvp?->message }}</textarea>
+                        <button type="submit" class="w-full py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition-colors">Submit RSVP</button>
+                    </form>
+                @endif
             @endif
 
             @if(session('success'))

@@ -19,7 +19,7 @@
                 </div>
                 <div class="items-center justify-between hidden w-full lg:flex lg:w-auto lg:order-1" id="mobile-menu-2">
                     <ul class="flex flex-col mt-4 font-medium lg:flex-row lg:space-x-8 lg:mt-0">
-                   
+
                         <li>
                         <x-nav-link href="/#features">Features</x-nav-link>
                         </li>
@@ -27,9 +27,12 @@
                         <x-nav-link href="/#how-it-works">How it Works</x-nav-link>
                         </li>
                         <li>
-                        <x-nav-link href="/#packages">Packages</x-nav-link>
+                        <x-nav-link href="/#wedding-services">Wedding Services</x-nav-link>
                         </li>
-                      
+                        <li>
+                        <x-nav-link href="/#pricing">Packages</x-nav-link>
+                        </li>
+
                     </ul>
                 </div>
                         </div>
