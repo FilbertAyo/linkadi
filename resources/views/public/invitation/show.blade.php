@@ -19,7 +19,10 @@
         <div class="bg-white -mt-6 mx-4 shadow-none border p-6 relative">
             <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
             <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
-            <p class="text-center text-gray-600 mb-6">{{ $guest->full_name }}</p>
+            <p class="text-center text-gray-600 mb-2">{{ $guest->full_name }}</p>
+            @if($guest->guest_category)
+            <p class="text-center text-sm text-brand-600 font-medium mb-4">{{ $guest->guest_category }}</p>
+            @endif
 
             <div class="space-y-3 text-sm border-t border-b border-gray-100 py-4 mb-6">
                 <div class="flex justify-between"><span class="text-gray-500">Date</span><span>{{ $event->event_date->format('l, M d, Y') }}</span></div>

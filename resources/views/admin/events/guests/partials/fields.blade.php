@@ -8,7 +8,11 @@
 </div>
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">Guest Category</label>
-    <input type="text" name="guest_category" value="{{ old('guest_category', $guest->guest_category ?? '') }}" class="w-full px-4 py-2 border rounded-lg">
+    <select name="guest_category" class="w-full px-4 py-2 border rounded-lg">
+        <option value="">Select Category</option>
+        <option value="Single" {{ old('guest_category', $guest->guest_category ?? '') === 'Single' ? 'selected' : '' }}>Single</option>
+        <option value="Double" {{ old('guest_category', $guest->guest_category ?? '') === 'Double' ? 'selected' : '' }}>Double</option>
+    </select>
 </div>
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">VIP Category</label>

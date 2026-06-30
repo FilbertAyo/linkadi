@@ -16,7 +16,7 @@
             </div>
             <p class="text-sm text-gray-600 mb-4">
                 <span class="font-medium text-gray-900">Required fields:</span> Full Name, Amount Contributed<br>
-                <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category, Notes
+                <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category (Single/Double), Notes
             </p>
             <form method="POST" action="{{ route('admin.events.import.store', $event) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf

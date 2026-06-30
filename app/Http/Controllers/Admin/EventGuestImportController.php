@@ -69,8 +69,8 @@ class EventGuestImportController extends Controller
         ];
 
         $sampleData = [
-            ['John Doe', '+255123456789', '50000', '2024-01-15', 'VIP', 'Sample guest 1'],
-            ['Jane Smith', '+255987654321', '30000', '2024-01-16', 'Regular', 'Sample guest 2'],
+            ['John Doe', '+255123456789', '50000', '2024-01-15', 'Single', 'Sample guest 1'],
+            ['Jane Smith', '+255987654321', '30000', '2024-01-16', 'Double', 'Sample guest 2'],
         ];
 
         $filename = "guest-import-template-{$event->slug}.csv";
