@@ -1,5 +1,5 @@
 <x-admin-layout>
-    <div class="pt-6 max-w-3xl">
+    <div class="pt-6 max-w-6xl">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'story'])
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Story Page</h1>

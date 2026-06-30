@@ -12,7 +12,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class EventGuestImportService
 {
@@ -25,8 +24,7 @@ class EventGuestImportService
         $import->update(['status' => 'processing']);
 
         $fullPath = Storage::disk('local')->path($import->file_path);
-        $spreadsheet = IOFactory::load($fullPath);
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, true);
+        $rows = Excel::toArray([], $fullPath)[0];
 
         $header = array_shift($rows);
         $columnMap = $this->mapColumns($header);

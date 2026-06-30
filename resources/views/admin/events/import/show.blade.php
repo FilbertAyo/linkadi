@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Import Guests</h1>
 
-        <div class="bg-white shadow rounded-lg border p-6 mb-8 max-w-2xl">
+        <div class="bg-white shadow rounded-lg border p-6 mb-8 max-w-6xl">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="font-semibold">Upload Excel File</h2>
                 <a href="{{ route('admin.events.import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
