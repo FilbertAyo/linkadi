@@ -30,6 +30,22 @@
                 @endif
             </div>
 
+            @if($event->contact_phones && count($event->contact_phones) > 0)
+            <div class="mb-6">
+                <p class="text-xs text-gray-500 mb-2">Contact</p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($event->contact_phones as $phone)
+                    <a href="tel:{{ $phone }}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
+                        <svg class="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                        </svg>
+                        {{ $phone }}
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
             @if($event->location_map_url)
                 <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 mb-4 bg-gray-100 rounded-lg text-brand-600 font-medium">View Venue on Map</a>
             @endif
