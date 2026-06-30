@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Table & Seating Management</h1>
 
-        <form method="POST" action="{{ route('admin.events.tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w-md flex gap-4 items-end">
+        <form method="POST" action="{{ route('admin.events.tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w6-md flex gap-4 items-end">
             @csrf
             <div class="flex-1">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Table Name</label>

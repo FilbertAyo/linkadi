@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Staff</h1>
 
-        <form method="POST" action="{{ route('admin.events.staff.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w-xl space-y-4">
+        <form method="POST" action="{{ route('admin.events.staff.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w-6xl space-y-4">
             @csrf
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Staff Member</label>

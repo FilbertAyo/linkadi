@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Gift Registry</h1>
 
-        <form method="POST" action="{{ route('admin.events.gift-registry.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w-xl space-y-4">
+        <form method="POST" action="{{ route('admin.events.gift-registry.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w-6xl space-y-4">
             @csrf
             <input type="text" name="name" required placeholder="Gift name" class="w-full px-4 py-2 border rounded-lg">
             <textarea name="description" placeholder="Description" class="w-full px-4 py-2 border rounded-lg" rows="2"></textarea>
