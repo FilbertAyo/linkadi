@@ -47,6 +47,11 @@ class EventGuestImportService
                     continue;
                 }
 
+                if (!isset($data['amount']) || $data['amount'] <= 0) {
+                    $errors[] = ['row' => $rowNumber, 'error' => 'Amount contributed is required and must be greater than 0'];
+                    continue;
+                }
+
                 $existing = null;
                 if (!empty($data['phone'])) {
                     $existing = Guest::where('event_id', $import->event_id)

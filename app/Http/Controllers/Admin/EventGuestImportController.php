@@ -54,4 +54,39 @@ class EventGuestImportController extends Controller
 
         return Storage::disk('local')->download($import->error_report_path, "import-errors-{$import->id}.csv");
     }
+
+    public function downloadTemplate(Event $event)
+    {
+        $this->authorize('importGuests', $event);
+
+        $headers = [
+            'Full Name',
+            'Phone Number',
+            'Amount Contributed',
+            'Payment Date',
+            'Guest Category',
+            'Notes'
+        ];
+
+        $sampleData = [
+            ['John Doe', '+255123456789', '50000', '2024-01-15', 'VIP', 'Sample guest 1'],
+            ['Jane Smith', '+255987654321', '30000', '2024-01-16', 'Regular', 'Sample guest 2'],
+        ];
+
+        $filename = "guest-import-template-{$event->slug}.csv";
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, $headers);
+
+        foreach ($sampleData as $row) {
+            fputcsv($handle, $row);
+        }
+
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($content)
+            ->header('Content-Type', 'text/csv')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
+    }
 }

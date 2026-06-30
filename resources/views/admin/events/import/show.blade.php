@@ -5,8 +5,19 @@
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Import Guests</h1>
 
         <div class="bg-white shadow rounded-lg border p-6 mb-8 max-w-2xl">
-            <h2 class="font-semibold mb-4">Upload Excel File</h2>
-            <p class="text-sm text-gray-600 mb-4">Expected columns: Full Name, Phone Number, Amount Contributed, Payment Date, Guest Category, Notes</p>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-semibold">Upload Excel File</h2>
+                <a href="{{ route('admin.events.import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Download Template
+                </a>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">
+                <span class="font-medium text-gray-900">Required fields:</span> Full Name, Amount Contributed<br>
+                <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category, Notes
+            </p>
             <form method="POST" action="{{ route('admin.events.import.store', $event) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-sm">
