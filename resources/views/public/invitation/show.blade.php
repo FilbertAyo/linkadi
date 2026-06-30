@@ -16,7 +16,7 @@
             </div>
         @endif
 
-        <div class="bg-white -mt-6 mx-4 rounded-xl shadow-none border p-6 relative">
+        <div class="bg-white -mt-6 mx-4 shadow-none border p-6 relative">
             <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
             <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
             <p class="text-center text-gray-600 mb-6">{{ $guest->full_name }}</p>
