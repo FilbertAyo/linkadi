@@ -261,6 +261,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::get('import', [App\Http\Controllers\Admin\EventGuestImportController::class, 'show'])->name('import.show');
             Route::post('import', [App\Http\Controllers\Admin\EventGuestImportController::class, 'store'])->name('import.store');
             Route::get('import/template', [App\Http\Controllers\Admin\EventGuestImportController::class, 'downloadTemplate'])->name('import.template');
+            Route::post('import/{import}/process', [App\Http\Controllers\Admin\EventGuestImportController::class, 'processPending'])->name('import.process');
             Route::get('import/{import}/errors', [App\Http\Controllers\Admin\EventGuestImportController::class, 'downloadErrors'])->name('import.errors');
 
             Route::get('qr', [App\Http\Controllers\Admin\EventQrController::class, 'index'])->name('qr.index');

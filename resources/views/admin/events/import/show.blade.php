@@ -49,11 +49,26 @@
                     @forelse($imports as $import)
                     <tr>
                         <td class="px-4 py-3 text-sm">{{ $import->created_at->format('M d, Y H:i') }}</td>
-                        <td class="px-4 py-3 text-sm capitalize">{{ $import->status }}</td>
+                        <td class="px-4 py-3 text-sm capitalize">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full
+                                @if($import->status === 'completed') bg-green-100 text-green-800
+                                @elseif($import->status === 'pending') bg-yellow-100 text-yellow-800
+                                @elseif($import->status === 'processing') bg-blue-100 text-blue-800
+                                @elseif($import->status === 'failed') bg-red-100 text-red-800
+                                @endif">
+                                {{ $import->status }}
+                            </span>
+                        </td>
                         <td class="px-4 py-3 text-sm text-green-600">{{ $import->success_count }}</td>
                         <td class="px-4 py-3 text-sm text-red-600">{{ $import->error_count }}</td>
                         <td class="px-4 py-3 text-sm">{{ $import->importer->name ?? '—' }}</td>
-                        <td class="px-4 py-3 text-right text-sm">
+                        <td class="px-4 py-3 text-right text-sm space-x-2">
+                            @if($import->status === 'pending')
+                            <form method="POST" action="{{ route('admin.events.import.process', [$event, $import]) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="text-brand-600 hover:text-brand-800 font-medium">Process</button>
+                            </form>
+                            @endif
                             @if($import->error_report_path)
                                 <a href="{{ route('admin.events.import.errors', [$event, $import]) }}" class="text-brand-600">Download Errors</a>
                             @endif

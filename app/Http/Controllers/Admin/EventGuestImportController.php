@@ -89,4 +89,21 @@ class EventGuestImportController extends Controller
             ->header('Content-Type', 'text/csv')
             ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
     }
+
+    public function processPending(Event $event, GuestImport $import, EventGuestImportService $importService)
+    {
+        $this->authorize('importGuests', $event);
+        abort_unless($import->event_id === $event->id, 404);
+
+        if ($import->status !== 'pending') {
+            return back()->with('error', 'Only pending imports can be processed manually.');
+        }
+
+        try {
+            $importService->processImport($import);
+            return back()->with('success', 'Import processed successfully.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Import failed: ' . $e->getMessage());
+        }
+    }
 }
