@@ -11,7 +11,6 @@ use App\Models\GuestImport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
 
 class EventGuestImportService
 {
@@ -24,7 +23,14 @@ class EventGuestImportService
         $import->update(['status' => 'processing']);
 
         $fullPath = Storage::disk('local')->path($import->file_path);
-        $rows = Excel::toArray([], $fullPath)[0];
+        $rows = [];
+        $handle = fopen($fullPath, 'r');
+        if ($handle) {
+            while (($data = fgetcsv($handle, 1000, ',')) !== FALSE) {
+                $rows[] = $data;
+            }
+            fclose($handle);
+        }
 
         $header = array_shift($rows);
         $columnMap = $this->mapColumns($header);
