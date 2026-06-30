@@ -23,7 +23,7 @@ class InvitationController extends Controller
 
         $guest = Guest::where('uuid', $guestUuid)
             ->where('event_id', $event->id)
-            ->with(['contribution', 'rsvp', 'event'])
+            ->with(['contribution', 'rsvp', 'event', 'qrCode'])
             ->firstOrFail();
 
         if (!$qrService->findGuestByToken($event, $token)) {

@@ -30,9 +30,14 @@
                 @endif
             </div>
 
+         
+
+            @if($event->location_map_url)
+                <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 mb-4 bg-gray-100 rounded-lg text-brand-600 font-medium">View Venue on Map</a>
+            @endif
+
             @if($event->contact_phones && count($event->contact_phones) > 0)
             <div class="mb-6">
-                <p class="text-xs text-gray-500 mb-2">Contact</p>
                 <div class="flex flex-wrap gap-2">
                     @foreach($event->contact_phones as $phone)
                     <a href="tel:{{ $phone }}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
@@ -46,10 +51,6 @@
             </div>
             @endif
 
-            @if($event->location_map_url)
-                <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 mb-4 bg-gray-100 rounded-lg text-brand-600 font-medium">View Venue on Map</a>
-            @endif
-
             @if($event->isRsvpEnabled())
                 @if($guest->rsvp && $guest->rsvp->responded_at)
                     <div class="text-center py-4 bg-gray-50 rounded-lg">
@@ -61,6 +62,17 @@
                             <p class="mt-3 text-sm text-gray-600 italic">"{{ $guest->rsvp->message }}"</p>
                         @endif
                         <p class="mt-2 text-xs text-gray-400">Responded on {{ $guest->rsvp->responded_at->format('M d, Y') }}</p>
+                        
+                        @if($guest->rsvp->status->value === 'attending' && $guest->qrCode && $guest->qrCode->qr_image_path)
+                        <div class="mt-4 pt-4 border-t border-gray-200">
+                            <button onclick="document.getElementById('qr-modal').classList.remove('hidden')" class="inline-flex items-center px-4 py-2 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                                </svg>
+                                View Your QR Code
+                            </button>
+                        </div>
+                        @endif
                     </div>
                 @else
                     <form method="POST" action="{{ URL::signedRoute('invitation.rsvp', ['event' => $event->slug, 'guest' => $guest->uuid, 'token' => $token], now()->addYear()) }}">
@@ -89,5 +101,26 @@
 
         <p class="text-center text-xs text-gray-400 py-6">Powered by LinkCard</p>
     </div>
+
+    @if($guest->qrCode && $guest->qrCode->qr_image_path)
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6 relative">
+            <button onclick="document.getElementById('qr-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+            <div class="text-center">
+                <h3 class="text-lg font-bold text-gray-900 mb-2">Your Entry QR Code</h3>
+                <p class="text-sm text-gray-500 mb-4">Show this code when you arrive at the venue</p>
+                <div class="bg-white p-4 rounded-lg border border-gray-200 inline-block mb-4">
+                    <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="Your QR Code" class="w-48 h-48 mx-auto">
+                </div>
+                <p class="text-xs text-gray-400">Guest: {{ $guest->full_name }}</p>
+                <p class="text-xs text-gray-400">Code: {{ $guest->guest_code }}</p>
+            </div>
+        </div>
+    </div>
+    @endif
 </body>
 </html>
