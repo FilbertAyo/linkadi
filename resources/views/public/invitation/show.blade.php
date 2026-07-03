@@ -35,7 +35,7 @@
                 <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 mb-4 bg-gray-100 rounded-lg text-brand-600 font-medium hover:bg-gray-200 transition-colors">View Venue on Map</a>
             @endif
 
-            <a href="{{ route('event.story', $event) }}" class="block w-full text-center py-3 mb-4 border border-brand-200 rounded-lg text-brand-600 font-medium hover:bg-brand-50 transition-colors">View Event Details</a>
+            <!-- <a href="{{ route('event.story', $event) }}" class="block w-full text-center py-3 mb-4 border border-brand-200 rounded-lg text-brand-600 font-medium hover:bg-brand-50 transition-colors">View Event Details</a> -->
 
             @if($event->contact_phones && count($event->contact_phones) > 0)
             <div class="mb-6 flex flex-wrap gap-2 justify-center">
