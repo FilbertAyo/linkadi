@@ -108,7 +108,7 @@
             @endif
         </div>
 
-        <p class="text-center text-xs text-gray-400 py-6">Powered by LinkCard</p>
+        <p class="text-center text-xs text-gray-400 py-6">Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a></p>
     </div>
 </body>
 </html>
