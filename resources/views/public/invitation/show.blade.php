@@ -6,6 +6,50 @@
     <title>{{ $event->title }} — Invitation</title>
     <meta name="description" content="You are invited to {{ $event->title }}">
     @vite(['resources/css/app.css'])
+    <style>
+        .rsvp-option input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .rsvp-option .rsvp-label {
+            display: block;
+            text-align: center;
+            padding: 0.75rem 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            border-radius: 0.5rem;
+            border: 2px solid #e5e7eb;
+            color: #374151;
+            background: #fff;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .rsvp-option .rsvp-label:hover {
+            border-color: #fca5a5;
+        }
+
+        .rsvp-option input:focus-visible + .rsvp-label {
+            box-shadow: 0 0 0 3px rgba(142, 22, 22, 0.25);
+        }
+
+        .rsvp-option input:checked + .rsvp-label {
+            background-color: #8e1616;
+            border-color: #8e1616;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(142, 22, 22, 0.25);
+        }
+    </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
     <div class="max-w-lg mx-auto pb-8">
@@ -83,11 +127,11 @@
                         <input type="hidden" name="token" value="{{ $token }}">
                     @endif
                     <p class="text-sm font-medium text-gray-700 mb-3">Will you attend?</p>
-                    <div class="grid grid-cols-3 gap-2 mb-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
                         @foreach(App\Enums\RsvpStatus::cases() as $status)
-                        <label class="cursor-pointer block">
-                            <input type="radio" name="status" value="{{ $status->value }}" class="peer sr-only" {{ $guest->rsvp?->status === $status ? 'checked' : '' }} required>
-                            <span class="block text-center py-2 px-2 text-xs rounded-lg border border-gray-200 hover:border-brand-300 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition-colors">{{ $status->label() }}</span>
+                        <label class="rsvp-option cursor-pointer block relative">
+                            <input type="radio" name="status" value="{{ $status->value }}" @checked(old('status', $guest->rsvp?->status?->value) === $status->value) required>
+                            <span class="rsvp-label">{{ $status->label() }}</span>
                         </label>
                         @endforeach
                     </div>
