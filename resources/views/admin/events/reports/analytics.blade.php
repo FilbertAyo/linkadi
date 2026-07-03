@@ -8,6 +8,7 @@
             <div class="bg-white p-6 rounded-lg shadow border">
                 <p class="text-sm text-gray-500">Total Contributions</p>
                 <p class="text-3xl font-bold text-brand-600">TZS {{ number_format($analytics['total'], 0) }}</p>
+                <p class="text-xs text-gray-400 mt-1">{{ $analytics['contributor_count'] }} contributor(s)</p>
             </div>
             <div class="bg-white p-6 rounded-lg shadow border">
                 <p class="text-sm text-gray-500">Total Invited</p>

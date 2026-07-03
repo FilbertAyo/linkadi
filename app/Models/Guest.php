@@ -46,6 +46,10 @@ class Guest extends Model
                 $guest->guest_code = static::generateGuestCode($guest->event_id);
             }
         });
+
+        static::deleting(function (Guest $guest) {
+            $guest->contribution()->delete();
+        });
     }
 
     public function getRouteKeyName(): string

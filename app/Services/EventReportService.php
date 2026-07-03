@@ -16,7 +16,7 @@ class EventReportService
             $totalConfirmed = $event->guests()->whereHas('rsvp', fn ($q) => $q->where('status', 'attending'))->count();
             $totalArrived = $event->checkIns()->count();
             $totalPending = $totalInvited - $totalArrived;
-            $totalContributions = $event->contributions()->sum('amount');
+            $totalContributions = $event->activeContributions()->sum('amount');
 
             return compact('totalInvited', 'totalConfirmed', 'totalArrived', 'totalPending', 'totalContributions');
         });
@@ -24,7 +24,7 @@ class EventReportService
 
     public function getContributionAnalytics(Event $event): array
     {
-        $byCategory = $event->contributions()
+        $byCategory = $event->activeContributions()
             ->selectRaw('category, SUM(amount) as total, COUNT(*) as count')
             ->groupBy('category')
             ->get();
@@ -40,7 +40,8 @@ class EventReportService
         return [
             'by_category' => $byCategory,
             'top_contributors' => $topContributors,
-            'total' => $event->contributions()->sum('amount'),
+            'total' => $event->activeContributions()->sum('amount'),
+            'contributor_count' => $event->activeContributions()->where('amount', '>', 0)->count(),
         ];
     }
 
@@ -135,7 +136,7 @@ class EventReportService
                 $c->scanner?->name ?? 'System',
                 $c->scanner_device ?? '',
             ])->toArray(),
-            'financial_summary' => $event->contributions()
+            'financial_summary' => $event->activeContributions()
                 ->selectRaw("COALESCE(category, 'Uncategorized') as cat, SUM(amount) as total, COUNT(*) as cnt")
                 ->groupBy('cat')
                 ->get()

@@ -57,15 +57,11 @@ class EventGuestImportService
                         continue;
                     }
 
-                    $existing = null;
-                    if (!empty($data['phone'])) {
-                        $existing = Guest::where('event_id', $import->event_id)
-                            ->where('phone', $data['phone'])
-                            ->first();
-                    }
+                    $existing = $this->findExistingGuest($import->event_id, $data);
 
                     if ($existing && $duplicateAction === 'skip') {
-                        $errors[] = ['row' => $rowNumber, 'error' => "Duplicate phone: {$data['phone']}"];
+                        $identifier = $data['phone'] ?? $data['full_name'];
+                        $errors[] = ['row' => $rowNumber, 'error' => "Duplicate guest: {$identifier}"];
                         continue;
                     }
 
@@ -257,6 +253,23 @@ class EventGuestImportService
         }
 
         return $digits;
+    }
+
+    protected function findExistingGuest(int $eventId, array $data): ?Guest
+    {
+        if (!empty($data['phone'])) {
+            return Guest::where('event_id', $eventId)
+                ->where('phone', $data['phone'])
+                ->first();
+        }
+
+        if (!empty($data['full_name'])) {
+            return Guest::where('event_id', $eventId)
+                ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower(trim($data['full_name']))])
+                ->first();
+        }
+
+        return null;
     }
 
     protected function writeErrorReport(GuestImport $import, array $errors): string

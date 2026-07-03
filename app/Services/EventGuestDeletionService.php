@@ -43,6 +43,8 @@ class EventGuestDeletionService
                 $guest->delete();
             }
 
+            Contribution::where('event_id', $event->id)->delete();
+
             $this->clearImportArtifacts($event);
 
             AuditLog::log('event.guests.purged', $event, [], [

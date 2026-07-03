@@ -102,6 +102,11 @@ class Event extends Model
         return $this->hasMany(Contribution::class);
     }
 
+    public function activeContributions(): HasMany
+    {
+        return $this->contributions()->whereHas('guest');
+    }
+
     public function tables(): HasMany
     {
         return $this->hasMany(EventTable::class)->orderBy('sort_order');

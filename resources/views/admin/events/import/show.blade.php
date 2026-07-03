@@ -22,11 +22,12 @@
                 @csrf
                 <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-sm">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Duplicate Phone Handling</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Duplicate Handling</label>
                     <select name="duplicate_action" class="w-full px-4 py-2 border rounded-lg">
                         <option value="skip">Skip duplicates</option>
                         <option value="merge">Merge/update duplicates</option>
                     </select>
+                    <p class="mt-1 text-xs text-gray-500">Duplicates are matched by phone number, or by name when phone is missing.</p>
                 </div>
                 <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg">Start Import</button>
             </form>
