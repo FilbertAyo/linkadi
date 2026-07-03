@@ -48,10 +48,10 @@
             </div>
 
             @if($event->description)
-            <section>
-                <h2 class="text-lg font-bold text-gray-900 mb-2">About</h2>
-                <p class="text-gray-700 whitespace-pre-line">{{ $event->description }}</p>
+            <section class="text-center">
+                <p class="text-gray-700 whitespace-pre-line inline-block text-left">{{ $event->description }}</p>
             </section>
+       
             @endif
 
             @if($event->location_map_url)
