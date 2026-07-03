@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Services\EventGuestDeletionService;
+use App\Services\GuestQrCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -58,11 +60,11 @@ class EventGuestController extends Controller
         return view('admin.events.guests.create', compact('event', 'tables', 'vipCategories'));
     }
 
-    public function store(Request $request, Event $event)
+    public function store(Request $request, Event $event, GuestQrCodeService $qrCodeService)
     {
         $this->authorize('manageGuests', $event);
 
-        $validated = $this->validateGuest($request);
+        $validated = $this->validateGuest($request, $event);
 
         $guest = $event->guests()->create($validated);
 
@@ -75,10 +77,12 @@ class EventGuestController extends Controller
             ]);
         }
 
+        $qrCodeService->generateForGuest($guest);
+
         AuditLog::log('event.guest.created', $guest, [], $guest->toArray(), "Guest {$guest->full_name} added.");
 
         return redirect()->route('admin.events.guests.index', $event)
-            ->with('success', 'Guest added successfully.');
+            ->with('success', 'Guest added successfully with QR invitation.');
     }
 
     public function edit(Event $event, Guest $guest)
@@ -99,7 +103,7 @@ class EventGuestController extends Controller
         abort_unless($guest->event_id === $event->id, 404);
 
         $old = $guest->toArray();
-        $validated = $this->validateGuest($request);
+        $validated = $this->validateGuest($request, $event);
         $guest->update($validated);
 
         if ($request->has('amount')) {
@@ -120,19 +124,42 @@ class EventGuestController extends Controller
             ->with('success', 'Guest updated successfully.');
     }
 
-    public function destroy(Event $event, Guest $guest)
+    public function destroy(Event $event, Guest $guest, EventGuestDeletionService $deletionService)
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
 
-        AuditLog::log('event.guest.deleted', $guest, $guest->toArray(), [], "Guest {$guest->full_name} deleted.");
-        $guest->delete();
+        $deletionService->deleteGuests($event, [$guest->id], auth()->user());
 
         return redirect()->route('admin.events.guests.index', $event)
             ->with('success', 'Guest deleted successfully.');
     }
 
-    protected function validateGuest(Request $request): array
+    public function bulkDestroy(Request $request, Event $event, EventGuestDeletionService $deletionService)
+    {
+        $this->authorize('manageGuests', $event);
+
+        $validated = $request->validate([
+            'guest_ids' => ['required', 'array', 'min:1'],
+            'guest_ids.*' => ['required', 'integer'],
+        ]);
+
+        $guestIds = Guest::where('event_id', $event->id)
+            ->whereIn('id', $validated['guest_ids'])
+            ->pluck('id')
+            ->all();
+
+        if (empty($guestIds)) {
+            return back()->with('error', 'No valid guests selected.');
+        }
+
+        $count = $deletionService->deleteGuests($event, $guestIds, $request->user());
+
+        return redirect()->route('admin.events.guests.index', $event)
+            ->with('success', "{$count} guest(s) deleted successfully.");
+    }
+
+    protected function validateGuest(Request $request, Event $event): array
     {
         return $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
@@ -140,7 +167,10 @@ class EventGuestController extends Controller
             'guest_category' => ['nullable', 'string', 'max:100'],
             'vip_category' => ['nullable', Rule::enum(VipCategory::class)],
             'notes' => ['nullable', 'string'],
-            'event_table_id' => ['nullable', 'exists:event_tables,id'],
+            'event_table_id' => [
+                'nullable',
+                Rule::exists('event_tables', 'id')->where('event_id', $event->id),
+            ],
             'amount' => ['nullable', 'numeric', 'min:0'],
             'payment_date' => ['nullable', 'date'],
         ]);

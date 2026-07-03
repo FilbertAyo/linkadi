@@ -61,6 +61,28 @@
         </section>
         @endif
 
+        @if($event->giftRegistryItems->isNotEmpty())
+        <section class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-xl font-bold mb-4">Gift Registry</h2>
+            <div class="space-y-3">
+                @foreach($event->giftRegistryItems as $item)
+                <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                    <div>
+                        <p class="font-medium">{{ $item->name }}</p>
+                        @if($item->description)<p class="text-sm text-gray-500">{{ $item->description }}</p>@endif
+                    </div>
+                    <div class="text-right">
+                        @if($item->price)<p class="text-sm font-medium">TZS {{ number_format($item->price, 0) }}</p>@endif
+                        @if($item->is_purchased)
+                            <span class="text-xs text-green-600">Reserved</span>
+                        @endif
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </section>
+        @endif
+
         @if($event->location_map_url)
         <a href="{{ $event->location_map_url }}" target="_blank" class="block text-center py-4 bg-brand-600 text-white rounded-xl font-medium">Get Directions</a>
         @endif

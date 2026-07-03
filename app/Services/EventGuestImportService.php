@@ -11,6 +11,7 @@ use App\Models\GuestImport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class EventGuestImportService
 {
@@ -20,113 +21,150 @@ class EventGuestImportService
 
     public function processImport(GuestImport $import): void
     {
+        if ($import->status !== 'pending' && $import->status !== 'processing') {
+            return;
+        }
+
         $import->update(['status' => 'processing']);
 
-        $fullPath = Storage::disk('local')->path($import->file_path);
+        try {
+            $fullPath = Storage::disk('local')->path($import->file_path);
+            $rows = $this->readSpreadsheetRows($fullPath);
+
+            if (empty($rows)) {
+                $import->update(['status' => 'failed', 'error_count' => 1]);
+
+                return;
+            }
+
+            $header = array_shift($rows);
+            $columnMap = $this->mapColumns($header);
+            $errors = [];
+            $successCount = 0;
+            $duplicateAction = $import->options['duplicate_action'] ?? 'skip';
+
+            $nonEmptyRows = array_filter($rows, fn ($row) => $this->rowHasData($row));
+            $import->update(['total_rows' => count($nonEmptyRows)]);
+
+            foreach ($nonEmptyRows as $index => $row) {
+                $rowNumber = $index + 2;
+
+                try {
+                    $data = $this->parseRow($row, $columnMap);
+
+                    if (empty($data['full_name'])) {
+                        $errors[] = ['row' => $rowNumber, 'error' => 'Full name is required'];
+                        continue;
+                    }
+
+                    $existing = null;
+                    if (!empty($data['phone'])) {
+                        $existing = Guest::where('event_id', $import->event_id)
+                            ->where('phone', $data['phone'])
+                            ->first();
+                    }
+
+                    if ($existing && $duplicateAction === 'skip') {
+                        $errors[] = ['row' => $rowNumber, 'error' => "Duplicate phone: {$data['phone']}"];
+                        continue;
+                    }
+
+                    DB::transaction(function () use ($import, $data, $existing, $duplicateAction, &$successCount) {
+                        $guest = $existing;
+
+                        if ($guest && $duplicateAction === 'merge') {
+                            $guest->update([
+                                'full_name' => $data['full_name'],
+                                'guest_category' => $data['guest_category'] ?? $guest->guest_category,
+                                'notes' => $data['notes'] ?? $guest->notes,
+                            ]);
+                        } else {
+                            $guest = Guest::create([
+                                'event_id' => $import->event_id,
+                                'full_name' => $data['full_name'],
+                                'phone' => $data['phone'],
+                                'guest_category' => $data['guest_category'],
+                                'notes' => $data['notes'],
+                                'payment_status' => PaymentStatus::Unpaid,
+                            ]);
+                        }
+
+                        if (($data['amount'] ?? 0) > 0) {
+                            Contribution::updateOrCreate(
+                                ['guest_id' => $guest->id],
+                                [
+                                    'event_id' => $import->event_id,
+                                    'amount' => $data['amount'],
+                                    'payment_date' => $data['payment_date'],
+                                    'category' => $data['guest_category'],
+                                ]
+                            );
+                        }
+
+                        if (!$guest->qrCode) {
+                            $this->qrCodeService->generateForGuest($guest);
+                        }
+
+                        $successCount++;
+                    });
+                } catch (\Throwable $e) {
+                    $errors[] = ['row' => $rowNumber, 'error' => $e->getMessage()];
+                }
+            }
+
+            $errorReportPath = null;
+            if (!empty($errors)) {
+                $errorReportPath = $this->writeErrorReport($import, $errors);
+            }
+
+            $import->update([
+                'status' => $successCount > 0 ? 'completed' : 'failed',
+                'success_count' => $successCount,
+                'error_count' => count($errors),
+                'error_report_path' => $errorReportPath,
+            ]);
+
+            AuditLog::log('event.guests.imported', $import->event, [], [
+                'success_count' => $successCount,
+                'error_count' => count($errors),
+            ], "Imported {$successCount} guests for event {$import->event->title}");
+        } catch (\Throwable $e) {
+            $import->update(['status' => 'failed']);
+            throw $e;
+        }
+    }
+
+    protected function readSpreadsheetRows(string $fullPath): array
+    {
+        $extension = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+
+        if (in_array($extension, ['xlsx', 'xls'], true)) {
+            $spreadsheet = IOFactory::load($fullPath);
+
+            return $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        }
+
         $rows = [];
         $handle = fopen($fullPath, 'r');
         if ($handle) {
-            while (($data = fgetcsv($handle, 1000, ',')) !== FALSE) {
+            while (($data = fgetcsv($handle, 0, ',')) !== false) {
                 $rows[] = $data;
             }
             fclose($handle);
         }
 
-        $header = array_shift($rows);
-        $columnMap = $this->mapColumns($header);
-        $errors = [];
-        $successCount = 0;
-        $duplicateAction = $import->options['duplicate_action'] ?? 'skip';
+        return $rows;
+    }
 
-        $import->update(['total_rows' => count($rows)]);
-
-        foreach ($rows as $index => $row) {
-            $rowNumber = $index + 2;
-
-            try {
-                $data = $this->parseRow($row, $columnMap);
-
-                if (empty($data['full_name'])) {
-                    $errors[] = ['row' => $rowNumber, 'error' => 'Full name is required'];
-                    continue;
-                }
-
-                if (!isset($data['amount']) || $data['amount'] <= 0) {
-                    $errors[] = ['row' => $rowNumber, 'error' => 'Amount contributed is required and must be greater than 0'];
-                    continue;
-                }
-
-                $existing = null;
-                if (!empty($data['phone'])) {
-                    $existing = Guest::where('event_id', $import->event_id)
-                        ->where('phone', $data['phone'])
-                        ->first();
-                }
-
-                if ($existing && $duplicateAction === 'skip') {
-                    $errors[] = ['row' => $rowNumber, 'error' => "Duplicate phone: {$data['phone']}"];
-                    continue;
-                }
-
-                DB::transaction(function () use ($import, $data, $existing, $duplicateAction, &$successCount) {
-                    $guest = $existing;
-
-                    if ($guest && $duplicateAction === 'merge') {
-                        $guest->update([
-                            'full_name' => $data['full_name'],
-                            'guest_category' => $data['guest_category'] ?? $guest->guest_category,
-                            'notes' => $data['notes'] ?? $guest->notes,
-                        ]);
-                    } else {
-                        $guest = Guest::create([
-                            'event_id' => $import->event_id,
-                            'full_name' => $data['full_name'],
-                            'phone' => $data['phone'],
-                            'guest_category' => $data['guest_category'],
-                            'notes' => $data['notes'],
-                            'payment_status' => PaymentStatus::Unpaid,
-                        ]);
-                    }
-
-                    if (isset($data['amount']) && $data['amount'] > 0) {
-                        Contribution::updateOrCreate(
-                            ['guest_id' => $guest->id],
-                            [
-                                'event_id' => $import->event_id,
-                                'amount' => $data['amount'],
-                                'payment_date' => $data['payment_date'],
-                                'category' => $data['guest_category'],
-                            ]
-                        );
-                    }
-
-                    if (!$guest->qrCode) {
-                        $this->qrCodeService->generateForGuest($guest);
-                    }
-
-                    $successCount++;
-                });
-            } catch (\Throwable $e) {
-                $errors[] = ['row' => $rowNumber, 'error' => $e->getMessage()];
+    protected function rowHasData(array $row): bool
+    {
+        foreach ($row as $cell) {
+            if (trim((string) $cell) !== '') {
+                return true;
             }
         }
 
-        $errorReportPath = null;
-        if (!empty($errors)) {
-            $errorReportPath = $this->writeErrorReport($import, $errors);
-        }
-
-        $import->update([
-            'status' => 'completed',
-            'success_count' => $successCount,
-            'error_count' => count($errors),
-            'error_report_path' => $errorReportPath,
-        ]);
-
-        AuditLog::log('event.guests.imported', $import->event, [], [
-            'success_count' => $successCount,
-            'error_count' => count($errors),
-        ], "Imported {$successCount} guests for event {$import->event->title}");
+        return false;
     }
 
     public function storeUpload(Event $event, $file, User $user, array $options = []): GuestImport
@@ -154,11 +192,11 @@ class EventGuestImportService
             'notes' => ['notes', 'note', 'remarks'],
         ];
 
-        foreach ($header as $col => $value) {
+        foreach ($header as $colIndex => $value) {
             $normalized = strtolower(trim((string) $value));
             foreach ($aliases as $field => $names) {
                 if (in_array($normalized, $names, true)) {
-                    $map[$field] = $col;
+                    $map[$field] = is_int($colIndex) ? $colIndex : $colIndex;
                 }
             }
         }
@@ -176,7 +214,7 @@ class EventGuestImportService
         }
 
         $amount = $get('amount');
-        $amount = is_numeric(str_replace(',', '', $amount)) ? (float) str_replace(',', '', $amount) : 0;
+        $amount = is_numeric(str_replace([',', ' '], '', $amount)) ? (float) str_replace([',', ' '], '', $amount) : 0;
 
         $paymentDate = $get('payment_date');
         $parsedDate = null;
@@ -214,7 +252,11 @@ class EventGuestImportService
             return '+' . $digits;
         }
 
-        return '+255' . $digits;
+        if (strlen($digits) >= 9) {
+            return '+255' . $digits;
+        }
+
+        return $digits;
     }
 
     protected function writeErrorReport(GuestImport $import, array $errors): string

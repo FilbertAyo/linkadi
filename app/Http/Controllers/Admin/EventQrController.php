@@ -60,7 +60,7 @@ class EventQrController extends Controller
         );
     }
 
-    public function shareLinks(Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService)
+    public function shareLinks(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService)
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -73,10 +73,35 @@ class EventQrController extends Controller
             $url = $result['invitation_url'];
         }
 
+        $template = $request->session()->get(
+            "event.{$event->id}.whatsapp_template",
+            $invitationService->defaultWhatsAppTemplate()
+        );
+
+        $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
+
         return response()->json([
             'invitation_url' => $url,
-            'whatsapp' => $invitationService->buildWhatsAppLink($guest, $url),
+            'invite_code' => $guest->fresh('qrCode')->qrCode?->invite_code,
+            'whatsapp' => $invitationService->buildWhatsAppLink($guest, $url, $template),
+            'whatsapp_message' => $message,
             'mailto' => $invitationService->buildMailtoLink($guest, $url),
+            'sms' => $invitationService->buildSmsLink($guest, $url),
         ]);
+    }
+
+    public function markShareSent(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService)
+    {
+        $this->authorize('manageGuests', $event);
+        abort_unless($guest->event_id === $event->id, 404);
+
+        $validated = $request->validate([
+            'channel' => ['required', 'in:whatsapp,sms,email,manual'],
+            'link' => ['required', 'string'],
+        ]);
+
+        $invitationService->recordInvitationSent($guest, $validated['channel'], $validated['link'], $request->user()->id);
+
+        return response()->json(['success' => true]);
     }
 }

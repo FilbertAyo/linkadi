@@ -43,25 +43,50 @@ class EventVerificationTest extends TestCase
         $guest = $this->event->guests()->create(['full_name' => 'Test Guest', 'phone' => '+255712345678']);
         $qrService = app(GuestQrCodeService::class);
         $result = $qrService->generateForGuest($guest);
-        $token = $result['plain_token'];
+        $shortUrl = $result['invitation_url'];
 
         $verifyService = app(GuestVerificationService::class);
-        $response = $verifyService->verify($this->event, $token, $this->admin);
+        $response = $verifyService->verify($this->event, $shortUrl, $this->admin);
 
         $this->assertEquals('valid', $response['status']);
         $this->assertEquals('green', $response['color']);
         $this->assertTrue($guest->fresh()->isCheckedIn());
     }
 
+    public function test_short_invite_link_resolves_guest(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Short Link Guest']);
+        $qrService = app(GuestQrCodeService::class);
+        $result = $qrService->generateForGuest($guest);
+
+        $this->assertStringContainsString('/g/', $result['invitation_url']);
+        $this->assertNotNull($result['invite_code']);
+
+        $found = $qrService->findGuestByInviteCode($result['invite_code']);
+        $this->assertNotNull($found);
+        $this->assertEquals($guest->id, $found->id);
+    }
+
+    public function test_short_invitation_page_loads(): void
+    {
+        $this->event->update(['status' => \App\Enums\EventStatus::Published]);
+        $guest = $this->event->guests()->create(['full_name' => 'Public Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $response = $this->get('/g/' . $result['invite_code']);
+        $response->assertOk();
+        $response->assertSee('Public Guest');
+    }
+
     public function test_duplicate_scan_returns_orange_result(): void
     {
         $guest = $this->event->guests()->create(['full_name' => 'Test Guest 2']);
         $qrService = app(GuestQrCodeService::class);
-        $token = $qrService->generateForGuest($guest)['plain_token'];
+        $url = $qrService->generateForGuest($guest)['invitation_url'];
 
         $verifyService = app(GuestVerificationService::class);
-        $verifyService->verify($this->event, $token, $this->admin);
-        $response = $verifyService->verify($this->event, $token, $this->admin);
+        $verifyService->verify($this->event, $url, $this->admin);
+        $response = $verifyService->verify($this->event, $url, $this->admin);
 
         $this->assertEquals('already_checked_in', $response['status']);
         $this->assertEquals('orange', $response['color']);

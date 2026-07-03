@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ImportGuestsJob;
 use App\Models\Event;
 use App\Models\GuestImport;
+use App\Services\EventGuestDeletionService;
 use App\Services\EventGuestImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,8 +18,9 @@ class EventGuestImportController extends Controller
         $this->authorize('importGuests', $event);
 
         $imports = $event->guestImports()->with('importer')->latest()->paginate(10);
+        $guestCount = $event->guests()->count();
 
-        return view('admin.events.import.show', compact('event', 'imports'));
+        return view('admin.events.import.show', compact('event', 'imports', 'guestCount'));
     }
 
     public function store(Request $request, Event $event, EventGuestImportService $importService)
@@ -105,5 +107,19 @@ class EventGuestImportController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', 'Import failed: ' . $e->getMessage());
         }
+    }
+
+    public function destroyAll(Request $request, Event $event, EventGuestDeletionService $deletionService)
+    {
+        $this->authorize('importGuests', $event);
+
+        $request->validate([
+            'confirm' => ['required', 'in:DELETE'],
+        ]);
+
+        $count = $deletionService->deleteAllGuests($event, $request->user());
+
+        return redirect()->route('admin.events.import.show', $event)
+            ->with('success', "Deleted {$count} guest(s) and cleared all import data.");
     }
 }

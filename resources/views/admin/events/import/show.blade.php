@@ -81,5 +81,30 @@
             </table>
             <div class="p-4">{{ $imports->links() }}</div>
         </div>
+
+        @if($guestCount > 0 || $imports->total() > 0)
+        <div class="mt-8 bg-white shadow rounded-lg border border-red-200 p-6 max-w-6xl" x-data="{ confirmText: '' }">
+            <h2 class="font-semibold text-red-800 mb-2">Delete All Imported Data</h2>
+            <p class="text-sm text-gray-600 mb-4">
+                Permanently removes all <strong>{{ number_format($guestCount) }}</strong> guest(s), import history, and QR image files for this event. This cannot be undone.
+            </p>
+            <form method="POST" action="{{ route('admin.events.import.destroy-all', $event) }}"
+                  onsubmit="return confirm('Delete ALL guests and import data for this event? This cannot be undone.')">
+                @csrf
+                @method('DELETE')
+                <div class="flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Type <code class="bg-gray-100 px-1 rounded">DELETE</code> to confirm</label>
+                        <input type="text" name="confirm" x-model="confirmText" placeholder="DELETE"
+                               class="px-4 py-2 border border-red-300 rounded-lg text-sm w-40" autocomplete="off">
+                    </div>
+                    <button type="submit" :disabled="confirmText !== 'DELETE'"
+                            class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                        Delete All Data
+                    </button>
+                </div>
+            </form>
+        </div>
+        @endif
     </div>
 </x-admin-layout>

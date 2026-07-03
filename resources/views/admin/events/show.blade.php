@@ -8,7 +8,11 @@
                 <p class="text-gray-600 mt-1">{{ $event->display_name }} · {{ $event->event_date->format('l, M d, Y h:i A') }}</p>
                 <span class="inline-block mt-2 px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
             </div>
+            @if(in_array($event->status->value, ['published', 'active', 'completed']))
             <a href="{{ route('event.story', $event) }}" target="_blank" class="text-sm text-brand-600 hover:text-brand-800">View Public Page</a>
+            @else
+            <span class="text-sm text-gray-400">Publish event to enable public page</span>
+            @endif
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -51,6 +55,8 @@
         <div class="mt-6 flex flex-wrap gap-3">
             <a href="{{ route('admin.events.guests.index', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Manage Guests</a>
             <a href="{{ route('admin.events.scanner.index', $event) }}" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Open Scanner</a>
+            <a href="{{ route('admin.events.qr.index', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">QR Codes</a>
+            <a href="{{ route('admin.events.whatsapp.index', $event) }}" class="px-4 py-2 bg-[#25D366] text-white rounded-lg hover:bg-[#20BD5A]">WhatsApp Send</a>
             <a href="{{ route('admin.events.import.show', $event) }}" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Import Guests</a>
         </div>
     </div>

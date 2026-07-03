@@ -31,23 +31,15 @@ class GuestVerificationService
 
         RateLimiter::hit($rateLimitKey, 60);
 
-        $plainToken = str_contains($tokenOrUrl, 'http')
-            ? $this->qrCodeService->extractTokenFromUrl($tokenOrUrl)
-            : $tokenOrUrl;
-
-        if (!$plainToken) {
-            $this->logScan($event, null, $scanner, ScanResult::Invalid, $deviceFingerprint);
-
-            return $this->result('invalid', 'Invalid QR code.', null, 'red');
-        }
-
-        $guest = $this->qrCodeService->findGuestByToken($event, $plainToken);
+        $guest = $this->qrCodeService->resolveFromScanPayload($event, $tokenOrUrl);
 
         if (!$guest) {
             $this->logScan($event, null, $scanner, ScanResult::Invalid, $deviceFingerprint);
 
             return $this->result('invalid', 'Invalid or expired invitation.', null, 'red');
         }
+
+        $guest->loadMissing(['contribution', 'checkIn', 'event']);
 
         if ($guest->checkIn) {
             $this->logScan($event, $guest, $scanner, ScanResult::AlreadyCheckedIn, $deviceFingerprint);
@@ -56,7 +48,7 @@ class GuestVerificationService
         }
 
         return DB::transaction(function () use ($event, $guest, $scanner, $deviceFingerprint) {
-            $guest = Guest::where('id', $guest->id)->lockForUpdate()->first();
+            $guest = Guest::where('id', $guest->id)->lockForUpdate()->with(['contribution', 'checkIn', 'event'])->first();
 
             if ($guest->checkIn) {
                 $this->logScan($event, $guest, $scanner, ScanResult::AlreadyCheckedIn, $deviceFingerprint);
@@ -72,6 +64,7 @@ class GuestVerificationService
                 'scanner_device' => $deviceFingerprint,
             ]);
 
+            Cache::forget("event:{$event->id}:stats");
             Cache::increment("event:{$event->id}:arrived");
 
             $this->logScan($event, $guest, $scanner, ScanResult::Valid, $deviceFingerprint);
@@ -81,7 +74,7 @@ class GuestVerificationService
                 'checked_in_at' => $checkIn->checked_in_at->toIso8601String(),
             ], "Guest {$guest->full_name} checked in.");
 
-            return $this->result('valid', 'Guest verified successfully!', $guest->fresh(['contribution', 'checkIn']), 'green');
+            return $this->result('valid', 'Guest verified successfully!', $guest, 'green');
         });
     }
 

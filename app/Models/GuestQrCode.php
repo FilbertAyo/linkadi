@@ -9,6 +9,7 @@ class GuestQrCode extends Model
 {
     protected $fillable = [
         'guest_id',
+        'invite_code',
         'token_hash',
         'token_encrypted',
         'qr_image_path',

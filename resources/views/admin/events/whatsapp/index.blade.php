@@ -1,0 +1,253 @@
+<x-admin-layout>
+    <div class="pt-6" x-data="whatsappPreview(@js([
+        'eventId' => $event->id,
+        'template' => $template,
+        'previewUrl' => route('admin.events.whatsapp.preview', [$event, '__GUEST__']),
+        'sentUrl' => route('admin.events.whatsapp.sent', [$event, '__GUEST__']),
+        'csrf' => csrf_token(),
+    ]))">
+        @include('admin.events.partials.nav', ['event' => $event, 'active' => 'whatsapp'])
+
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">WhatsApp Send Preview</h1>
+            <p class="text-sm text-gray-500 mt-1">Preview and send invitations one guest at a time via WhatsApp</p>
+        </div>
+
+        <div class="flex flex-row gap-4 mb-6">
+            <div class="bg-white rounded-lg border p-4 text-center flex-1">
+                <p class="text-2xl font-bold">{{ $stats['total'] }}</p>
+                <p class="text-xs text-gray-500">Total Guests</p>
+            </div>
+            <div class="bg-white rounded-lg border p-4 text-center flex-1">
+                <p class="text-2xl font-bold text-green-600">{{ $stats['with_phone'] }}</p>
+                <p class="text-xs text-gray-500">With Phone</p>
+            </div>
+            <div class="bg-white rounded-lg border p-4 text-center flex-1">
+                <p class="text-2xl font-bold text-brand-600">{{ $stats['sent'] }}</p>
+                <p class="text-xs text-gray-500">Sent via WhatsApp</p>
+            </div>
+        </div>
+   
+
+        <div class="grid lg:grid-cols-5 gap-6">
+            {{-- Left: guest list --}}
+            <div class="lg:col-span-2 space-y-4">
+                {{-- Template editor --}}
+                <div class="bg-white rounded-lg border p-4">
+                    <h2 class="font-semibold text-gray-900 mb-2">Message Template</h2>
+                    <form method="POST" action="{{ route('admin.events.whatsapp.template', $event) }}">
+                        @csrf
+                        <textarea name="template" x-model="template" rows="8"
+                            class="w-full px-3 py-2 border rounded-lg text-sm font-mono leading-relaxed"
+                            @input.debounce.400ms="refreshPreview()"></textarea>
+                        <div class="flex flex-wrap gap-1 mt-2 mb-3">
+                            @foreach(['{guest_name}', '{event_title}', '{couple_names}', '{event_date}', '{event_time}', '{venue}', '{link}', '{guest_code}'] as $tag)
+                                <button type="button" @click="insertTag('{{ $tag }}')" class="text-xs px-2 py-0.5 bg-gray-100 hover:bg-gray-200 rounded text-gray-600">{{ $tag }}</button>
+                            @endforeach
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900">Save Template</button>
+                    </form>
+                </div>
+
+                {{-- Filters --}}
+                <div class="bg-white rounded-lg border p-4">
+                    <form method="GET" class="flex flex-wrap gap-2">
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search guest..." class="flex-1 min-w-[140px] px-3 py-2 border rounded-lg text-sm">
+                        <select name="filter" class="px-3 py-2 border rounded-lg text-sm">
+                            <option value="">All guests</option>
+                            <option value="with_phone" {{ request('filter') === 'with_phone' ? 'selected' : '' }}>Has phone</option>
+                            <option value="no_phone" {{ request('filter') === 'no_phone' ? 'selected' : '' }}>No phone</option>
+                            <option value="not_sent" {{ request('filter') === 'not_sent' ? 'selected' : '' }}>Not sent yet</option>
+                        </select>
+                        <button type="submit" class="px-3 py-2 bg-gray-600 text-white rounded-lg text-sm">Filter</button>
+                    </form>
+                </div>
+
+                {{-- Guest list --}}
+                <div class="bg-white rounded-lg border overflow-hidden">
+                    <div class="divide-y divide-gray-100 max-h-[480px] overflow-y-auto">
+                        @forelse($guests as $guest)
+                        <button type="button"
+                            @click="selectGuest('{{ $guest->uuid }}', '{{ addslashes($guest->full_name) }}', '{{ $guest->phone ?? '' }}', {{ $guest->qrCode ? 'true' : 'false' }})"
+                            class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors"
+                            :class="selectedGuestId === '{{ $guest->uuid }}' ? 'bg-brand-50 border-l-4 border-brand-600' : ''">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">{{ $guest->full_name }}</p>
+                                    <p class="text-xs text-gray-500">{{ $guest->guest_code }}</p>
+                                </div>
+                                <div class="text-right">
+                                    @if($guest->phone)
+                                        <span class="text-xs text-green-600">{{ $guest->phone }}</span>
+                                    @else
+                                        <span class="text-xs text-red-400">No phone</span>
+                                    @endif
+                                    @if($guest->invitations->isNotEmpty())
+                                        <p class="text-xs text-gray-400 mt-0.5">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </button>
+                        @empty
+                        <p class="px-4 py-8 text-center text-gray-500 text-sm">No guests found</p>
+                        @endforelse
+                    </div>
+                    <div class="p-3 border-t">{{ $guests->links() }}</div>
+                </div>
+            </div>
+
+            {{-- Right: WhatsApp preview --}}
+            <div class="lg:col-span-3">
+                <div class="bg-white rounded-lg border overflow-hidden sticky top-4">
+                    {{-- Phone frame header --}}
+                    <div class="bg-[#075E54] text-white px-4 py-3 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold" x-text="selectedGuestName ? selectedGuestName.charAt(0) : '?'"></div>
+                        <div>
+                            <p class="text-sm font-medium" x-text="selectedGuestName || 'Select a guest'"></p>
+                            <p class="text-xs opacity-75" x-text="selectedGuestPhone || '—'"></p>
+                        </div>
+                        <div class="ml-auto">
+                            <svg class="w-5 h-5 opacity-75" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                        </div>
+                    </div>
+
+                    {{-- Chat background --}}
+                    <div class="bg-[#ECE5DD] min-h-[400px] p-4" style="background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22><rect fill=%22%23ECE5DD%22 width=%22400%22 height=%22400%22/></svg>')">
+                        <template x-if="!selectedGuestId">
+                            <div class="flex items-center justify-center h-64 text-gray-400 text-sm">
+                                Select a guest from the list to preview the message
+                            </div>
+                        </template>
+
+                        <template x-if="selectedGuestId && loading">
+                            <div class="flex items-center justify-center h-32">
+                                <div class="animate-spin w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full"></div>
+                            </div>
+                        </template>
+
+                        <template x-if="selectedGuestId && !loading && previewMessage">
+                            <div class="flex justify-end mb-4">
+                                <div class="max-w-[85%] bg-[#DCF8C6] rounded-lg rounded-tr-none shadow-sm px-3 py-2 relative">
+                                    <p class="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed" x-text="previewMessage"></p>
+                                    <p class="text-right text-xs text-gray-400 mt-1" x-text="previewTime"></p>
+                                    {{-- WhatsApp tail --}}
+                                    <div class="absolute -right-2 top-0 w-0 h-0 border-t-8 border-t-[#DCF8C6] border-r-8 border-r-transparent"></div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="selectedGuestId && !loading && !hasQr">
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 mb-4">
+                                This guest has no QR code yet. A code will be generated when you preview.
+                            </div>
+                        </template>
+
+                        <template x-if="selectedGuestId && !loading && !selectedGuestPhone">
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+                                This guest has no phone number. Add a phone number to send via WhatsApp.
+                            </div>
+                        </template>
+                    </div>
+
+                    {{-- Actions --}}
+                    <div class="border-t p-4 bg-gray-50 space-y-3">
+                        <div x-show="previewUrl" class="bg-white border rounded-lg px-3 py-2">
+                            <p class="text-xs text-gray-400 mb-0.5">Invitation link in message</p>
+                            <p class="text-sm font-mono text-brand-600 break-all" x-text="previewUrl"></p>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button type="button"
+                                @click="sendWhatsApp()"
+                                :disabled="!whatsappUrl || !selectedGuestPhone"
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#25D366] text-white rounded-lg font-medium hover:bg-[#20BD5A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                                Open WhatsApp
+                            </button>
+                            <button type="button"
+                                @click="copyMessage()"
+                                :disabled="!previewMessage"
+                                class="px-4 py-3 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-40">
+                                Copy Message
+                            </button>
+                        </div>
+                        <p x-show="copied" class="text-green-600 text-sm text-center">Message copied!</p>
+                        <p x-show="sent" class="text-brand-600 text-sm text-center">Marked as sent ✓</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function whatsappPreview(config) {
+        return {
+            template: config.template,
+            selectedGuestId: null,
+            selectedGuestName: '',
+            selectedGuestPhone: '',
+            hasQr: true,
+            previewMessage: '',
+            previewUrl: '',
+            whatsappUrl: '',
+            previewTime: '',
+            loading: false,
+            copied: false,
+            sent: false,
+
+            selectGuest(id, name, phone, hasQr) {
+                this.selectedGuestId = id;
+                this.selectedGuestName = name;
+                this.selectedGuestPhone = phone;
+                this.hasQr = hasQr;
+                this.copied = false;
+                this.sent = false;
+                this.refreshPreview();
+            },
+
+            async refreshPreview() {
+                if (!this.selectedGuestId) return;
+                this.loading = true;
+                const url = config.previewUrl.replace('__GUEST__', this.selectedGuestId)
+                    + '?template=' + encodeURIComponent(this.template);
+                try {
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }});
+                    const data = await res.json();
+                    this.previewMessage = data.message;
+                    this.previewUrl = data.invitation_url;
+                    this.whatsappUrl = data.whatsapp_url;
+                    this.previewTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    this.hasQr = true;
+                } catch (e) {
+                    this.previewMessage = 'Failed to load preview.';
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            insertTag(tag) {
+                this.template += tag;
+                this.refreshPreview();
+            },
+
+            async sendWhatsApp() {
+                if (!this.whatsappUrl) return;
+                window.open(this.whatsappUrl, '_blank');
+                const sentUrl = config.sentUrl.replace('__GUEST__', this.selectedGuestId);
+                await fetch(sentUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': config.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ link: this.previewUrl })
+                });
+                this.sent = true;
+            },
+
+            async copyMessage() {
+                if (!this.previewMessage) return;
+                await navigator.clipboard.writeText(this.previewMessage);
+                this.copied = true;
+            }
+        };
+    }
+    </script>
+</x-admin-layout>

@@ -46,6 +46,21 @@ CACHE_STORE=database
    - Set `CACHE_STORE=redis` and `QUEUE_CONNECTION=redis`
    - Check-in counter uses `Cache::increment` for live stats
 
+## Invitation Links
+
+Guests receive **short invite links** (~40 characters):
+
+```
+https://linkcard.co.tz/g/ABC23XYZ45
+```
+
+QR codes encode this short URL (not long signed URLs). Legacy long links (`/i/{slug}?...`) still work for backward compatibility.
+
+Backfill short codes for existing guests:
+```bash
+php artisan events:backfill-invite-codes
+```
+
 ## Performance Notes
 
 - Guest import processes in queued job (500-row chunks internally)

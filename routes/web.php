@@ -23,9 +23,18 @@ Route::get('p/{slug}/vcard', [PublicProfileController::class, 'downloadVCard'])
     ->name('profile.vcard');
 
 // Public event invitation & story pages
+Route::get('g/{inviteCode}', [App\Http\Controllers\Public\InvitationController::class, 'showByCode'])
+    ->where('inviteCode', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1')
+    ->name('invitation.short');
+Route::post('g/{inviteCode}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvpByCode'])
+    ->where('inviteCode', '[A-Za-z0-9]+')
+    ->middleware('throttle:10,1')
+    ->name('invitation.short.rsvp');
 Route::get('i/{event:slug}', [App\Http\Controllers\Public\InvitationController::class, 'show'])
     ->name('invitation.show');
 Route::post('i/{event:slug}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvp'])
+    ->middleware('throttle:10,1')
     ->name('invitation.rsvp');
 Route::get('e/{event:slug}', [App\Http\Controllers\Public\EventStoryController::class, 'show'])
     ->name('event.story');
@@ -251,6 +260,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::delete('/{event}', [App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
 
         Route::prefix('{event}')->group(function () {
+            Route::delete('guests/bulk', [App\Http\Controllers\Admin\EventGuestController::class, 'bulkDestroy'])->name('guests.bulk-destroy');
             Route::get('guests', [App\Http\Controllers\Admin\EventGuestController::class, 'index'])->name('guests.index');
             Route::get('guests/create', [App\Http\Controllers\Admin\EventGuestController::class, 'create'])->name('guests.create');
             Route::post('guests', [App\Http\Controllers\Admin\EventGuestController::class, 'store'])->name('guests.store');
@@ -263,12 +273,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::get('import/template', [App\Http\Controllers\Admin\EventGuestImportController::class, 'downloadTemplate'])->name('import.template');
             Route::post('import/{import}/process', [App\Http\Controllers\Admin\EventGuestImportController::class, 'processPending'])->name('import.process');
             Route::get('import/{import}/errors', [App\Http\Controllers\Admin\EventGuestImportController::class, 'downloadErrors'])->name('import.errors');
+            Route::delete('import/guests', [App\Http\Controllers\Admin\EventGuestImportController::class, 'destroyAll'])->name('import.destroy-all');
 
             Route::get('qr', [App\Http\Controllers\Admin\EventQrController::class, 'index'])->name('qr.index');
             Route::post('qr/generate-all', [App\Http\Controllers\Admin\EventQrController::class, 'generateAll'])->name('qr.generate-all');
             Route::post('qr/{guest}/generate', [App\Http\Controllers\Admin\EventQrController::class, 'generate'])->name('qr.generate');
             Route::get('qr/{guest}/download', [App\Http\Controllers\Admin\EventQrController::class, 'download'])->name('qr.download');
             Route::get('qr/{guest}/share', [App\Http\Controllers\Admin\EventQrController::class, 'shareLinks'])->name('qr.share');
+            Route::post('qr/{guest}/sent', [App\Http\Controllers\Admin\EventQrController::class, 'markShareSent'])->name('qr.sent');
+
+            Route::get('whatsapp', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'index'])->name('whatsapp.index');
+            Route::post('whatsapp/template', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
+            Route::get('whatsapp/{guest}/preview', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'preview'])->name('whatsapp.preview');
+            Route::post('whatsapp/{guest}/sent', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'markSent'])->name('whatsapp.sent');
 
             Route::get('scanner', [App\Http\Controllers\Admin\EventScannerController::class, 'index'])->name('scanner.index');
             Route::post('scanner/verify', [App\Http\Controllers\Admin\EventScannerController::class, 'verify'])->middleware('throttle:30,1')->name('scanner.verify');

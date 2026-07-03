@@ -5,6 +5,7 @@
     <a href="{{ route('admin.events.guests.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'guests' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Guests</a>
     <a href="{{ route('admin.events.import.show', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'import' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Import</a>
     <a href="{{ route('admin.events.qr.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'qr' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">QR Codes</a>
+    <a href="{{ route('admin.events.whatsapp.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'whatsapp' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">WhatsApp</a>
     <a href="{{ route('admin.events.scanner.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'scanner' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Scanner</a>
     <a href="{{ route('admin.events.reports.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'reports' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Reports</a>
     <a href="{{ route('admin.events.tables.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'tables' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Tables</a>
