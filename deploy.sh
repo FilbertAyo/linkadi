@@ -81,9 +81,14 @@ if command_exists npm; then
         exit 1
     fi
     print_message "✓ Frontend assets built successfully"
+elif [ -f "$PROJECT_DIR/public/build/manifest.json" ]; then
+    print_warning "npm not found on server - using pre-built assets in public/build"
+    print_warning "Make sure you uploaded a fresh 'public/build' from your local machine (npm run build)"
 else
-    print_error "npm not found. The landing page requires built CSS/JS in public/build."
-    print_error "Install Node.js on the server or run 'npm run build' locally and sync public/build to production."
+    print_error "npm not found AND no pre-built assets in public/build."
+    print_error "On your LOCAL machine run 'npm run build', then upload the 'public/build' folder to:"
+    print_error "  $PROJECT_DIR/public/build"
+    print_error "Then re-run this script."
     exit 1
 fi
 
