@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Laravel Deployment Script for Shared Hosting
-# This script pulls the latest code, runs artisan commands, and syncs images
+# Pulls code, installs dependencies, builds Vite/Tailwind assets, runs artisan, syncs public assets
 # Usage: ./deploy.sh
 
 set -e  # Exit on any error
@@ -67,8 +67,28 @@ else
     print_warning "Composer not found, skipping dependency installation"
 fi
 
-# Step 3: Run Artisan commands
-print_message "Step 3: Running Laravel Artisan commands..."
+# Step 3: Build frontend assets (Vite / Tailwind)
+print_message "Step 3: Building frontend assets..."
+if command_exists npm; then
+    if [ -f "package-lock.json" ]; then
+        npm ci --no-audit --no-fund
+    else
+        npm install --no-audit --no-fund
+    fi
+    npm run build
+    if [ ! -f "$PROJECT_DIR/public/build/manifest.json" ]; then
+        print_error "Vite build failed: public/build/manifest.json not found"
+        exit 1
+    fi
+    print_message "✓ Frontend assets built successfully"
+else
+    print_error "npm not found. The landing page requires built CSS/JS in public/build."
+    print_error "Install Node.js on the server or run 'npm run build' locally and sync public/build to production."
+    exit 1
+fi
+
+# Step 4: Run Artisan commands
+print_message "Step 4: Running Laravel Artisan commands..."
 
 # Clear all caches first
 print_message "  - Clearing application cache..."
@@ -100,8 +120,8 @@ php artisan optimize || print_warning "optimize failed"
 print_message "  - Running database migrations (create/update tables)..."
 php artisan migrate --force || print_warning "migrate failed"
 
-# Step 4: Copy images from public/images to public_html/images
-print_message "Step 4: Syncing images to public_html..."
+# Step 5: Sync public assets to public_html
+print_message "Step 5: Syncing public assets to public_html..."
 
 if [ ! -d "$PUBLIC_HTML_DIR" ]; then
     print_error "Public HTML directory not found: $PUBLIC_HTML_DIR"
@@ -109,10 +129,29 @@ if [ ! -d "$PUBLIC_HTML_DIR" ]; then
     mkdir -p "$PUBLIC_HTML_DIR"
 fi
 
-# Create images directory in public_html if it doesn't exist
+# Create required directories in public_html
 mkdir -p "$PUBLIC_HTML_DIR/images"
+mkdir -p "$PUBLIC_HTML_DIR/build"
+mkdir -p "$PUBLIC_HTML_DIR/js"
 
-# Copy images with rsync (if available) or cp
+# Copy Vite build output (required for @vite CSS/JS on landing page)
+if [ -d "$PROJECT_DIR/public/build" ]; then
+    print_message "  - Syncing Vite build assets..."
+    if command_exists rsync; then
+        rsync -av --delete "$PROJECT_DIR/public/build/" "$PUBLIC_HTML_DIR/build/" || {
+            print_warning "rsync failed for build assets, trying cp..."
+            cp -r "$PROJECT_DIR/public/build/"* "$PUBLIC_HTML_DIR/build/" 2>/dev/null || true
+        }
+    else
+        cp -r "$PROJECT_DIR/public/build/"* "$PUBLIC_HTML_DIR/build/" 2>/dev/null || true
+    fi
+    print_message "  ✓ Vite build assets synced"
+else
+    print_error "public/build directory not found. Run 'npm run build' before deploying."
+    exit 1
+fi
+
+# Copy images
 if command_exists rsync; then
     print_message "  - Using rsync to copy images..."
     rsync -av --delete "$PROJECT_DIR/public/images/" "$PUBLIC_HTML_DIR/images/" || {
@@ -126,21 +165,26 @@ fi
 
 # Set proper permissions (adjust as needed for your hosting)
 print_message "  - Setting permissions..."
-chmod -R 755 "$PUBLIC_HTML_DIR/images" 2>/dev/null || print_warning "Could not set permissions"
+chmod -R 755 "$PUBLIC_HTML_DIR/images" "$PUBLIC_HTML_DIR/build" "$PUBLIC_HTML_DIR/js" 2>/dev/null || print_warning "Could not set permissions"
 
 print_message "✓ Images synced successfully"
 
-# Step 4.5: Sync JavaScript files (important for card-checkout.js)
-print_message "Step 4.5: Ensuring JavaScript files are up to date..."
-if [ -f "$PROJECT_DIR/public/js/card-checkout.js" ]; then
-    print_message "  - card-checkout.js file exists and will be served from public/js/"
-    print_message "  - Make sure this file is accessible via web server"
-else
-    print_warning "  - card-checkout.js not found in public/js/"
+# Copy standalone JavaScript files
+if [ -d "$PROJECT_DIR/public/js" ]; then
+    print_message "  - Syncing public/js files..."
+    if command_exists rsync; then
+        rsync -av --delete "$PROJECT_DIR/public/js/" "$PUBLIC_HTML_DIR/js/" || {
+            print_warning "rsync failed for js files, trying cp..."
+            cp -r "$PROJECT_DIR/public/js/"* "$PUBLIC_HTML_DIR/js/" 2>/dev/null || true
+        }
+    else
+        cp -r "$PROJECT_DIR/public/js/"* "$PUBLIC_HTML_DIR/js/" 2>/dev/null || true
+    fi
+    print_message "  ✓ JavaScript files synced"
 fi
 
-# Step 5: Final optimizations
-print_message "Step 5: Running final optimizations..."
+# Step 6: Final optimizations
+print_message "Step 6: Running final optimizations..."
 
 # Clear opcache if available (may require sudo or specific permissions)
 if command_exists php; then
@@ -157,9 +201,10 @@ print_message ""
 print_message "Summary:"
 print_message "  ✓ Code pulled from $BRANCH branch"
 print_message "  ✓ Dependencies updated"
+print_message "  ✓ Frontend assets built (Vite/Tailwind)"
 print_message "  ✓ Laravel caches cleared and optimized"
 print_message "  ✓ Database migrations run (tables created/updated)"
-print_message "  ✓ Images synced to public_html/images"
+print_message "  ✓ Public assets synced to public_html (build, images, js)"
 print_message ""
 print_message "Next steps:"
 print_message "  - Verify the application is working correctly"
