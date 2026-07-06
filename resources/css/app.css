@@ -1,3 +1,74 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        --landing-bg: #ffffff;
+        --landing-fg: #111827;
+        --landing-muted: #f9fafb;
+        --landing-border: #e5e7eb;
+        --landing-muted-fg: #6b7280;
+    }
+
+    .dark {
+        --landing-bg: #0a0a0a;
+        --landing-fg: #f9fafb;
+        --landing-muted: #171717;
+        --landing-border: #262626;
+        --landing-muted-fg: #9ca3af;
+    }
+}
+
+@layer components {
+    .landing-bg {
+        background-color: var(--landing-bg);
+        color: var(--landing-fg);
+    }
+
+    .section-muted {
+        @apply bg-gray-50 dark:bg-neutral-900;
+    }
+
+    .section-inverted {
+        @apply bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900;
+    }
+
+    .section-inverted .text-muted {
+        @apply text-gray-400 dark:text-gray-600;
+    }
+
+    .landing-card {
+        @apply rounded-xl border border-gray-200 bg-white dark:border-neutral-800 dark:bg-neutral-950;
+    }
+
+    .landing-btn-primary {
+        @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950;
+    }
+
+    .landing-btn-secondary {
+        @apply inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-6 py-3 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300 dark:border-neutral-700 dark:bg-neutral-900 dark:text-gray-100 dark:hover:bg-neutral-800;
+    }
+
+    .faq-list {
+        interpolate-size: allow-keywords;
+    }
+
+    .faq-body {
+        height: 0;
+        transition: height 0.3s ease;
+        overflow: hidden;
+    }
+
+    details[open] .faq-body {
+        height: auto;
+    }
+
+    details summary {
+        list-style: none;
+    }
+
+    details summary::-webkit-details-marker {
+        display: none;
+    }
+}

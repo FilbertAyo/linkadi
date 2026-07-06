@@ -23,7 +23,7 @@ new class extends Component
     // Form fields - Basic
     public string $profile_name = '';
     public string $slug = '';
-    public string $display_mode = 'combined';
+    public string $display_mode = 'personal_only';
     public bool $is_public = true;
     
     // Personal fields
@@ -73,7 +73,7 @@ new class extends Component
             if ($profile) {
                 $this->profile_name = $profile->profile_name ?? '';
                 $this->slug = $profile->slug ?? ''; // Keep existing slug for display only
-                $this->display_mode = $profile->display_mode ?? 'combined';
+                $this->display_mode = 'personal_only';
                 
                 // Personal fields
                 $this->title = $profile->title ?? null;
@@ -155,6 +155,8 @@ new class extends Component
     
     public function save(): void
     {
+        $this->display_mode = 'personal_only';
+
         $rules = [
             'profile_name' => ['required', 'string', 'max:255'],
             'display_mode' => ['required', 'in:personal_only,company_only,combined'],
@@ -397,31 +399,26 @@ new class extends Component
                     <x-input-label for="profile_name" :value="__('Profile Name')" />
                     <x-text-input wire:model="profile_name" id="profile_name" type="text" class="mt-1 block w-full" placeholder="e.g., Personal Card, Company Card" required />
                     <x-input-error class="mt-2" :messages="$errors->get('profile_name')" />
-                    <p class="mt-1 text-xs text-gray-500">Give this profile a name to help you identify it</p>
+                    <p class="mt-1 text-xs text-gray-500">Give this profile a name to help you identify it or you can just leave it.</p>
                 </div>
 
-                <!-- Display Mode Selection -->
-                <div>
+                <!-- Display Mode Selection (hidden) -->
+                <div style="display:none;">
                     <x-input-label for="display_mode" :value="__('What Information to Display')" />
-                    <select wire:model.live="display_mode" id="display_mode" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" required>
-                        <option value="personal_only">Personal Only</option>
-                        <option value="company_only">Company Only</option>
-                        <option value="combined">Combined (Both Personal & Company)</option>
-                    </select>
+                    <x-text-input
+                        id="display_mode"
+                        type="text"
+                        class="mt-1 block w-full bg-gray-50 cursor-not-allowed"
+                        value="Personal Only"
+                        disabled
+                    />
+                    <input type="hidden" wire:model="display_mode" value="personal_only" />
                     <x-input-error class="mt-2" :messages="$errors->get('display_mode')" />
-                    <p class="mt-1 text-xs text-gray-500">
-                        @if($display_mode === 'personal_only')
-                            Show only your personal information and links
-                        @elseif($display_mode === 'company_only')
-                            Show only your company/business information
-                        @else
-                            Show both personal and company information
-                        @endif
-                    </p>
+                    <p class="mt-1 text-xs text-gray-500">Show only your personal information and links</p>
                 </div>
 
-                <!-- Profile Slug (Read-only) -->
-                <div>
+                <!-- Profile Slug (Read-only and hidden) -->
+                <div style="display:none;">
                     <x-input-label for="slug" :value="__('Profile URL Slug')" />
                     <div class="mt-1 flex rounded-md shadow-sm">
                         <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
@@ -443,6 +440,7 @@ new class extends Component
                         @endif
                     </p>
                 </div>
+         
 
                 <!-- Images Section -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

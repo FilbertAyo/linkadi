@@ -2,14 +2,16 @@
 
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\WelcomeController;
+use App\Http\Controllers\EventsController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\SubscriptionController;
-use App\Http\Controllers\Client\QrCodeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
+Route::get('/events', [EventsController::class, 'index'])->name('events');
+Route::post('/contact', [App\Http\Controllers\ContactController::class, 'store'])->name('contact.store');
 Route::get('privacy', [App\Http\Controllers\LegalController::class, 'privacy'])->name('privacy');
 Route::get('terms', [App\Http\Controllers\LegalController::class, 'terms'])->name('terms');
 
@@ -41,12 +43,6 @@ Route::get('e/{event:slug}', [App\Http\Controllers\Public\EventStoryController::
 
 // Dashboard routes - protected with auth
 Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(function () {
-    // QR Codes
-    Route::prefix('qr-codes')->name('qr-codes.')->group(function () {
-        Route::get('/', [QrCodeController::class, 'index'])
-            ->name('index');
-    });
-    
     // Cards & Packages
     Route::prefix('cards')->name('cards.')->group(function () {
         Route::get('/packages', [CardController::class, 'packages'])
