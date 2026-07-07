@@ -38,29 +38,11 @@ class PaymentService
                     'paid_at' => now(),
                     'status' => 'processing',
                 ]);
-                
-                // Activate all NFC cards and their profiles
-                $nfcCards = NfcCard::where('order_id', $lockedOrder->id)->lockForUpdate()->get();
-                
-                foreach ($nfcCards as $card) {
-                    $cardStartDate = $card->expires_at && $card->expires_at->isFuture()
-                        ? $card->expires_at->copy()
-                        : now();
 
-                    // Activate card
-                    $card->update([
-                        'status' => 'pending_production',
-                        'activated_at' => $card->activated_at ?? now(),
-                        'expires_at' => $cardStartDate->addMonths(12),
-                    ]);
-                    
-                    // Activate profile
-                    $profile = $card->profile;
-                    if ($profile) {
-                        $profile->renew(12);
-                    }
-                }
-                
+                // Activate NFC cards and every profile linked to this order
+                // (covers new orders with cards AND renewal orders without cards).
+                $this->activateOrderEntities($lockedOrder);
+
                 Log::info('Payment processed successfully', [
                     'order_id' => $lockedOrder->id,
                     'amount' => $lockedOrder->total_price,
@@ -78,7 +60,68 @@ class PaymentService
             return false;
         }
     }
-    
+
+    /**
+     * Activate all NFC cards and profiles linked to a paid order.
+     *
+     * Handles three linkage patterns:
+     *  - Profiles linked through NFC cards (initial card orders)
+     *  - order->profile_id (single-profile renewal)
+     *  - profiles with order_id = this order (bulk renewal)
+     *
+     * Safe to call more than once: each profile is only renewed once per call
+     * and renew() extends from the current expiry when still in the future.
+     *
+     * @return int Number of profiles activated
+     */
+    public function activateOrderEntities(Order $order): int
+    {
+        $months = max(1, (int) ($order->subscription_years ?? 1)) * 12;
+        $processedProfileIds = [];
+
+        // 1. NFC cards and their profiles.
+        $nfcCards = NfcCard::where('order_id', $order->id)->lockForUpdate()->get();
+        foreach ($nfcCards as $card) {
+            $cardStartDate = $card->expires_at && $card->expires_at->isFuture()
+                ? $card->expires_at->copy()
+                : now();
+
+            $card->update([
+                'status' => in_array($card->status, ['delivered', 'shipped', 'produced', 'in_production', 'activated'])
+                    ? $card->status
+                    : 'pending_production',
+                'activated_at' => $card->activated_at ?? now(),
+                'expires_at' => $cardStartDate->addMonths($months),
+            ]);
+
+            $profile = $card->profile;
+            if ($profile && !in_array($profile->id, $processedProfileIds, true)) {
+                $profile->renew($months);
+                $processedProfileIds[] = $profile->id;
+            }
+        }
+
+        // 2. Profiles linked directly to the order (renewals have no NFC card).
+        $profileIds = Profile::where('order_id', $order->id)->pluck('id')->all();
+        if ($order->profile_id) {
+            $profileIds[] = $order->profile_id;
+        }
+
+        foreach (array_unique($profileIds) as $profileId) {
+            if (in_array($profileId, $processedProfileIds, true)) {
+                continue;
+            }
+
+            $profile = Profile::whereKey($profileId)->lockForUpdate()->first();
+            if ($profile) {
+                $profile->renew($months);
+                $processedProfileIds[] = $profile->id;
+            }
+        }
+
+        return count($processedProfileIds);
+    }
+
     /**
      * Handle webhook from payment gateway.
      */
