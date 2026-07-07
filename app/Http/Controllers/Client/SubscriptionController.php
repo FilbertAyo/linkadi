@@ -73,9 +73,19 @@ class SubscriptionController extends Controller
             abort(403, 'Unauthorized access to this profile.');
         }
         
-        // Check if profile is in a renewable state
-        if (!in_array($profile->status, ['published', 'expired'])) {
-            return back()->with('error', 'This profile cannot be renewed at this time.');
+        // Only allow renewal when the subscription is expired or within the
+        // renewal window. This stops customers paying again mid-cycle.
+        if (!$profile->canRenew()) {
+            if ($profile->status === 'pending_payment') {
+                return back()->with('error', 'This profile already has a renewal awaiting payment. Please complete that payment first.');
+            }
+
+            $opensAt = $profile->renewalOpensAt();
+            $message = $opensAt
+                ? "This subscription is not due for renewal yet. You can renew from {$opensAt->format('M d, Y')} (within " . Profile::RENEWAL_WINDOW_DAYS . " days of expiry)."
+                : 'This subscription is not due for renewal yet.';
+
+            return back()->with('error', $message);
         }
         
         // Validate subscription years
@@ -116,12 +126,20 @@ class SubscriptionController extends Controller
         ]);
         
         // Validate all profiles belong to user
-        $userProfileCount = Auth::user()->profiles()
+        $profiles = Auth::user()->profiles()
             ->whereIn('id', $validated['profile_ids'])
-            ->count();
-            
-        if ($userProfileCount !== count($validated['profile_ids'])) {
+            ->get();
+
+        if ($profiles->count() !== count($validated['profile_ids'])) {
             return back()->withErrors(['profile_ids' => 'One or more profiles do not belong to you.']);
+        }
+
+        // Reject the whole batch if any profile is not due for renewal, so
+        // customers cannot renew active profiles mid-cycle.
+        $notRenewable = $profiles->filter(fn ($profile) => !$profile->canRenew());
+        if ($notRenewable->isNotEmpty()) {
+            $names = $notRenewable->map(fn ($p) => $p->profile_name ?? $p->slug)->implode(', ');
+            return back()->with('error', "These profiles are not due for renewal yet: {$names}. You can renew within " . Profile::RENEWAL_WINDOW_DAYS . ' days of expiry.');
         }
         
         $years = $validated['years'] ?? 1;
