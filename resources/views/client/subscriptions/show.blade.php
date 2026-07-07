@@ -152,13 +152,13 @@
                         <div>
                             <p class="text-sm font-medium text-gray-900">Your subscription is still active.</p>
                             <p class="mt-1 text-sm text-gray-600">
-                                To avoid paying twice in the same cycle, renewal opens within {{ \App\Models\Profile::RENEWAL_WINDOW_DAYS }} days of expiry
-                                @if($profile->renewalOpensAt())
-                                    , starting <span class="font-medium">{{ $profile->renewalOpensAt()->format('M d, Y') }}</span>
-                                @endif.
+                                Renewal is only available after your current subscription expires
                                 @if($profile->expires_at)
-                                    Your current subscription is valid until <span class="font-medium">{{ $profile->expires_at->format('M d, Y') }}</span>.
+                                    on <span class="font-medium">{{ $profile->expires_at->format('M d, Y') }}</span>.
+                                @else
+                                    .
                                 @endif
+                                You cannot pay for a new cycle while your current one is still active.
                             </p>
                         </div>
                     </div>

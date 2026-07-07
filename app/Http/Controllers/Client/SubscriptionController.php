@@ -82,7 +82,7 @@ class SubscriptionController extends Controller
 
             $opensAt = $profile->renewalOpensAt();
             $message = $opensAt
-                ? "This subscription is not due for renewal yet. You can renew from {$opensAt->format('M d, Y')} (within " . Profile::RENEWAL_WINDOW_DAYS . " days of expiry)."
+                ? "This subscription is not due for renewal yet. You can renew after {$opensAt->format('M d, Y')} when your current subscription expires."
                 : 'This subscription is not due for renewal yet.';
 
             return back()->with('error', $message);
@@ -139,7 +139,7 @@ class SubscriptionController extends Controller
         $notRenewable = $profiles->filter(fn ($profile) => !$profile->canRenew());
         if ($notRenewable->isNotEmpty()) {
             $names = $notRenewable->map(fn ($p) => $p->profile_name ?? $p->slug)->implode(', ');
-            return back()->with('error', "These profiles are not due for renewal yet: {$names}. You can renew within " . Profile::RENEWAL_WINDOW_DAYS . ' days of expiry.');
+            return back()->with('error', "These profiles are not due for renewal yet: {$names}. Renewal is available after each subscription expires.");
         }
         
         $years = $validated['years'] ?? 1;

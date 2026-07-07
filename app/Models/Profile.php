@@ -333,52 +333,39 @@ class Profile extends Model
     }
 
     /**
-     * Number of days before expiry that renewal becomes available.
+     * Number of days before expiry used for "expiring soon" warnings (not renewal).
      */
     public const RENEWAL_WINDOW_DAYS = 30;
 
     /**
      * Check if the subscription is currently eligible for renewal.
      *
-     * Renewal is only allowed when:
-     *  - the profile has already expired, or
-     *  - the profile is active (published) and within the renewal window
-     *    (RENEWAL_WINDOW_DAYS before expiry).
-     *
-     * This prevents customers from paying again while a large portion of
-     * their current subscription cycle is still remaining.
+     * Renewal is only allowed after the current subscription cycle has ended.
      */
     public function canRenew(): bool
     {
-        // A renewal order is already awaiting payment.
         if ($this->status === 'pending_payment') {
             return false;
         }
 
-        // Expired profiles can always be renewed to come back online.
         if ($this->status === 'expired') {
             return true;
         }
 
-        // Active profiles can only renew once they are close to expiry.
-        if ($this->status === 'published') {
-            return $this->isExpiringSoon();
+        // Published but past expiry (scheduler may not have run yet).
+        if ($this->status === 'published' && $this->expires_at?->isPast()) {
+            return true;
         }
 
         return false;
     }
 
     /**
-     * The date on which renewal becomes available for an active profile.
-     * Returns null when there is no expiry date to base it on.
+     * The date on which renewal becomes available (when the current cycle ends).
      */
     public function renewalOpensAt(): ?\Illuminate\Support\Carbon
     {
-        if (!$this->expires_at) {
-            return null;
-        }
-
-        return $this->expires_at->copy()->subDays(self::RENEWAL_WINDOW_DAYS);
+        return $this->expires_at;
     }
 
     /**
