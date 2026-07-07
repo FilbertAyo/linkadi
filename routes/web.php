@@ -78,6 +78,8 @@ Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(func
         Route::post('/bulk-renew', [SubscriptionController::class, 'bulkRenew'])
             ->name('bulk-renew');
     });
+
+    Route::view('/help', 'client.help.index')->name('help');
 });
 
 Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])

@@ -46,7 +46,7 @@
     <div class="divider"></div>
 
     <p><strong>Need help getting started?</strong></p>
-    <p>Check out our dashboard to create your first profile. If you have any questions, our support team is here to help!</p>
+    <p>Read our <a href="{{ route('dashboard.help') }}">step-by-step guide</a> in your dashboard. If you have any questions, our support team is here to help!</p>
 
     <p style="margin-top: 30px;">
         Best regards,<br>

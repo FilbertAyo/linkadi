@@ -20,12 +20,7 @@
     
     <main class="bg-gray-50">
         <div class="mx-auto md:h-screen flex flex-col justify-center items-center px-6 pt-8 pt:mt-0">
-            <div class="flex justify-between items-center w-full sm:max-w-screen-sm mb-8 lg:mb-10">
-                <a href="{{ route('welcome') }}" class="text-2xl font-semibold flex justify-center items-center">
-                    <img src="{{ asset('images/logo-dark.svg') }}" class="h-10" alt="Linkadi Logo">
-                </a>
-            </div>
-            
+           
             <!-- Card -->
             <div class="bg-white shadow rounded-lg md:mt-0 w-full sm:max-w-screen-sm xl:p-0 border border-gray-200">
                 <div class="p-6 sm:p-8 lg:p-16 space-y-8">

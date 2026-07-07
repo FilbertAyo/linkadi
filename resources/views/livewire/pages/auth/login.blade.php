@@ -44,7 +44,7 @@ class extends Component
 
 <div>
     <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">
-        Sign in to platform
+        Sign in 
     </h2>
 
     <!-- Session Status -->
@@ -87,7 +87,7 @@ class extends Component
         </div>
 
         <x-primary-button>
-            Login to your account
+            Login
         </x-primary-button>
 
         <div class="text-sm font-medium text-gray-500">
