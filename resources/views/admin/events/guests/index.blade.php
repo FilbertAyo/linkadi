@@ -58,8 +58,9 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Phone</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">RSVP</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invite</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">RSVP</th>
+                    
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
@@ -79,13 +80,6 @@
                         <td class="px-4 py-3 text-sm">{{ $guest->guest_category ?? '—' }}</td>
                         <td class="px-4 py-3 text-sm">TZS {{ number_format($guest->contribution?->amount ?? 0, 0) }}</td>
                         <td class="px-4 py-3 text-sm">
-                            @if($guest->rsvp)
-                                <span class="px-2 py-0.5 text-xs rounded-full {{ $guest->rsvp->status->badgeColor() }}">{{ $guest->rsvp->status->label() }}</span>
-                            @else
-                                <span class="text-gray-400">Pending</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3 text-sm">
                             @if($guest->latestWhatsAppInvitation)
                                 <span class="text-green-600 font-medium">Sent</span>
                                 @if($guest->latestWhatsAppInvitation->sent_at)
@@ -95,6 +89,14 @@
                                 <span class="text-gray-400">Not sent</span>
                             @endif
                         </td>
+                        <td class="px-4 py-3 text-sm">
+                            @if($guest->rsvp)
+                                <span class="px-2 py-0.5 text-xs rounded-full {{ $guest->rsvp->status->badgeColor() }}">{{ $guest->rsvp->status->label() }}</span>
+                            @else
+                                <span class="text-gray-400">Pending</span>
+                            @endif
+                        </td>
+                      
                         <td class="px-4 py-3 text-sm">
                             @if($guest->checkIn)
                                 <span class="text-green-600 font-medium">Arrived</span>
