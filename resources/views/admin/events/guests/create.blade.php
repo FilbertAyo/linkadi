@@ -1,6 +1,6 @@
 @php $vipCategories = $vipCategories ?? App\Enums\VipCategory::cases(); @endphp
 <x-admin-layout>
-    <div class="pt-6 max-w-2xl">
+    <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'guests'])
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Add Guest</h1>
         <form method="POST" action="{{ route('admin.events.guests.store', $event) }}" class="bg-white shadow rounded-lg border p-6 space-y-4">

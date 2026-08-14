@@ -21,7 +21,6 @@
     @can('manageSettings', $event)
         <a href="{{ route('admin.events.tables.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'tables' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Tables</a>
         <a href="{{ route('admin.events.story.edit', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'story' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Story</a>
-        <a href="{{ route('admin.events.gallery.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'gallery' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Gallery</a>
         <a href="{{ route('admin.events.gift-registry.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'gift-registry' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Gifts</a>
     @endcan
     @can('manageStaff', $event)

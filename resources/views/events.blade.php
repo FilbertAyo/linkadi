@@ -89,7 +89,7 @@
                         Unlike NFC cards where you manage your own profile, event services are fully managed by Linkadi. Tell us about your event and we design, build, and run your digital event page.
                     </p>
                     <p class="leading-relaxed text-gray-600 dark:text-gray-400">
-                        From digital invitations and RSVP tracking to guest management and photo galleries — every detail is taken care of by our team so you can focus on celebrating.
+                        From digital invitations and RSVP tracking to guest management and gift registry — every detail is taken care of by our team so you can focus on celebrating.
                     </p>
                 </div>
 
@@ -113,7 +113,7 @@
                         @endforeach
                     </div>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
-                        Plus: photo galleries, event reports, QR sharing, and more.
+                        Plus: table seating, WhatsApp invites, QR sharing, and more.
                     </p>
                 </div>
             </div>
@@ -157,7 +157,7 @@
                     ['icon' => 'check', 'title' => 'RSVP Management', 'desc' => 'Track guest responses in real-time with instant notifications.'],
                     ['icon' => 'users', 'title' => 'Guest Management', 'desc' => 'Organize guest lists, dietary preferences, and seating.'],
                     ['icon' => 'gift', 'title' => 'Gift Registry', 'desc' => 'Digital gift registry with easy guest contributions.'],
-                    ['icon' => 'camera', 'title' => 'Photo Gallery', 'desc' => 'Share and collect photos from your special day.'],
+                    ['icon' => 'qr', 'title' => 'QR Sharing', 'desc' => 'Share invitations with a single scan or link.'],
                     ['icon' => 'chart', 'title' => 'Event Reports', 'desc' => 'Analytics on attendance, gifts, and engagement.'],
                 ] as $feature)
                     <div class="overflow-hidden bg-white px-10 py-12 dark:bg-neutral-950">
@@ -170,8 +170,8 @@
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                             @elseif ($feature['icon'] === 'gift')
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
-                            @elseif ($feature['icon'] === 'camera')
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            @elseif ($feature['icon'] === 'qr')
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h3m3 0h-3m0-3v6" /></svg>
                             @else
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                             @endif

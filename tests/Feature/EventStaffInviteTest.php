@@ -59,7 +59,9 @@ class EventStaffInviteTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get('/admin/events/'.$this->event->slug.'/staff')
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Create organizer')
+            ->assertDontSee('Assign existing user');
     }
 
     public function test_admin_can_create_organizer_and_sends_credentials_email(): void

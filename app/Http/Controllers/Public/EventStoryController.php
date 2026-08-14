@@ -13,7 +13,7 @@ class EventStoryController extends Controller
             abort(404);
         }
 
-        $event->load(['story', 'galleries', 'giftRegistryItems']);
+        $event->load(['story', 'giftRegistryItems']);
 
         return view('public.event-story.show', compact('event'));
     }

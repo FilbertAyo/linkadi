@@ -112,17 +112,6 @@
             </section>
             @endif
 
-            @if($event->galleries->isNotEmpty())
-            <section class="border-t border-gray-100 pt-6">
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Gallery</h2>
-                <div class="grid grid-cols-2 gap-2">
-                    @foreach($event->galleries as $photo)
-                        <img src="{{ $photo->image_url }}" alt="{{ $photo->caption }}" class="rounded-lg h-32 w-full object-cover">
-                    @endforeach
-                </div>
-            </section>
-            @endif
-
             @if($event->giftRegistryItems->isNotEmpty())
             <section class="border-t border-gray-100 pt-6">
                 <h2 class="text-lg font-bold text-gray-900 mb-4">Gift Registry</h2>

@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Table & Seating Management</h1>
 
-        <form method="POST" action="{{ route('admin.events.tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 max-w6-md flex gap-4 items-end">
+        <form method="POST" action="{{ route('admin.events.tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 flex gap-4 items-end">
             @csrf
             <div class="flex-1">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Table Name</label>
@@ -40,20 +40,22 @@
         @if($unassignedGuests->isNotEmpty())
         <div class="bg-white rounded-lg shadow border p-6">
             <h2 class="font-semibold mb-4">Assign Unassigned Guests</h2>
-            @foreach($unassignedGuests as $guest)
-            <form method="POST" action="{{ route('admin.events.tables.assign', $event) }}" class="flex gap-3 items-center mb-2">
-                @csrf
-                <input type="hidden" name="guest_id" value="{{ $guest->id }}">
-                <span class="text-sm w-48">{{ $guest->full_name }}</span>
-                <select name="event_table_id" class="px-3 py-1 border rounded-lg text-sm">
-                    <option value="">Unassigned</option>
-                    @foreach($tables as $table)
-                        <option value="{{ $table->id }}">{{ $table->name }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="text-sm text-brand-600">Assign</button>
-            </form>
-            @endforeach
+            <div class="grid sm:grid-cols-2 gap-x-8 gap-y-2">
+                @foreach($unassignedGuests as $guest)
+                <form method="POST" action="{{ route('admin.events.tables.assign', $event) }}" class="flex gap-3 items-center">
+                    @csrf
+                    <input type="hidden" name="guest_id" value="{{ $guest->id }}">
+                    <span class="text-sm flex-1 min-w-0 truncate" title="{{ $guest->full_name }}">{{ $guest->full_name }}</span>
+                    <select name="event_table_id" class="px-3 py-1 border rounded-lg text-sm shrink-0">
+                        <option value="">Unassigned</option>
+                        @foreach($tables as $table)
+                            <option value="{{ $table->id }}">{{ $table->name }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="text-sm text-brand-600 shrink-0">Assign</button>
+                </form>
+                @endforeach
+            </div>
         </div>
         @endif
     </div>

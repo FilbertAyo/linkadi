@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Import Guests</h1>
 
-        <div class="bg-white shadow rounded-lg border p-6 mb-8 max-w-6xl">
+        <div class="bg-white shadow rounded-lg border p-6 mb-8">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="font-semibold">Upload Excel File</h2>
                 <a href="{{ route('admin.events.import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
@@ -84,7 +84,7 @@
         </div>
 
         @if($guestCount > 0 || $imports->total() > 0)
-        <div class="mt-8 bg-white shadow rounded-lg border border-red-200 p-6 max-w-6xl" x-data="{ confirmText: '' }">
+        <div class="mt-8 bg-white shadow rounded-lg border border-red-200 p-6" x-data="{ confirmText: '' }">
             <h2 class="font-semibold text-red-800 mb-2">Delete All Imported Data</h2>
             <p class="text-sm text-gray-600 mb-4">
                 Permanently removes all <strong>{{ number_format($guestCount) }}</strong> guest(s), import history, and QR image files for this event. This cannot be undone.

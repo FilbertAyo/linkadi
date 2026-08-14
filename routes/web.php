@@ -305,10 +305,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::post('tables/assign', [App\Http\Controllers\Admin\EventTableController::class, 'assign'])->name('tables.assign');
             Route::delete('tables/{table}', [App\Http\Controllers\Admin\EventTableController::class, 'destroy'])->name('tables.destroy');
 
-            Route::get('gallery', [App\Http\Controllers\Admin\EventGalleryController::class, 'index'])->name('gallery.index');
-            Route::post('gallery', [App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
-            Route::delete('gallery/{gallery}', [App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
-
             Route::get('story', [App\Http\Controllers\Admin\EventStoryAdminController::class, 'edit'])->name('story.edit');
             Route::put('story', [App\Http\Controllers\Admin\EventStoryAdminController::class, 'update'])->name('story.update');
 

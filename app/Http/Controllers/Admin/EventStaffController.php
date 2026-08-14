@@ -23,14 +23,8 @@ class EventStaffController extends Controller
         $this->authorize('manageStaff', $event);
 
         $staff = $event->staff()->with('user')->get();
-        $availableUsers = User::whereHas('roles', function ($query) {
-            $query->whereIn('name', ['admin', 'moderator', 'organizer']);
-        })
-            ->whereNotIn('id', $staff->pluck('user_id'))
-            ->orderBy('name')
-            ->get();
 
-        return view('admin.events.staff.index', compact('event', 'staff', 'availableUsers'));
+        return view('admin.events.staff.index', compact('event', 'staff'));
     }
 
     public function store(Request $request, Event $event)
