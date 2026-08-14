@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Contribution;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\GuestImport;

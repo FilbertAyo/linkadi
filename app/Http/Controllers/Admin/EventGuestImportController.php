@@ -10,6 +10,10 @@ use App\Services\EventGuestDeletionService;
 use App\Services\EventGuestImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class EventGuestImportController extends Controller
 {
@@ -61,35 +65,70 @@ class EventGuestImportController extends Controller
     {
         $this->authorize('importGuests', $event);
 
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Guests');
+
         $headers = [
             'Full Name',
             'Phone Number',
             'Amount Contributed',
             'Payment Date',
             'Guest Category',
-            'Notes'
+            'Notes',
         ];
+
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->getStyle('A1:F1')->getFont()->setBold(true);
+
+        // Format the whole Phone Number column as Text so Excel/Sheets keep
+        // values like +255715022228 instead of converting them to 2.55715E+11.
+        $sheet->getStyle('B:B')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('A:A')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('E:E')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('F:F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
 
         $sampleData = [
-            ['John Doe', '+255123456789', '50000', '2024-01-15', 'Single', 'Sample guest 1'],
-            ['Jane Smith', '+255987654321', '30000', '2024-01-16', 'Double', 'Sample guest 2'],
+            ['John Doe', '+255123456789', 50000, '2024-01-15', 'Single', 'Sample guest 1'],
+            ['Jane Smith', '+255987654321', 30000, '2024-01-16', 'Double', 'Sample guest 2'],
         ];
 
-        $filename = "guest-import-template-{$event->slug}.csv";
-        $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $headers);
-
-        foreach ($sampleData as $row) {
-            fputcsv($handle, $row);
+        foreach ($sampleData as $index => $row) {
+            $excelRow = $index + 2;
+            $sheet->setCellValueExplicit("A{$excelRow}", $row[0], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("B{$excelRow}", $row[1], DataType::TYPE_STRING);
+            $sheet->setCellValue("C{$excelRow}", $row[2]);
+            $sheet->setCellValueExplicit("D{$excelRow}", $row[3], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("E{$excelRow}", $row[4], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("F{$excelRow}", $row[5], DataType::TYPE_STRING);
         }
 
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
+        foreach (range('A', 'F') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
 
-        return response($content)
-            ->header('Content-Type', 'text/csv')
-            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
+        $instructions = $spreadsheet->createSheet();
+        $instructions->setTitle('Instructions');
+        $instructions->fromArray([
+            ['How to fill this template'],
+            [''],
+            ['1. Use the Guests sheet. Delete the sample rows before importing.'],
+            ['2. Paste phone numbers into column B (Phone Number). That column is formatted as Text so numbers stay as +255715022228 instead of 2.55715E+11.'],
+            ['3. If phones already show as scientific notation, select column B → Format Cells → Text, then paste the numbers again.'],
+            ['4. Do not open or save this file as CSV — Excel will convert phone numbers and digits will be lost.'],
+            ['5. Required columns: Full Name, Amount Contributed. Phone Number is optional but recommended.'],
+        ], null, 'A1');
+        $instructions->getStyle('A1')->getFont()->setBold(true);
+        $instructions->getColumnDimension('A')->setWidth(120);
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $filename = "guest-import-template-{$event->slug}.xlsx";
+        $tempPath = tempnam(sys_get_temp_dir(), 'guest-import-template-');
+        (new Xlsx($spreadsheet))->save($tempPath);
+
+        return response()->download($tempPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     public function processPending(Event $event, GuestImport $import, EventGuestImportService $importService)

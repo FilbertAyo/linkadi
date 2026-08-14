@@ -136,8 +136,11 @@ class EventGuestImportService
 
         if (in_array($extension, ['xlsx', 'xls'], true)) {
             $spreadsheet = IOFactory::load($fullPath);
+            $sheet = $spreadsheet->getSheetByName('Guests') ?? $spreadsheet->getActiveSheet();
 
-            return $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+            // Read raw values so phone numbers stored as numbers keep full digits
+            // instead of Excel's scientific-notation display (2.55715E+11).
+            return $sheet->toArray(null, true, false, false);
         }
 
         $rows = [];
@@ -202,7 +205,9 @@ class EventGuestImportService
 
     protected function parseRow(array $row, array $columnMap): array
     {
-        $get = fn (string $field) => isset($columnMap[$field]) ? trim((string) ($row[$columnMap[$field]] ?? '')) : '';
+        $get = fn (string $field) => isset($columnMap[$field])
+            ? $this->stringifyCell($row[$columnMap[$field]] ?? '')
+            : '';
 
         $phone = $get('phone');
         if ($phone) {
@@ -212,15 +217,10 @@ class EventGuestImportService
         $amount = $get('amount');
         $amount = is_numeric(str_replace([',', ' '], '', $amount)) ? (float) str_replace([',', ' '], '', $amount) : 0;
 
-        $paymentDate = $get('payment_date');
-        $parsedDate = null;
-        if ($paymentDate) {
-            try {
-                $parsedDate = \Carbon\Carbon::parse($paymentDate)->toDateString();
-            } catch (\Exception) {
-                $parsedDate = null;
-            }
-        }
+        $paymentDate = isset($columnMap['payment_date'])
+            ? ($row[$columnMap['payment_date']] ?? '')
+            : '';
+        $parsedDate = $this->parsePaymentDate($paymentDate);
 
         return [
             'full_name' => $get('full_name'),
@@ -232,8 +232,63 @@ class EventGuestImportService
         ];
     }
 
+    protected function stringifyCell(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        if (is_float($value)) {
+            return fmod($value, 1.0) === 0.0
+                ? sprintf('%.0f', $value)
+                : rtrim(rtrim(sprintf('%.15F', $value), '0'), '.');
+        }
+
+        return trim((string) $value);
+    }
+
+    protected function parsePaymentDate(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            $serial = (float) $value;
+            if ($serial >= 20000 && $serial <= 80000) {
+                try {
+                    return \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($serial)->format('Y-m-d');
+                } catch (\Exception) {
+                    return null;
+                }
+            }
+        }
+
+        $value = $this->stringifyCell($value);
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            return \Carbon\Carbon::parse($value)->toDateString();
+        } catch (\Exception) {
+            return null;
+        }
+    }
+
     protected function normalizePhone(string $phone): string
     {
+        $phone = trim($phone);
+
+        // Excel/CSV often stores long phones as scientific notation (2.55753E+11).
+        if (preg_match('/^[+-]?\d+(?:\.\d+)?[eE][+-]?\d+$/', $phone)) {
+            $phone = sprintf('%.0f', (float) $phone);
+        }
+
         $digits = preg_replace('/[^0-9+]/', '', $phone);
 
         if (str_starts_with($digits, '+')) {
@@ -245,6 +300,11 @@ class EventGuestImportService
         }
 
         if (str_starts_with($digits, '255')) {
+            return '+' . $digits;
+        }
+
+        // Excel strips the leading + from numbers like +13459292034.
+        if (str_starts_with($digits, '1') && strlen($digits) === 11) {
             return '+' . $digits;
         }
 

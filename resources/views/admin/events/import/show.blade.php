@@ -11,13 +11,18 @@
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
-                    Download Template
+                    Download Excel Template
                 </a>
             </div>
             <p class="text-sm text-gray-600 mb-4">
                 <span class="font-medium text-gray-900">Required fields:</span> Full Name, Amount Contributed<br>
                 <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category (Single/Double), Notes
             </p>
+            <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p class="font-medium">Phone numbers and Excel</p>
+                <p class="mt-1">Download the Excel template and paste phones into the <strong>Phone Number</strong> column. That column is formatted as Text so values like <code class="bg-amber-100 px-1 rounded">+255715022228</code> are not converted to <code class="bg-amber-100 px-1 rounded">2.55715E+11</code>.</p>
+                <p class="mt-1">If you already see scientific notation, select the column, set Format Cells → Text, then paste the numbers again. Do not save the file as CSV.</p>
+            </div>
             <form method="POST" action="{{ route('admin.events.import.store', $event) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-sm">
