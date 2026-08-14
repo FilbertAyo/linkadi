@@ -40,13 +40,13 @@
         @if($unassignedGuests->isNotEmpty())
         <div class="bg-white rounded-lg shadow border p-6">
             <h2 class="font-semibold mb-4">Assign Unassigned Guests</h2>
-            <div class="grid sm:grid-cols-2 gap-x-8 gap-y-2">
+            <div class="grid sm:grid-cols-2 gap-x-4 gap-y-2">
                 @foreach($unassignedGuests as $guest)
-                <form method="POST" action="{{ route('admin.events.tables.assign', $event) }}" class="flex gap-3 items-center">
+                <form method="POST" action="{{ route('admin.events.tables.assign', $event) }}" class="flex gap-2 items-center min-w-0">
                     @csrf
                     <input type="hidden" name="guest_id" value="{{ $guest->id }}">
-                    <span class="text-sm flex-1 min-w-0 truncate" title="{{ $guest->full_name }}">{{ $guest->full_name }}</span>
-                    <select name="event_table_id" class="px-3 py-1 border rounded-lg text-sm shrink-0">
+                    <span class="text-sm w-36 shrink-0 truncate" title="{{ $guest->full_name }}">{{ $guest->full_name }}</span>
+                    <select name="event_table_id" class="flex-1 min-w-0 px-2 py-1 border rounded-lg text-sm">
                         <option value="">Unassigned</option>
                         @foreach($tables as $table)
                             <option value="{{ $table->id }}">{{ $table->name }}</option>

@@ -190,6 +190,7 @@ class Event extends Model
     {
         Cache::forget("event:{$this->id}:arrived");
         Cache::forget("event:{$this->id}:stats");
+        Cache::forget("event:{$this->id}:overview");
     }
 
     public function scopeForUser($query, User $user)

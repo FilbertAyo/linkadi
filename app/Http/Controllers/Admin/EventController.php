@@ -79,7 +79,7 @@ class EventController extends Controller
     {
         $this->authorize('view', $event);
 
-        $stats = $reportService->getEventStats($event);
+        $stats = $reportService->getOverviewAnalytics($event);
 
         return view('admin.events.show', compact('event', 'stats'));
     }
