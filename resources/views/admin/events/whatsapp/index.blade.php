@@ -4,6 +4,7 @@
         'template' => $template,
         'previewUrl' => route('admin.events.whatsapp.preview', [$event, '__GUEST__']),
         'sentUrl' => route('admin.events.whatsapp.sent', [$event, '__GUEST__']),
+        'revokeUrl' => route('admin.events.whatsapp.revoke-sent', [$event, '__GUEST__']),
         'csrf' => csrf_token(),
     ]))">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'whatsapp'])
@@ -29,9 +30,9 @@
         </div>
    
 
-        <div class="grid lg:grid-cols-5 gap-6">
+        <div class="grid lg:grid-cols-2 gap-6">
             {{-- Left: guest list --}}
-            <div class="lg:col-span-2 space-y-4">
+            <div class="space-y-4">
                 {{-- Template editor --}}
                 <div class="bg-white rounded-lg border p-4">
                     <h2 class="font-semibold text-gray-900 mb-2">Message Template</h2>
@@ -65,39 +66,50 @@
 
                 {{-- Guest list --}}
                 <div class="bg-white rounded-lg border overflow-hidden">
-                    <div class="divide-y divide-gray-100 max-h-[480px] overflow-y-auto">
+                    <div class="divide-y divide-gray-100 max-h-[560px] overflow-y-auto">
                         @forelse($guests as $guest)
-                        <button type="button"
-                            @click="selectGuest('{{ $guest->uuid }}', '{{ addslashes($guest->full_name) }}', '{{ $guest->phone ?? '' }}', {{ $guest->qrCode ? 'true' : 'false' }})"
-                            class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors"
-                            :class="selectedGuestId === '{{ $guest->uuid }}' ? 'bg-brand-50 border-l-4 border-brand-600' : ''">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900">{{ $guest->full_name }}</p>
+                        <div x-data="{ revoked: false, revoking: false }"
+                             class="relative w-full px-4 py-3 hover:bg-gray-50 transition-colors"
+                             :class="selectedGuestId === '{{ $guest->uuid }}' ? 'bg-brand-50 border-l-4 border-brand-600' : ''">
+                            <div class="flex justify-between items-start gap-3">
+                                <button type="button"
+                                    @click="selectGuest('{{ $guest->uuid }}', '{{ addslashes($guest->full_name) }}', '{{ $guest->phone ?? '' }}', {{ $guest->qrCode ? 'true' : 'false' }}, {{ $guest->invitations->isNotEmpty() ? 'true' : 'false' }})"
+                                    class="flex-1 text-left min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">{{ $guest->full_name }}</p>
                                     <p class="text-xs text-gray-500">{{ $guest->guest_code }}</p>
-                                </div>
-                                <div class="text-right">
+                                </button>
+                                <div class="text-right shrink-0">
                                     @if($guest->phone)
                                         <span class="text-xs text-green-600">{{ $guest->phone }}</span>
                                     @else
                                         <span class="text-xs text-red-400">No phone</span>
                                     @endif
                                     @if($guest->invitations->isNotEmpty())
-                                        <p class="text-xs text-gray-400 mt-0.5">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
+                                        <div x-show="!revoked" class="mt-0.5 flex items-center justify-end gap-2">
+                                            <p class="text-xs text-gray-400">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
+                                            <button type="button"
+                                                x-show="!revoking"
+                                                @click.stop="revoking = true; revokeGuestSent('{{ $guest->uuid }}', () => { revoked = true }).finally(() => revoking = false)"
+                                                class="text-xs text-red-600 hover:underline">
+                                                Undo
+                                            </button>
+                                            <span x-show="revoking" x-cloak class="text-xs text-gray-400">Undoing…</span>
+                                        </div>
+                                        <p x-show="revoked" x-cloak class="text-xs text-gray-400 mt-0.5">Not sent</p>
                                     @endif
                                 </div>
                             </div>
-                        </button>
+                        </div>
                         @empty
                         <p class="px-4 py-8 text-center text-gray-500 text-sm">No guests found</p>
                         @endforelse
                     </div>
-                    <div class="p-3 border-t">{{ $guests->links() }}</div>
+                    <div class="p-3 border-t">{{ $guests->links('vendor.pagination.compact') }}</div>
                 </div>
             </div>
 
             {{-- Right: WhatsApp preview --}}
-            <div class="lg:col-span-3">
+            <div>
                 <div class="bg-white rounded-lg border overflow-hidden sticky top-4">
                     {{-- Phone frame header --}}
                     <div class="bg-[#075E54] text-white px-4 py-3 flex items-center gap-3">
@@ -156,13 +168,27 @@
                             <p class="text-sm font-mono text-brand-600 break-all" x-text="previewUrl"></p>
                         </div>
 
+                        <div x-show="hasSent" x-cloak class="flex items-center justify-between gap-3 bg-brand-50 border border-brand-200 rounded-lg px-3 py-2">
+                            <div class="text-sm text-brand-800">
+                                <span class="font-medium">Sent via WhatsApp</span>
+                                <span x-show="lastSent" class="text-brand-600" x-text="'• ' + lastSent"></span>
+                            </div>
+                            <button type="button"
+                                @click="revokeSent()"
+                                :disabled="revoking"
+                                class="text-xs px-2.5 py-1 border border-red-300 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50">
+                                <span x-show="!revoking">Mark as not sent</span>
+                                <span x-show="revoking" x-cloak>Undoing…</span>
+                            </button>
+                        </div>
+
                         <div class="flex gap-3">
                             <button type="button"
                                 @click="sendWhatsApp()"
                                 :disabled="!whatsappUrl || !selectedGuestPhone"
                                 class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#25D366] text-white rounded-lg font-medium hover:bg-[#20BD5A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
                                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                                Open WhatsApp
+                                <span x-text="hasSent ? 'Send again' : 'Open WhatsApp'"></span>
                             </button>
                             <button type="button"
                                 @click="copyMessage()"
@@ -172,7 +198,7 @@
                             </button>
                         </div>
                         <p x-show="copied" class="text-green-600 text-sm text-center">Message copied!</p>
-                        <p x-show="sent" class="text-brand-600 text-sm text-center">Marked as sent ✓</p>
+                        <p x-show="revokedFlash" x-cloak class="text-gray-500 text-sm text-center">Send record removed.</p>
                     </div>
                 </div>
             </div>
@@ -193,15 +219,20 @@
             previewTime: '',
             loading: false,
             copied: false,
-            sent: false,
+            hasSent: false,
+            lastSent: '',
+            revoking: false,
+            revokedFlash: false,
 
-            selectGuest(id, name, phone, hasQr) {
+            selectGuest(id, name, phone, hasQr, initialHasSent) {
                 this.selectedGuestId = id;
                 this.selectedGuestName = name;
                 this.selectedGuestPhone = phone;
                 this.hasQr = hasQr;
+                this.hasSent = !!initialHasSent;
+                this.lastSent = '';
                 this.copied = false;
-                this.sent = false;
+                this.revokedFlash = false;
                 this.refreshPreview();
             },
 
@@ -218,6 +249,8 @@
                     this.whatsappUrl = data.whatsapp_url;
                     this.previewTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     this.hasQr = true;
+                    this.hasSent = !!data.has_sent;
+                    this.lastSent = data.last_sent || '';
                 } catch (e) {
                     this.previewMessage = 'Failed to load preview.';
                 } finally {
@@ -239,7 +272,48 @@
                     headers: { 'X-CSRF-TOKEN': config.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
                     body: JSON.stringify({ link: this.previewUrl })
                 });
-                this.sent = true;
+                this.hasSent = true;
+                this.lastSent = 'just now';
+                this.revokedFlash = false;
+            },
+
+            async revokeSent() {
+                if (!this.selectedGuestId || this.revoking) return;
+                if (!confirm("Undo the WhatsApp send record for this guest? Use this when the number isn't on WhatsApp.")) return;
+                this.revoking = true;
+                try {
+                    const url = config.revokeUrl.replace('__GUEST__', this.selectedGuestId);
+                    const res = await fetch(url, {
+                        method: 'DELETE',
+                        headers: { 'X-CSRF-TOKEN': config.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' }
+                    });
+                    if (res.ok) {
+                        this.hasSent = false;
+                        this.lastSent = '';
+                        this.revokedFlash = true;
+                    }
+                } finally {
+                    this.revoking = false;
+                }
+            },
+
+            async revokeGuestSent(guestId, onSuccess) {
+                if (!confirm("Undo the WhatsApp send record for this guest? Use this when the number isn't on WhatsApp.")) return;
+                try {
+                    const url = config.revokeUrl.replace('__GUEST__', guestId);
+                    const res = await fetch(url, {
+                        method: 'DELETE',
+                        headers: { 'X-CSRF-TOKEN': config.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' }
+                    });
+                    if (res.ok) {
+                        if (typeof onSuccess === 'function') onSuccess();
+                        if (this.selectedGuestId === guestId) {
+                            this.hasSent = false;
+                            this.lastSent = '';
+                            this.revokedFlash = true;
+                        }
+                    }
+                } catch (e) { /* ignore */ }
             },
 
             async copyMessage() {

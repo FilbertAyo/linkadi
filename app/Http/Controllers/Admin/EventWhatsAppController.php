@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EventInvitationService;
@@ -38,7 +39,7 @@ class EventWhatsAppController extends Controller
             $query->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'));
         }
 
-        $guests = $query->latest()->paginate(15)->withQueryString();
+        $guests = $query->latest()->paginate(15)->onEachSide(1)->withQueryString();
 
         $stats = [
             'total' => $event->guests()->count(),
@@ -82,6 +83,8 @@ class EventWhatsAppController extends Controller
 
         $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
 
+        $latestInvitation = $guest->invitations()->where('channel', 'whatsapp')->latest()->first();
+
         return response()->json([
             'guest' => [
                 'id' => $guest->id,
@@ -93,7 +96,8 @@ class EventWhatsAppController extends Controller
             'message' => $message,
             'whatsapp_url' => $invitationService->buildWhatsAppLink($guest, $url, $template),
             'has_phone' => !empty($guest->phone),
-            'last_sent' => $guest->invitations()->where('channel', 'whatsapp')->latest()->first()?->sent_at?->diffForHumans(),
+            'has_sent' => $latestInvitation !== null,
+            'last_sent' => $latestInvitation?->sent_at?->diffForHumans(),
         ]);
     }
 
@@ -107,5 +111,27 @@ class EventWhatsAppController extends Controller
         $invitationService->recordInvitationSent($guest, 'whatsapp', $url, $request->user()->id);
 
         return response()->json(['success' => true]);
+    }
+
+    public function revokeSent(Request $request, Event $event, Guest $guest)
+    {
+        $this->authorize('manageGuests', $event);
+        abort_unless($guest->event_id === $event->id, 404);
+
+        $revoked = $guest->invitations()->where('channel', 'whatsapp')->delete();
+
+        if ($revoked > 0) {
+            AuditLog::log('event.guest.invitation_revoked', $guest, [], [
+                'channel' => 'whatsapp',
+                'event_id' => $guest->event_id,
+                'revoked_count' => $revoked,
+                'revoked_by' => $request->user()?->id,
+            ], "WhatsApp send record revoked for {$guest->full_name}.");
+        }
+
+        return response()->json([
+            'success' => true,
+            'revoked' => $revoked,
+        ]);
     }
 }

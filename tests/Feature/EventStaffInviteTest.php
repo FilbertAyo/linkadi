@@ -9,6 +9,7 @@ use App\Mail\OrganizerInviteMail;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -237,6 +238,117 @@ class EventStaffInviteTest extends TestCase
         ]);
 
         Mail::assertSent(OrganizerInviteMail::class);
+    }
+
+    public function test_new_organizer_gets_credentials_flash_alongside_email(): void
+    {
+        Mail::fake();
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.store', $this->event), [
+                'name' => 'Kelvin Organizer',
+                'email' => 'kelvin@example.com',
+                'role' => EventStaffRole::Manager->value,
+            ]);
+
+        $response->assertSessionHas('success');
+        $response->assertSessionHas('invite_credentials', function ($credentials) {
+            return $credentials['email'] === 'kelvin@example.com'
+                && is_string($credentials['password'])
+                && $credentials['password'] !== '';
+        });
+    }
+
+    public function test_smtp_failure_surfaces_warning_and_still_assigns_staff(): void
+    {
+        $this->forceMailFailure();
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.store', $this->event), [
+                'name' => 'Kelvin Organizer',
+                'email' => 'kelvin@example.com',
+                'role' => EventStaffRole::Manager->value,
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionMissing('success');
+        $response->assertSessionHas('warning', function ($message) {
+            return str_contains($message, 'Could not send email to kelvin@example.com');
+        });
+        $response->assertSessionHas('invite_credentials', function ($credentials) {
+            return $credentials['email'] === 'kelvin@example.com' && ! empty($credentials['password']);
+        });
+
+        $this->assertDatabaseHas('event_staff', [
+            'event_id' => $this->event->id,
+            'user_id' => User::where('email', 'kelvin@example.com')->value('id'),
+        ]);
+    }
+
+    public function test_admin_can_resend_invite_email(): void
+    {
+        Mail::fake();
+
+        $staff = $this->assignStaff('kelvin@example.com', EventStaffRole::Manager);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.resend', [$this->event, $staff]));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success', function ($message) {
+            return str_contains($message, 'Invite email resent to kelvin@example.com');
+        });
+
+        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) {
+            return $mail->hasTo('kelvin@example.com') && $mail->password === null;
+        });
+    }
+
+    public function test_admin_can_reset_password_and_receive_credentials_flash(): void
+    {
+        Mail::fake();
+
+        $staff = $this->assignStaff('kelvin@example.com', EventStaffRole::Manager);
+        $originalHash = $staff->user->fresh()->password;
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.reset-password', [$this->event, $staff]));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $response->assertSessionHas('invite_credentials', function ($credentials) {
+            return $credentials['email'] === 'kelvin@example.com' && strlen($credentials['password']) >= 8;
+        });
+
+        $newHash = $staff->user->fresh()->password;
+        $this->assertNotSame($originalHash, $newHash);
+
+        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) {
+            return $mail->hasTo('kelvin@example.com') && is_string($mail->password) && $mail->password !== '';
+        });
+
+        $credentials = session('invite_credentials');
+        $this->assertTrue(Hash::check($credentials['password'], $newHash));
+    }
+
+    protected function assignStaff(string $email, EventStaffRole $role): \App\Models\EventStaff
+    {
+        Mail::fake();
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
+            'name' => 'Kelvin Organizer',
+            'email' => $email,
+            'role' => $role->value,
+        ]);
+
+        return $this->event->staff()->where('user_id', User::where('email', $email)->value('id'))->firstOrFail();
+    }
+
+    protected function forceMailFailure(): void
+    {
+        Mail::shouldReceive('mailer')
+            ->with('info')
+            ->andThrow(new \RuntimeException('SMTP connection could not be established'));
     }
 
     protected function makeOrganizer(EventStaffRole $role): User

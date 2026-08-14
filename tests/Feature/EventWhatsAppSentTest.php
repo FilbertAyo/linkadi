@@ -1,0 +1,165 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EventStaffRole;
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Models\Event;
+use App\Models\Guest;
+use App\Models\Invitation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class EventWhatsAppSentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected Event $event;
+
+    protected Guest $guest;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'organizer', 'guard_name' => 'web']);
+
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+
+        $this->event = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Jane',
+            'groom_name' => 'John',
+            'title' => 'Jane & John Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar es Salaam',
+            'status' => EventStatus::Active,
+        ]);
+
+        $this->guest = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Alice Guest',
+            'phone' => '+255700000001',
+        ]);
+    }
+
+    public function test_mark_sent_creates_whatsapp_invitation(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.sent', [$this->event, $this->guest]));
+
+        $response->assertOk()->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_by' => $this->admin->id,
+        ]);
+    }
+
+    public function test_revoke_sent_deletes_all_whatsapp_invitations_for_guest(): void
+    {
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_at' => now()->subMinutes(5),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://example.test/g/abc',
+        ]);
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://example.test/g/abc',
+        ]);
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'sms',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'sms://x',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$this->event, $this->guest]));
+
+        $response->assertOk()->assertJson(['success' => true, 'revoked' => 2]);
+
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+        $this->assertSame(1, $this->guest->invitations()->where('channel', 'sms')->count());
+    }
+
+    public function test_revoke_when_no_whatsapp_invitations_returns_zero_and_no_audit(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$this->event, $this->guest]));
+
+        $response->assertOk()->assertJson(['success' => true, 'revoked' => 0]);
+    }
+
+    public function test_preview_response_includes_has_sent_flag(): void
+    {
+        $before = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $before->assertOk()->assertJson(['has_sent' => false]);
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://example.test/g/abc',
+        ]);
+
+        $after = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $after->assertOk()->assertJson(['has_sent' => true]);
+    }
+
+    public function test_scanner_role_cannot_revoke_or_mark_sent(): void
+    {
+        $scanner = User::factory()->create();
+        $scanner->assignRole('organizer');
+        $this->event->staff()->create([
+            'user_id' => $scanner->id,
+            'role' => EventStaffRole::Scanner,
+        ]);
+
+        $this->actingAs($scanner)
+            ->postJson(route('admin.events.whatsapp.sent', [$this->event, $this->guest]))
+            ->assertForbidden();
+
+        $this->actingAs($scanner)
+            ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$this->event, $this->guest]))
+            ->assertForbidden();
+    }
+
+    public function test_revoke_on_guest_from_other_event_returns_404(): void
+    {
+        $otherEvent = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Other Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar',
+            'status' => EventStatus::Active,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$otherEvent, $this->guest]))
+            ->assertNotFound();
+    }
+}

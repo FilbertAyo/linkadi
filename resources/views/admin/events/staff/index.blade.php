@@ -4,6 +4,29 @@
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Staff</h1>
 
+        @if(session('invite_credentials'))
+            @php($credentials = session('invite_credentials'))
+            <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+                 x-data="{ copied: false }">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="space-y-2 flex-1">
+                        <p class="font-semibold">Temporary sign-in credentials</p>
+                        <p>{{ $credentials['note'] ?? 'Share these with the user manually if they do not receive the email.' }}</p>
+                        <dl class="mt-2 font-mono text-xs bg-white/70 border border-amber-200 rounded p-3">
+                            <div class="flex gap-2"><dt class="w-20 text-amber-700">Email:</dt><dd>{{ $credentials['email'] }}</dd></div>
+                            <div class="flex gap-2"><dt class="w-20 text-amber-700">Password:</dt><dd>{{ $credentials['password'] }}</dd></div>
+                        </dl>
+                    </div>
+                    <button type="button"
+                            @click="navigator.clipboard.writeText('Email: {{ $credentials['email'] }}\nPassword: {{ $credentials['password'] }}'); copied = true; setTimeout(() => copied = false, 2000)"
+                            class="shrink-0 px-3 py-1.5 bg-amber-600 text-white text-xs rounded hover:bg-amber-700">
+                        <span x-show="!copied">Copy</span>
+                        <span x-show="copied" x-cloak>Copied</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
         <div class="grid gap-6 lg:grid-cols-2 mb-8">
             <form method="POST" action="{{ route('admin.events.staff.store', $event) }}" class="bg-white rounded-lg shadow border p-6 space-y-4">
                 @csrf
@@ -78,11 +101,21 @@
                         <td class="px-4 py-3 text-sm">{{ $member->user->name }}</td>
                         <td class="px-4 py-3 text-sm">{{ $member->user->email }}</td>
                         <td class="px-4 py-3 text-sm">{{ $member->role->label() }}</td>
-                        <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.events.staff.destroy', [$event, $member]) }}" class="inline" onsubmit="return confirm('Remove staff member?')">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 text-sm">Remove</button>
-                            </form>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-3">
+                                <form method="POST" action="{{ route('admin.events.staff.resend', [$event, $member]) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-brand-600 text-sm hover:underline">Resend invite</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.events.staff.reset-password', [$event, $member]) }}" class="inline" onsubmit="return confirm('Generate a new temporary password for {{ $member->user->email }} and email it? Their existing password will stop working.')">
+                                    @csrf
+                                    <button type="submit" class="text-amber-700 text-sm hover:underline">Reset password</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.events.staff.destroy', [$event, $member]) }}" class="inline" onsubmit="return confirm('Remove staff member?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-red-600 text-sm hover:underline">Remove</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @empty

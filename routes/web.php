@@ -284,6 +284,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::post('whatsapp/template', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
             Route::get('whatsapp/{guest}/preview', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'preview'])->name('whatsapp.preview');
             Route::post('whatsapp/{guest}/sent', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'markSent'])->name('whatsapp.sent');
+            Route::delete('whatsapp/{guest}/sent', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'revokeSent'])->name('whatsapp.revoke-sent');
 
             Route::get('scanner', [App\Http\Controllers\Admin\EventScannerController::class, 'index'])->name('scanner.index');
             Route::post('scanner/verify', [App\Http\Controllers\Admin\EventScannerController::class, 'verify'])->middleware('throttle:30,1')->name('scanner.verify');
@@ -295,6 +296,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
             Route::get('staff', [App\Http\Controllers\Admin\EventStaffController::class, 'index'])->name('staff.index');
             Route::post('staff', [App\Http\Controllers\Admin\EventStaffController::class, 'store'])->name('staff.store');
+            Route::post('staff/{staff}/resend', [App\Http\Controllers\Admin\EventStaffController::class, 'resend'])->name('staff.resend');
+            Route::post('staff/{staff}/reset-password', [App\Http\Controllers\Admin\EventStaffController::class, 'resetPassword'])->name('staff.reset-password');
             Route::delete('staff/{staff}', [App\Http\Controllers\Admin\EventStaffController::class, 'destroy'])->name('staff.destroy');
 
             Route::get('tables', [App\Http\Controllers\Admin\EventTableController::class, 'index'])->name('tables.index');
