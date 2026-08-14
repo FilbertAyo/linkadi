@@ -108,4 +108,49 @@ class EventVerificationTest extends TestCase
 
         $response->assertOk();
     }
+
+    public function test_guests_list_shows_invite_not_sent_until_whatsapp_share(): void
+    {
+        $this->event->guests()->create(['full_name' => 'Unsent Guest']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', $this->event))
+            ->assertOk()
+            ->assertSee('Unsent Guest')
+            ->assertSee('Not sent');
+    }
+
+    public function test_guests_list_shows_invite_sent_after_whatsapp_share(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Sent Guest']);
+        $guest->invitations()->create([
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://linkadi.test/g/abc',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', $this->event))
+            ->assertOk()
+            ->assertSee('Sent Guest')
+            ->assertSee('text-green-600 font-medium">Sent', false);
+    }
+
+    public function test_guests_list_can_filter_by_invite_sent(): void
+    {
+        $sent = $this->event->guests()->create(['full_name' => 'Already Sent']);
+        $this->event->guests()->create(['full_name' => 'Still Waiting']);
+        $sent->invitations()->create([
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', [$this->event, 'invite' => 'sent']))
+            ->assertOk()
+            ->assertSee('Already Sent')
+            ->assertDontSee('Still Waiting');
+    }
 }

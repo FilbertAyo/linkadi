@@ -28,6 +28,11 @@
                     <option value="not_attending" {{ request('rsvp') === 'not_attending' ? 'selected' : '' }}>Not Attending</option>
                     <option value="maybe" {{ request('rsvp') === 'maybe' ? 'selected' : '' }}>Maybe</option>
                 </select>
+                <select name="invite" class="px-4 py-2 border rounded-lg text-sm">
+                    <option value="">All Invites</option>
+                    <option value="sent" {{ request('invite') === 'sent' ? 'selected' : '' }}>Invite sent</option>
+                    <option value="not_sent" {{ request('invite') === 'not_sent' ? 'selected' : '' }}>Not sent</option>
+                </select>
                 <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg text-sm">Filter</button>
             </form>
         </div>
@@ -54,6 +59,7 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">RSVP</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invite</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
@@ -80,6 +86,16 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-sm">
+                            @if($guest->latestWhatsAppInvitation)
+                                <span class="text-green-600 font-medium">Sent</span>
+                                @if($guest->latestWhatsAppInvitation->sent_at)
+                                    <p class="text-xs text-gray-400">{{ $guest->latestWhatsAppInvitation->sent_at->diffForHumans() }}</p>
+                                @endif
+                            @else
+                                <span class="text-gray-400">Not sent</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-sm">
                             @if($guest->checkIn)
                                 <span class="text-green-600 font-medium">Arrived</span>
                             @else
@@ -95,7 +111,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="9" class="px-4 py-8 text-center text-gray-500">No guests yet. Import or add guests manually.</td></tr>
+                    <tr><td colspan="10" class="px-4 py-8 text-center text-gray-500">No guests yet. Import or add guests manually.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -89,6 +89,14 @@ class Guest extends Model
         return $this->hasMany(Invitation::class);
     }
 
+    public function latestWhatsAppInvitation(): HasOne
+    {
+        return $this->hasOne(Invitation::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('channel', 'whatsapp')
+        );
+    }
+
     public function checkIn(): HasOne
     {
         return $this->hasOne(CheckIn::class);
