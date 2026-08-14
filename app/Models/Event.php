@@ -35,6 +35,7 @@ class Event extends Model
         'organizer_name',
         'contact_phones',
         'settings',
+        'whatsapp_template',
         'published_at',
     ];
 

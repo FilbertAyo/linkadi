@@ -16,10 +16,7 @@ class EventWhatsAppController extends Controller
     {
         $this->authorize('manageGuests', $event);
 
-        $template = $request->session()->get(
-            "event.{$event->id}.whatsapp_template",
-            $invitationService->defaultWhatsAppTemplate()
-        );
+        $template = $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate();
 
         $query = $event->guests()->with(['qrCode', 'invitations' => fn ($q) => $q->where('channel', 'whatsapp')->latest()->limit(1)]);
 
@@ -58,7 +55,7 @@ class EventWhatsAppController extends Controller
             'template' => ['required', 'string', 'max:2000'],
         ]);
 
-        $request->session()->put("event.{$event->id}.whatsapp_template", $validated['template']);
+        $event->update(['whatsapp_template' => $validated['template']]);
 
         return back()->with('success', 'Message template saved.');
     }
@@ -76,10 +73,10 @@ class EventWhatsAppController extends Controller
             $url = $result['invitation_url'];
         }
 
-        $template = $request->input('template', $request->session()->get(
-            "event.{$event->id}.whatsapp_template",
-            $invitationService->defaultWhatsAppTemplate()
-        ));
+        $template = $request->input(
+            'template',
+            $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate()
+        );
 
         $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
 
