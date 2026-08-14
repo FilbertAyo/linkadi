@@ -107,24 +107,24 @@ class EventGuestImportController extends Controller
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 
-        $instructions = $spreadsheet->createSheet();
-        $instructions->setTitle('Instructions');
-        $instructions->fromArray([
-            ['How to fill this template'],
-            [''],
-            ['1. Use the Guests sheet. Delete the sample rows before importing.'],
-            ['2. Paste phone numbers into column B (Phone Number). That column is formatted as Text so numbers stay as +255715022228 instead of 2.55715E+11.'],
-            ['3. If phones already show as scientific notation, select column B → Format Cells → Text, then paste the numbers again.'],
-            ['4. Do not open or save this file as CSV — Excel will convert phone numbers and digits will be lost.'],
-            ['5. Required columns: Full Name, Amount Contributed. Phone Number is optional but recommended.'],
-        ], null, 'A1');
-        $instructions->getStyle('A1')->getFont()->setBold(true);
-        $instructions->getColumnDimension('A')->setWidth(120);
-        $spreadsheet->setActiveSheetIndex(0);
+        $filename = 'guest-import-template-'.$event->slug.'.xlsx';
+        $directory = storage_path('app/templates');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
 
-        $filename = "guest-import-template-{$event->slug}.xlsx";
-        $tempPath = tempnam(sys_get_temp_dir(), 'guest-import-template-');
-        (new Xlsx($spreadsheet))->save($tempPath);
+        // ZipArchive cannot reliably overwrite the empty file created by tempnam().
+        $tempPath = $directory.'/guest-import-'.$event->id.'-'.uniqid('', true).'.xlsx';
+
+        try {
+            (new Xlsx($spreadsheet))->save($tempPath);
+        } catch (\Throwable $e) {
+            if (is_file($tempPath)) {
+                unlink($tempPath);
+            }
+
+            throw $e;
+        }
 
         return response()->download($tempPath, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -70,16 +70,16 @@ class EventGuestImportTest extends TestCase
         $this->assertSame(NumberFormat::FORMAT_TEXT, $sheet->getStyle('B:B')->getNumberFormat()->getFormatCode());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
         $this->assertSame('+255123456789', $sheet->getCell('B2')->getValue());
-        $this->assertNotNull($spreadsheet->getSheetByName('Instructions'));
     }
 
-    public function test_import_page_explains_excel_phone_formatting(): void
+    public function test_import_page_offers_excel_template_without_phone_help_copy(): void
     {
         $this->actingAs($this->admin)
             ->get(route('admin.events.import.show', $this->event))
             ->assertOk()
             ->assertSee('Download Excel Template')
-            ->assertSee('scientific notation');
+            ->assertDontSee('Phone numbers and Excel')
+            ->assertDontSee('scientific notation');
     }
 
     public function test_import_keeps_plus_prefixed_phone_numbers(): void
