@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Package;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -19,23 +17,19 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        $isAdminOrStaff = DB::table('model_has_roles')
-            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-            ->where('model_has_roles.model_type', \App\Models\User::class)
-            ->where('model_has_roles.model_id', $user->id)
-            ->whereIn('roles.name', ['admin', 'moderator'])
-            ->exists();
-
-        // Redirect admin/staff to admin dashboard
-        if ($isAdminOrStaff) {
+        if ($user->isPlatformStaff()) {
             return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->canAccessAdminPanel()) {
+            return redirect()->route('admin.events.index');
         }
 
         $packages = Package::active()
             ->ordered()
             ->with('pricingTiers')
             ->get();
-        
+
         // Get profiles expiring soon (within 30 days)
         $expiringProfiles = $user->profiles()
             ->where('status', 'published')
@@ -44,7 +38,7 @@ class DashboardController extends Controller
             ->where('expires_at', '<=', now()->addDays(30))
             ->orderBy('expires_at')
             ->get();
-        
+
         // Get pending payment orders
         $pendingOrders = $user->orders()
             ->where('payment_status', 'pending')

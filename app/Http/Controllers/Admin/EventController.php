@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\EventStatus;
+use App\Enums\EventType;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Event;
@@ -24,12 +25,17 @@ class EventController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('bride_name', 'like', "%{$search}%")
-                    ->orWhere('groom_name', 'like', "%{$search}%");
+                    ->orWhere('groom_name', 'like', "%{$search}%")
+                    ->orWhere('person_name', 'like', "%{$search}%");
             });
         }
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('event_type')) {
+            $query->where('event_type', $request->event_type);
         }
 
         $events = $query->paginate(15)->withQueryString();
@@ -49,6 +55,7 @@ class EventController extends Controller
         $this->authorize('create', Event::class);
 
         $validated = $this->validateEvent($request);
+        $validated = $this->normalizePeopleFields($validated);
         $validated['user_id'] = $request->user()->id;
         $validated['status'] = EventStatus::Draft;
 
@@ -90,6 +97,7 @@ class EventController extends Controller
 
         $old = $event->toArray();
         $validated = $this->validateEvent($request, $event);
+        $validated = $this->normalizePeopleFields($validated);
 
         if ($request->hasFile('poster')) {
             if ($event->poster_path) {
@@ -105,7 +113,7 @@ class EventController extends Controller
 
         if ($request->filled('status')) {
             $validated['status'] = $request->status;
-            if ($request->status === EventStatus::Published->value && !$event->published_at) {
+            if ($request->status === EventStatus::Published->value && ! $event->published_at) {
                 $validated['published_at'] = now();
             }
         }
@@ -132,9 +140,14 @@ class EventController extends Controller
 
     protected function validateEvent(Request $request, ?Event $event = null): array
     {
+        $type = EventType::tryFrom((string) $request->input('event_type'));
+        $isCouple = $type?->requiresCouple() ?? false;
+
         return $request->validate([
-            'bride_name' => ['required', 'string', 'max:255'],
-            'groom_name' => ['required', 'string', 'max:255'],
+            'event_type' => ['required', Rule::enum(EventType::class)],
+            'bride_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
+            'groom_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
+            'person_name' => [$isCouple ? 'nullable' : 'required', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'event_date' => ['required', 'date'],
@@ -145,6 +158,23 @@ class EventController extends Controller
             'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
         ]);
+    }
+
+    /**
+     * Clear unused person fields based on event type so data stays consistent.
+     */
+    protected function normalizePeopleFields(array $validated): array
+    {
+        $type = EventType::tryFrom((string) ($validated['event_type'] ?? ''));
+
+        if ($type?->requiresCouple()) {
+            $validated['person_name'] = null;
+        } else {
+            $validated['bride_name'] = null;
+            $validated['groom_name'] = null;
+        }
+
+        return $validated;
     }
 
     protected function storePoster($file): string

@@ -1,0 +1,120 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Models\Event;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class EventTypeCrudTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::create(['name' => 'admin', 'guard_name' => 'web']);
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+    }
+
+    public function test_create_form_loads_with_event_types(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.create'))
+            ->assertOk()
+            ->assertSee('Event Type')
+            ->assertSee('Priestly Anniversary')
+            ->assertSee('Wedding');
+    }
+
+    public function test_can_create_wedding_with_bride_and_groom(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+            'event_type' => EventType::Wedding->value,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Amina & Juma Wedding',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Dar es Salaam',
+            'rsvp_enabled' => '1',
+        ]);
+
+        $event = Event::first();
+        $response->assertRedirect(route('admin.events.show', $event));
+
+        $this->assertSame(EventType::Wedding, $event->event_type);
+        $this->assertSame('Amina', $event->bride_name);
+        $this->assertSame('Juma', $event->groom_name);
+        $this->assertNull($event->person_name);
+        $this->assertSame('Amina & Juma', $event->display_name);
+    }
+
+    public function test_can_create_priestly_anniversary_with_person_name(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+            'event_type' => EventType::PriestlyAnniversary->value,
+            'person_name' => 'Fr. John Doe',
+            'title' => '10 Years of Priestly Service',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'St. Joseph Cathedral',
+            'rsvp_enabled' => '1',
+        ]);
+
+        $event = Event::first();
+        $response->assertRedirect(route('admin.events.show', $event));
+
+        $this->assertSame(EventType::PriestlyAnniversary, $event->event_type);
+        $this->assertSame('Fr. John Doe', $event->person_name);
+        $this->assertNull($event->bride_name);
+        $this->assertNull($event->groom_name);
+        $this->assertSame('Fr. John Doe', $event->display_name);
+    }
+
+    public function test_non_wedding_requires_person_name(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), [
+            'event_type' => EventType::SendOff->value,
+            'title' => 'Farewell Celebration',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Hotel',
+        ])->assertSessionHasErrors(['person_name']);
+    }
+
+    public function test_can_update_event_type_and_people_fields(): void
+    {
+        $event = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Jane',
+            'groom_name' => 'John',
+            'title' => 'Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Venue',
+            'status' => EventStatus::Draft,
+        ]);
+
+        $this->actingAs($this->admin)->put(route('admin.events.update', $event), [
+            'event_type' => EventType::Memorial->value,
+            'person_name' => 'Mama Grace',
+            'title' => 'Celebration of Life',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Church Hall',
+            'status' => EventStatus::Draft->value,
+            'rsvp_enabled' => '1',
+        ])->assertRedirect(route('admin.events.show', $event->fresh()));
+
+        $event->refresh();
+        $this->assertSame(EventType::Memorial, $event->event_type);
+        $this->assertSame('Mama Grace', $event->person_name);
+        $this->assertNull($event->bride_name);
+        $this->assertNull($event->groom_name);
+    }
+}

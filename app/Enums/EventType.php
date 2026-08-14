@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Enums;
+
+enum EventType: string
+{
+    case Wedding = 'wedding';
+    case Engagement = 'engagement';
+    case SendOff = 'send_off';
+    case Memorial = 'memorial';
+    case Birthday = 'birthday';
+    case Anniversary = 'anniversary';
+    case Graduation = 'graduation';
+    case Baptism = 'baptism';
+    case PriestlyAnniversary = 'priestly_anniversary';
+    case Corporate = 'corporate';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Wedding => 'Wedding',
+            self::Engagement => 'Engagement',
+            self::SendOff => 'Send-Off',
+            self::Memorial => 'Memorial',
+            self::Birthday => 'Birthday',
+            self::Anniversary => 'Anniversary',
+            self::Graduation => 'Graduation',
+            self::Baptism => 'Baptism',
+            self::PriestlyAnniversary => 'Priestly Anniversary',
+            self::Corporate => 'Corporate / Other',
+        };
+    }
+
+    public function requiresCouple(): bool
+    {
+        return $this === self::Wedding;
+    }
+
+    public function personLabel(): string
+    {
+        return match ($this) {
+            self::Wedding => 'Couple',
+            self::Engagement => 'Honoree Name',
+            self::SendOff => 'Honoree Name',
+            self::Memorial => 'In Memory Of',
+            self::Birthday => 'Celebrant Name',
+            self::Anniversary => 'Celebrant Name',
+            self::Graduation => 'Graduate Name',
+            self::Baptism => 'Name of Person',
+            self::PriestlyAnniversary => 'Priest / Celebrant Name',
+            self::Corporate => 'Organization / Honoree',
+        };
+    }
+
+    public function personHint(): ?string
+    {
+        return match ($this) {
+            self::PriestlyAnniversary => 'e.g. Fr. John Doe — celebrating years of priestly service',
+            self::Memorial => 'Name of the person being remembered',
+            self::SendOff => 'Name of the person being celebrated',
+            self::Corporate => 'Company, group, or person being honored',
+            default => null,
+        };
+    }
+}

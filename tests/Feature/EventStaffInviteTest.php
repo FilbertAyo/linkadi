@@ -1,0 +1,253 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EventStaffRole;
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Mail\OrganizerInviteMail;
+use App\Models\Event;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class EventStaffInviteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected Event $event;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Permission::firstOrCreate(['name' => 'view events', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'moderator', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'organizer', 'guard_name' => 'web']);
+
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+
+        $this->event = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Jane',
+            'groom_name' => 'John',
+            'title' => 'Sherehe Ya Miaka 10 Ya Daraja Ya Upadre Ya Padre Kelvin Onesmo Mkama Wa Jimbo Kuu Mwanza',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Mwanza',
+            'status' => EventStatus::Active,
+        ]);
+    }
+
+    public function test_admin_event_urls_use_numeric_id_not_slug(): void
+    {
+        $url = route('admin.events.staff.index', $this->event);
+
+        $this->assertStringContainsString('/admin/events/'.$this->event->id.'/staff', $url);
+        $this->assertStringNotContainsString($this->event->slug, $url);
+    }
+
+    public function test_admin_staff_page_still_resolves_legacy_slug_url(): void
+    {
+        $this->actingAs($this->admin)
+            ->get('/admin/events/'.$this->event->slug.'/staff')
+            ->assertOk();
+    }
+
+    public function test_admin_can_create_organizer_and_sends_credentials_email(): void
+    {
+        Mail::fake();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.store', $this->event), [
+                'name' => 'Kelvin Organizer',
+                'email' => 'kelvin@example.com',
+                'role' => EventStaffRole::Manager->value,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $organizer = User::where('email', 'kelvin@example.com')->first();
+        $this->assertNotNull($organizer);
+        $this->assertTrue($organizer->hasRole('organizer'));
+        $this->assertSame(0, $organizer->profiles()->count());
+        $this->assertDatabaseHas('event_staff', [
+            'event_id' => $this->event->id,
+            'user_id' => $organizer->id,
+            'role' => EventStaffRole::Manager->value,
+        ]);
+
+        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) use ($organizer) {
+            return $mail->hasTo($organizer->email)
+                && $mail->user->is($organizer)
+                && $mail->event->is($this->event)
+                && $mail->role === EventStaffRole::Manager
+                && is_string($mail->password)
+                && $mail->password !== '';
+        });
+    }
+
+    public function test_existing_email_is_assigned_without_creating_a_duplicate_user(): void
+    {
+        Mail::fake();
+
+        $existing = User::factory()->create([
+            'name' => 'Existing User',
+            'email' => 'existing@example.com',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.store', $this->event), [
+                'name' => 'Ignored Name',
+                'email' => 'existing@example.com',
+                'role' => EventStaffRole::Viewer->value,
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(1, User::where('email', 'existing@example.com')->count());
+        $this->assertTrue($existing->fresh()->hasRole('organizer'));
+        $this->assertDatabaseHas('event_staff', [
+            'event_id' => $this->event->id,
+            'user_id' => $existing->id,
+            'role' => EventStaffRole::Viewer->value,
+        ]);
+
+        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) use ($existing) {
+            return $mail->hasTo($existing->email) && $mail->password === null;
+        });
+    }
+
+    public function test_cannot_assign_the_same_user_twice(): void
+    {
+        Mail::fake();
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
+            'name' => 'Kelvin Organizer',
+            'email' => 'kelvin@example.com',
+            'role' => EventStaffRole::Manager->value,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.events.staff.index', $this->event))
+            ->post(route('admin.events.staff.store', $this->event), [
+                'name' => 'Kelvin Organizer',
+                'email' => 'kelvin@example.com',
+                'role' => EventStaffRole::Scanner->value,
+            ])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_organizer_can_only_see_assigned_events(): void
+    {
+        Mail::fake();
+
+        $otherEvent = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Other Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar',
+            'status' => EventStatus::Active,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
+            'name' => 'Kelvin Organizer',
+            'email' => 'kelvin@example.com',
+            'role' => EventStaffRole::Manager->value,
+        ]);
+
+        $organizer = User::where('email', 'kelvin@example.com')->first();
+
+        $this->actingAs($organizer)
+            ->get(route('admin.events.index'))
+            ->assertOk()
+            ->assertSee($this->event->title)
+            ->assertDontSee($otherEvent->title)
+            ->assertDontSee('Create Event')
+            ->assertDontSee('Admins')
+            ->assertDontSee('Orders');
+
+        $this->actingAs($organizer)
+            ->get(route('admin.events.show', $this->event))
+            ->assertOk();
+
+        $this->actingAs($organizer)
+            ->get(route('admin.events.show', $otherEvent))
+            ->assertForbidden();
+    }
+
+    public function test_organizer_cannot_access_other_admin_areas(): void
+    {
+        $organizer = $this->makeOrganizer(EventStaffRole::Manager);
+
+        $this->actingAs($organizer)->get(route('admin.dashboard'))->assertForbidden();
+        $this->actingAs($organizer)->get(route('admin.orders.index'))->assertForbidden();
+        $this->actingAs($organizer)->get(route('admin.users.index'))->assertForbidden();
+        $this->actingAs($organizer)->get(route('admin.settings.index'))->assertForbidden();
+    }
+
+    public function test_scanner_cannot_access_settings_or_staff(): void
+    {
+        $scanner = $this->makeOrganizer(EventStaffRole::Scanner);
+
+        $this->actingAs($scanner)->get(route('admin.events.show', $this->event))->assertOk();
+        $this->actingAs($scanner)->get(route('admin.events.scanner.index', $this->event))->assertOk();
+        $this->actingAs($scanner)->get(route('admin.events.edit', $this->event))->assertForbidden();
+        $this->actingAs($scanner)->get(route('admin.events.staff.index', $this->event))->assertForbidden();
+        $this->actingAs($scanner)->get(route('admin.events.reports.index', $this->event))->assertForbidden();
+    }
+
+    public function test_viewer_can_view_reports_but_not_scan_or_edit(): void
+    {
+        $viewer = $this->makeOrganizer(EventStaffRole::Viewer);
+
+        $this->actingAs($viewer)->get(route('admin.events.show', $this->event))->assertOk();
+        $this->actingAs($viewer)->get(route('admin.events.reports.index', $this->event))->assertOk();
+        $this->actingAs($viewer)->get(route('admin.events.scanner.index', $this->event))->assertForbidden();
+        $this->actingAs($viewer)->get(route('admin.events.edit', $this->event))->assertForbidden();
+    }
+
+    public function test_existing_user_can_be_assigned_from_select(): void
+    {
+        Mail::fake();
+
+        $staffUser = User::factory()->create();
+        $staffUser->assignRole('organizer');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.store', $this->event), [
+                'user_id' => $staffUser->id,
+                'role' => EventStaffRole::Scanner->value,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('event_staff', [
+            'event_id' => $this->event->id,
+            'user_id' => $staffUser->id,
+            'role' => EventStaffRole::Scanner->value,
+        ]);
+
+        Mail::assertSent(OrganizerInviteMail::class);
+    }
+
+    protected function makeOrganizer(EventStaffRole $role): User
+    {
+        $organizer = User::factory()->create();
+        $organizer->assignRole('organizer');
+        $this->event->staff()->create([
+            'user_id' => $organizer->id,
+            'role' => $role,
+        ]);
+
+        return $organizer;
+    }
+}

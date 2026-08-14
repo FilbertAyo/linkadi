@@ -3,7 +3,7 @@
         <div class="mb-6 flex justify-between items-center">
             <div>
                 <h1 class="text-3xl font-bold text-gray-900">Events</h1>
-                <p class="text-gray-600 mt-2">Manage wedding and event guest verification</p>
+                <p class="text-gray-600 mt-2">Manage weddings, celebrations, and guest verification</p>
             </div>
             @can('create', App\Models\Event::class)
             <a href="{{ route('admin.events.create') }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Create Event</a>
@@ -17,6 +17,12 @@
                     <option value="">All Status</option>
                     @foreach(App\Enums\EventStatus::cases() as $status)
                         <option value="{{ $status->value }}" {{ request('status') === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
+                    @endforeach
+                </select>
+                <select name="event_type" class="px-4 py-2 border border-gray-300 rounded-lg">
+                    <option value="">All Types</option>
+                    @foreach(App\Enums\EventType::cases() as $type)
+                        <option value="{{ $type->value }}" {{ request('event_type') === $type->value ? 'selected' : '' }}>{{ $type->label() }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg">Filter</button>
@@ -37,10 +43,17 @@
                         <h3 class="font-semibold text-gray-900">{{ $event->title }}</h3>
                         <p class="text-sm text-gray-600 mt-1">{{ $event->display_name }}</p>
                         <p class="text-sm text-gray-500 mt-2">{{ $event->event_date->format('M d, Y') }} · {{ $event->venue }}</p>
-                        <span class="inline-block mt-3 px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type->label() }}</span>
+                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
+                        </div>
                         <div class="mt-4 flex gap-2">
-                            <a href="{{ route('admin.events.show', $event) }}" class="text-sm text-brand-600 hover:text-brand-800">Manage</a>
-                            <a href="{{ route('admin.events.edit', $event) }}" class="text-sm text-gray-600 hover:text-gray-800">Edit</a>
+                            @can('view', $event)
+                                <a href="{{ route('admin.events.show', $event) }}" class="text-sm text-brand-600 hover:text-brand-800">Manage</a>
+                            @endcan
+                            @can('update', $event)
+                                <a href="{{ route('admin.events.edit', $event) }}" class="text-sm text-gray-600 hover:text-gray-800">Edit</a>
+                            @endcan
                         </div>
                     </div>
                 </div>

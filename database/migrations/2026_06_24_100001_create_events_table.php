@@ -13,8 +13,10 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->string('slug')->unique();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('bride_name');
-            $table->string('groom_name');
+            $table->string('event_type')->default('wedding');
+            $table->string('bride_name')->nullable();
+            $table->string('groom_name')->nullable();
+            $table->string('person_name')->nullable();
             $table->string('title');
             $table->text('description')->nullable();
             $table->string('poster_path')->nullable();
@@ -32,6 +34,7 @@ return new class extends Migration
 
             $table->index('status');
             $table->index('event_date');
+            $table->index('event_type');
         });
     }
 

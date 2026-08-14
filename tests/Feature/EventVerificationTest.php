@@ -29,6 +29,7 @@ class EventVerificationTest extends TestCase
 
         $this->event = Event::create([
             'user_id' => $this->admin->id,
+            'event_type' => \App\Enums\EventType::Wedding,
             'bride_name' => 'Jane',
             'groom_name' => 'John',
             'title' => 'Jane & John Wedding',
@@ -73,7 +74,7 @@ class EventVerificationTest extends TestCase
         $guest = $this->event->guests()->create(['full_name' => 'Public Guest']);
         $result = app(GuestQrCodeService::class)->generateForGuest($guest);
 
-        $response = $this->get('/g/' . $result['invite_code']);
+        $response = $this->get('/g/'.$result['invite_code']);
         $response->assertOk();
         $response->assertSee('Public Guest');
     }

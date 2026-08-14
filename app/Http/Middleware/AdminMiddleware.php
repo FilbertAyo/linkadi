@@ -2,12 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminMiddleware
@@ -19,24 +19,15 @@ class AdminMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Check if user is authenticated
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             abort(403, 'Unauthorized access.');
         }
 
-        $userId = Auth::id();
-        $isAdminOrStaff = DB::table('model_has_roles')
-            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-            ->where('model_has_roles.model_type', \App\Models\User::class)
-            ->where('model_has_roles.model_id', $userId)
-            ->whereIn('roles.name', ['admin', 'moderator'])
-            ->exists();
+        $user = Auth::user();
 
-        // Check if user has admin or staff (moderator) role
-        if (! $isAdminOrStaff) {
-            // Log unauthorized access attempt
+        if (! $user instanceof User || ! $user->canAccessAdminPanel()) {
             Log::warning('Unauthorized admin access attempt', [
-                'user_id' => $userId,
+                'user_id' => Auth::id(),
                 'ip' => $request->ip(),
                 'url' => $request->fullUrl(),
             ]);
@@ -44,21 +35,25 @@ class AdminMiddleware
             abort(403, 'You do not have permission to access this area.');
         }
 
-        // Rate limiting for admin routes (more strict)
-        $key = 'admin:' . $request->ip() . ':' . $userId;
-        
-        if (RateLimiter::tooManyAttempts($key, 60)) { // 60 requests per minute
+        if ($user->isOrganizerOnly() && ! $request->routeIs('admin.events.*')) {
+            abort(403, 'You do not have permission to access this area.');
+        }
+
+        $userId = $user->id;
+        $key = 'admin:'.$request->ip().':'.$userId;
+
+        if (RateLimiter::tooManyAttempts($key, 60)) {
             $seconds = RateLimiter::availableIn($key);
-            
+
             Log::warning('Admin rate limit exceeded', [
-                'user_id' => Auth::id(),
+                'user_id' => $userId,
                 'ip' => $request->ip(),
             ]);
 
-            abort(429, 'Too many requests. Please try again in ' . ceil($seconds / 60) . ' minute(s).');
+            abort(429, 'Too many requests. Please try again in '.ceil($seconds / 60).' minute(s).');
         }
 
-        RateLimiter::hit($key, 60); // 60 seconds decay
+        RateLimiter::hit($key, 60);
 
         return $next($request);
     }

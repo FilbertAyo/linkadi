@@ -25,22 +25,11 @@ class DashboardController extends Controller
         $trendStart = now()->copy()->startOfMonth()->subMonths(5);
 
         $myAssignedCards = 0;
-        if (Auth::check()) {
-            $userId = Auth::id();
-            $isAdminOrStaff = $userId
-                ? DB::table('model_has_roles')
-                    ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-                    ->where('model_has_roles.model_type', User::class)
-                    ->where('model_has_roles.model_id', $userId)
-                    ->whereIn('roles.name', ['admin', 'moderator'])
-                    ->exists()
-                : false;
-
-            if ($isAdminOrStaff) {
-                $myAssignedCards = (int) InventoryCardAssignment::query()
-                    ->where('staff_id', $userId)
-                    ->sum('quantity');
-            }
+        $user = Auth::user();
+        if ($user instanceof User && $user->isPlatformStaff()) {
+            $myAssignedCards = (int) InventoryCardAssignment::query()
+                ->where('staff_id', $user->id)
+                ->sum('quantity');
         }
 
         // Current user only: paid order totals for deliveries they recorded (one sum per order).

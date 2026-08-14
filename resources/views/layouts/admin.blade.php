@@ -26,7 +26,7 @@
                 <div class="px-6 py-6 border-b border-gray-700">
                     <div class="flex items-center space-x-3">
                         <div class="flex-shrink-0">
-                            <a href="{{ route('admin.dashboard') }}" class="flex items-center">
+                            <a href="{{ auth()->user()?->isPlatformStaff() ? route('admin.dashboard') : route('admin.events.index') }}" class="flex items-center">
                                 <img src="{{ asset('images/logo-white.svg') }}" class="h-10" alt="LI Logo" />
                             </a>
                         </div>
@@ -36,6 +36,7 @@
                 <!-- Navigation Menu -->
                 <div class="flex-1 flex flex-col overflow-hidden">
                     <nav class="flex-1 px-3 pt-4 pb-4 space-y-1 overflow-y-auto">
+                        @if(auth()->user()?->isPlatformStaff())
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-gray-800 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white' }}">
                             <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -84,18 +85,21 @@
                             </svg>
                             Inventory
                         </a>
+                        @endif
                         <a href="{{ route('admin.events.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('admin.events.*') ? 'bg-gray-800 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white' }}">
                             <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                             </svg>
                             Events
                         </a>
+                        @if(auth()->user()?->isPlatformStaff())
                         <a href="{{ route('admin.settings.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('admin.settings.*') ? 'bg-gray-800 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white' }}">
                             <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l.7 2.151a1 1 0 00.95.69h2.262c.969 0 1.371 1.24.588 1.81l-1.83 1.33a1 1 0 00-.364 1.118l.7 2.151c.3.921-.755 1.688-1.54 1.118l-1.83-1.33a1 1 0 00-1.175 0l-1.83 1.33c-.784.57-1.838-.197-1.539-1.118l.7-2.151a1 1 0 00-.364-1.118l-1.83-1.33c-.783-.57-.38-1.81.588-1.81h2.262a1 1 0 00.95-.69l.7-2.151z" />
                             </svg>
                             Settings
                         </a>
+                        @endif
                     </nav>
                     
                     <!-- Bottom Links -->

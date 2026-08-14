@@ -5,12 +5,10 @@ namespace Tests\Feature;
 use App\Enums\EventStatus;
 use App\Models\Contribution;
 use App\Models\Event;
-use App\Models\Guest;
 use App\Models\User;
 use App\Services\EventGuestImportService;
 use App\Services\EventReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -33,6 +31,7 @@ class EventContributionAnalyticsTest extends TestCase
 
         $this->event = Event::create([
             'user_id' => $this->admin->id,
+            'event_type' => \App\Enums\EventType::Wedding,
             'bride_name' => 'Jane',
             'groom_name' => 'John',
             'title' => 'Jane & John Wedding',
@@ -79,7 +78,7 @@ class EventContributionAnalyticsTest extends TestCase
 
         $csv = "Full Name,Phone Number,Amount Contributed\nJohn Doe,,80000\n";
         $path = Storage::disk('local')->path('guest-imports/test.csv');
-        if (!is_dir(dirname($path))) {
+        if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0777, true);
         }
         file_put_contents($path, $csv);
@@ -103,7 +102,7 @@ class EventContributionAnalyticsTest extends TestCase
 
         $csv = "Full Name,Phone Number,Amount Contributed\nJane Smith,,30000\nBob Jones,,20000\n";
         $path = Storage::disk('local')->path('guest-imports/test.csv');
-        if (!is_dir(dirname($path))) {
+        if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0777, true);
         }
         file_put_contents($path, $csv);

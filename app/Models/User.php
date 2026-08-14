@@ -18,7 +18,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens, HasRoles;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -75,7 +75,7 @@ class User extends Authenticatable
      */
     public function getPrimaryProfileAttribute()
     {
-        return $this->profiles()->where('is_primary', true)->first() 
+        return $this->profiles()->where('is_primary', true)->first()
             ?? $this->profiles()->orderBy('created_at')->first();
     }
 
@@ -140,5 +140,25 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token)
     {
         $this->notify(new ResetPasswordNotification($token));
+    }
+
+    public function eventStaff(): HasMany
+    {
+        return $this->hasMany(EventStaff::class);
+    }
+
+    public function isPlatformStaff(): bool
+    {
+        return $this->hasAnyRole(['admin', 'moderator']);
+    }
+
+    public function canAccessAdminPanel(): bool
+    {
+        return $this->hasAnyRole(['admin', 'moderator', 'organizer']);
+    }
+
+    public function isOrganizerOnly(): bool
+    {
+        return $this->hasRole('organizer') && ! $this->isPlatformStaff();
     }
 }

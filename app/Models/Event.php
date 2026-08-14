@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EventStatus;
+use App\Enums\EventType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,8 +20,10 @@ class Event extends Model
         'uuid',
         'slug',
         'user_id',
+        'event_type',
         'bride_name',
         'groom_name',
+        'person_name',
         'title',
         'description',
         'poster_path',
@@ -44,6 +47,7 @@ class Event extends Model
             'settings' => 'array',
             'published_at' => 'datetime',
             'status' => EventStatus::class,
+            'event_type' => EventType::class,
         ];
     }
 
@@ -61,7 +65,20 @@ class Event extends Model
 
     public function getRouteKeyName(): string
     {
-        return 'slug';
+        return 'id';
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if ($field) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        return $this->where(function ($query) use ($value) {
+            $query->where($this->getKeyName(), $value)
+                ->orWhere('uuid', $value)
+                ->orWhere('slug', $value);
+        })->firstOrFail();
     }
 
     public static function generateUniqueSlug(string $base): string
@@ -71,7 +88,7 @@ class Event extends Model
         $counter = 1;
 
         while (static::withTrashed()->where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $counter++;
+            $slug = $originalSlug.'-'.$counter++;
         }
 
         return $slug;
@@ -139,12 +156,21 @@ class Event extends Model
 
     public function getPosterUrlAttribute(): ?string
     {
-        return $this->poster_path ? asset('storage/' . $this->poster_path) : null;
+        return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
     }
 
     public function getDisplayNameAttribute(): string
     {
-        return "{$this->bride_name} & {$this->groom_name}";
+        if ($this->event_type?->requiresCouple()) {
+            return trim("{$this->bride_name} & {$this->groom_name}", ' &');
+        }
+
+        return (string) ($this->person_name ?: $this->title);
+    }
+
+    public function isCoupleEvent(): bool
+    {
+        return $this->event_type?->requiresCouple() ?? false;
     }
 
     public function isRsvpEnabled(): bool

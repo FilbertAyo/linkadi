@@ -10,12 +10,16 @@ class EventPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->can('view events') || $user->hasRole(['admin', 'moderator']);
+        return $user->canAccessAdminPanel();
     }
 
     public function view(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['view events']);
+        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+            return true;
+        }
+
+        return $this->isAssigned($user, $event);
     }
 
     public function create(User $user): bool
@@ -25,7 +29,7 @@ class EventPolicy
 
     public function update(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['edit events']);
+        return $this->hasManagerAccess($user, $event);
     }
 
     public function delete(User $user, Event $event): bool
@@ -35,27 +39,23 @@ class EventPolicy
 
     public function manageGuests(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['manage event guests']);
+        return $this->hasManagerAccess($user, $event);
     }
 
     public function importGuests(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['import guests']);
+        return $this->hasManagerAccess($user, $event);
     }
 
     public function manageStaff(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['manage event staff']);
+        return $this->hasManagerAccess($user, $event);
     }
 
     public function scan(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
             return true;
-        }
-
-        if ($user->can('scan guests')) {
-            return $this->isAssigned($user, $event, [EventStaffRole::Manager, EventStaffRole::Scanner]);
         }
 
         return $this->isAssigned($user, $event, [EventStaffRole::Manager, EventStaffRole::Scanner]);
@@ -63,31 +63,30 @@ class EventPolicy
 
     public function viewReports(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['view event reports']);
+        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+            return true;
+        }
+
+        return $this->isAssigned($user, $event, [EventStaffRole::Manager, EventStaffRole::Viewer]);
     }
 
     public function manageSettings(User $user, Event $event): bool
     {
-        return $this->hasEventAccess($user, $event, ['manage event settings']);
+        return $this->hasManagerAccess($user, $event);
     }
 
-    protected function hasEventAccess(User $user, Event $event, array $permissions): bool
+    protected function hasManagerAccess(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin')) {
-            return true;
-        }
-
-        foreach ($permissions as $permission) {
-            if ($user->can($permission) && $this->isAssigned($user, $event)) {
-                return true;
-            }
-        }
-
-        if ($event->user_id === $user->id) {
+        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
             return true;
         }
 
         return $this->isAssigned($user, $event, [EventStaffRole::Manager]);
+    }
+
+    protected function isOwner(User $user, Event $event): bool
+    {
+        return $event->user_id === $user->id;
     }
 
     protected function isAssigned(User $user, Event $event, ?array $roles = null): bool
@@ -98,6 +97,6 @@ class EventPolicy
             $query->whereIn('role', array_map(fn ($r) => $r->value, $roles));
         }
 
-        return $query->exists() || $event->user_id === $user->id;
+        return $query->exists();
     }
 }
