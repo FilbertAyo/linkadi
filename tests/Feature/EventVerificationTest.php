@@ -131,7 +131,7 @@ class EventVerificationTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.events.show', $this->event))
             ->assertOk()
-            ->assertSee('fixed bottom-6 right-6', false);
+            ->assertSee('scanner-fab', false);
     }
 
     public function test_overview_hides_floating_scan_button_for_draft_events(): void
@@ -141,7 +141,7 @@ class EventVerificationTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.events.show', $this->event))
             ->assertOk()
-            ->assertDontSee('fixed bottom-6 right-6', false);
+            ->assertDontSee('scanner-fab', false);
     }
 
     public function test_duplicate_scan_returns_orange_result(): void

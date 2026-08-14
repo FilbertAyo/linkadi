@@ -36,11 +36,27 @@
 @can('scan', $event)
     @if($event->isScannable() && $active !== 'scanner')
         <a href="{{ route('admin.events.scanner.index', $event) }}"
-           class="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-green-600 px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7V5a2 2 0 012-2h2M3 17v2a2 2 0 002 2h2m10-16h2a2 2 0 012 2v2m-4 14h2a2 2 0 002-2v-2M7 9h.01M17 9h.01M7 15h.01M12 12h.01" />
+           aria-label="Open scanner"
+           title="Open scanner"
+           style="bottom: max(1.25rem, env(safe-area-inset-bottom)); right: max(1.25rem, env(safe-area-inset-right));"
+           class="scanner-fab fixed z-50 inline-flex items-center gap-2 rounded-full bg-brand-600 text-white shadow-xl ring-4 ring-white/70 transition hover:scale-105 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 active:scale-95
+                  px-5 py-3 text-sm font-semibold sm:px-6 sm:py-3.5 sm:text-base">
+            <span class="tracking-wide">Scan</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <rect x="7" y="7" width="3" height="3" rx="0.5" />
+                <rect x="14" y="7" width="3" height="3" rx="0.5" />
+                <rect x="7" y="14" width="3" height="3" rx="0.5" />
+                <path d="M14 14h1.5M17 14v1.5M14 17h1.5M17 17h0" />
             </svg>
-            Scan
         </a>
+        <style>
+            @media (min-width: 1024px) {
+                .scanner-fab { bottom: max(2rem, env(safe-area-inset-bottom)) !important; right: max(2rem, env(safe-area-inset-right)) !important; }
+            }
+        </style>
     @endif
 @endcan
