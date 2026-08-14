@@ -47,14 +47,9 @@
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type->label() }}</span>
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
                         </div>
-                        <div class="mt-4 flex gap-2">
-                            @can('view', $event)
-                                <a href="{{ route('admin.events.show', $event) }}" class="text-sm text-brand-600 hover:text-brand-800">Manage</a>
-                            @endcan
-                            @can('update', $event)
-                                <a href="{{ route('admin.events.edit', $event) }}" class="text-sm text-gray-600 hover:text-gray-800">Edit</a>
-                            @endcan
-                        </div>
+                        @can('view', $event)
+                            <a href="{{ route('admin.events.show', $event) }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Manage</a>
+                        @endcan
                     </div>
                 </div>
             @empty
