@@ -22,13 +22,13 @@ class InvitationController extends Controller
     {
         $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
 
-        if (!$guest) {
+        if (! $guest) {
             abort(404, 'Invitation not found or has expired.');
         }
 
         $event = $guest->event;
 
-        if (!$this->invitationService->isEventPubliclyAccessible($event)) {
+        if (! $this->invitationService->isEventPubliclyAccessible($event)) {
             abort(404, 'This event is not yet available.');
         }
 
@@ -44,7 +44,7 @@ class InvitationController extends Controller
     {
         $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
 
-        if (!$guest) {
+        if (! $guest) {
             abort(404);
         }
 
@@ -53,11 +53,11 @@ class InvitationController extends Controller
 
     public function show(Request $request, Event $event)
     {
-        if (!$request->hasValidSignature()) {
+        if (! $request->hasValidSignature()) {
             abort(403, 'Invalid or expired invitation link.');
         }
 
-        if (!$this->invitationService->isEventPubliclyAccessible($event)) {
+        if (! $this->invitationService->isEventPubliclyAccessible($event)) {
             abort(404, 'This event is not yet available.');
         }
 
@@ -66,10 +66,10 @@ class InvitationController extends Controller
 
         $guest = Guest::where('uuid', $guestUuid)
             ->where('event_id', $event->id)
-            ->with(['contribution', 'rsvp', 'event', 'qrCode'])
+            ->with(['contribution', 'rsvp', 'event', 'qrCode', 'checkIn'])
             ->firstOrFail();
 
-        if (!$this->qrCodeService->findGuestByToken($event, $token)) {
+        if (! $this->qrCodeService->findGuestByToken($event, $token)) {
             abort(403, 'Invalid invitation token.');
         }
 
@@ -83,7 +83,7 @@ class InvitationController extends Controller
 
     public function rsvp(Request $request, Event $event)
     {
-        if (!$request->hasValidSignature()) {
+        if (! $request->hasValidSignature()) {
             abort(403, 'Invalid or expired invitation link.');
         }
 
@@ -94,7 +94,7 @@ class InvitationController extends Controller
             ->where('event_id', $event->id)
             ->firstOrFail();
 
-        if (!$this->qrCodeService->findGuestByToken($event, $token)) {
+        if (! $this->qrCodeService->findGuestByToken($event, $token)) {
             abort(403, 'Invalid invitation token.');
         }
 
@@ -105,7 +105,7 @@ class InvitationController extends Controller
     {
         $event = $guest->event;
 
-        if (!$event->isRsvpEnabled()) {
+        if (! $event->isRsvpEnabled()) {
             return back()->with('error', 'RSVP is not enabled for this event.');
         }
 

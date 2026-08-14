@@ -179,6 +179,11 @@ class Event extends Model
         return $this->status->badgeColor();
     }
 
+    public function isScannable(): bool
+    {
+        return $this->status->isScannable();
+    }
+
     public function getArrivedCountAttribute(): int
     {
         return Cache::remember("event:{$this->id}:arrived", 60, function () {

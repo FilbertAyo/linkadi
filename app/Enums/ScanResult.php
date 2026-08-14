@@ -9,6 +9,7 @@ enum ScanResult: string
     case Invalid = 'invalid';
     case Expired = 'expired';
     case RateLimited = 'rate_limited';
+    case Closed = 'closed';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum ScanResult: string
             self::Invalid => 'Invalid',
             self::Expired => 'Expired',
             self::RateLimited => 'Rate Limited',
+            self::Closed => 'Closed',
         };
     }
 }

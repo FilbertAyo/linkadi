@@ -21,7 +21,13 @@ class GuestVerificationService
 
     public function verify(Event $event, string $tokenOrUrl, User $scanner, ?string $deviceFingerprint = null): array
     {
-        $rateLimitKey = 'scanner-verify:' . request()->ip() . ':' . $event->id;
+        if (! $event->isScannable()) {
+            $this->logScan($event, null, $scanner, ScanResult::Closed, $deviceFingerprint);
+
+            return $this->result('closed', 'Scanning is not available for this event.', null, 'red');
+        }
+
+        $rateLimitKey = 'scanner-verify:'.request()->ip().':'.$event->id;
 
         if (RateLimiter::tooManyAttempts($rateLimitKey, 30)) {
             $this->logScan($event, null, $scanner, ScanResult::RateLimited, $deviceFingerprint);
@@ -33,7 +39,7 @@ class GuestVerificationService
 
         $guest = $this->qrCodeService->resolveFromScanPayload($event, $tokenOrUrl);
 
-        if (!$guest) {
+        if (! $guest) {
             $this->logScan($event, null, $scanner, ScanResult::Invalid, $deviceFingerprint);
 
             return $this->result('invalid', 'Invalid or expired invitation.', null, 'red');

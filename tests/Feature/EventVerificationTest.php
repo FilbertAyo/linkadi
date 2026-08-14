@@ -77,6 +77,71 @@ class EventVerificationTest extends TestCase
         $response = $this->get('/g/'.$result['invite_code']);
         $response->assertOk();
         $response->assertSee('Public Guest');
+        $response->assertDontSee('>Scanned</span>', false);
+        $response->assertSee('invite-countdown', false);
+    }
+
+    public function test_invitation_page_shows_scanned_badge_after_check_in(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create(['full_name' => 'Checked In Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        app(GuestVerificationService::class)->verify($this->event, $result['invitation_url'], $this->admin);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('Checked In Guest')
+            ->assertSee('>Scanned</span>', false);
+    }
+
+    public function test_scanner_is_forbidden_when_event_is_draft(): void
+    {
+        $this->event->update(['status' => EventStatus::Draft]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.scanner.index', $this->event))
+            ->assertForbidden();
+    }
+
+    public function test_scanner_is_forbidden_when_event_is_completed(): void
+    {
+        $this->event->update(['status' => EventStatus::Completed]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.scanner.index', $this->event))
+            ->assertForbidden();
+    }
+
+    public function test_verify_is_rejected_when_event_is_not_scannable(): void
+    {
+        $this->event->update(['status' => EventStatus::Draft]);
+        $guest = $this->event->guests()->create(['full_name' => 'Draft Guest']);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $response = app(GuestVerificationService::class)->verify($this->event, $url, $this->admin);
+
+        $this->assertEquals('closed', $response['status']);
+        $this->assertEquals('red', $response['color']);
+        $this->assertFalse($guest->fresh()->isCheckedIn());
+    }
+
+    public function test_overview_shows_floating_scan_button_for_live_events(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.show', $this->event))
+            ->assertOk()
+            ->assertSee('fixed bottom-6 right-6', false);
+    }
+
+    public function test_overview_hides_floating_scan_button_for_draft_events(): void
+    {
+        $this->event->update(['status' => EventStatus::Draft]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.show', $this->event))
+            ->assertOk()
+            ->assertDontSee('fixed bottom-6 right-6', false);
     }
 
     public function test_duplicate_scan_returns_orange_result(): void

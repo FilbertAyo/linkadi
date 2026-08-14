@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Services\EventReportService;
+use App\Services\EventStatusLifecycleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -75,9 +76,12 @@ class EventController extends Controller
             ->with('success', 'Event created successfully.');
     }
 
-    public function show(Event $event, EventReportService $reportService)
+    public function show(Event $event, EventReportService $reportService, EventStatusLifecycleService $lifecycle)
     {
         $this->authorize('view', $event);
+
+        $lifecycle->sync($event);
+        $event->refresh();
 
         $stats = $reportService->getOverviewAnalytics($event);
 

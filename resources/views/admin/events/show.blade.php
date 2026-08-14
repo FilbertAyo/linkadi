@@ -164,17 +164,6 @@
             <div class="h-64 max-w-xl mx-auto"><canvas id="vipChart"></canvas></div>
         </div>
         @endif
-
-        <div class="mt-6 flex flex-wrap gap-3">
-            <a href="{{ route('admin.events.guests.index', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Manage Guests</a>
-            <a href="{{ route('admin.events.scanner.index', $event) }}" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Open Scanner</a>
-            <a href="{{ route('admin.events.qr.index', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">QR Codes</a>
-            <a href="{{ route('admin.events.whatsapp.index', $event) }}" class="px-4 py-2 bg-[#25D366] text-white rounded-lg hover:bg-[#20BD5A]">WhatsApp Send</a>
-            <a href="{{ route('admin.events.import.show', $event) }}" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Import Guests</a>
-            @can('viewReports', $event)
-            <a href="{{ route('admin.events.reports.analytics', $event) }}" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Reports</a>
-            @endcan
-        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>

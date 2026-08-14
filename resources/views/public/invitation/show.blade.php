@@ -62,6 +62,34 @@
         @endif
 
         <div class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative">
+            @if($guest->checkIn)
+                <span class="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-medium uppercase tracking-wide px-2 py-0.5 rounded-full">Scanned</span>
+            @endif
+
+            @if($event->status !== \App\Enums\EventStatus::Completed)
+            <div id="invite-countdown" class="mb-5 text-center" data-starts-at="{{ $event->event_date->toIso8601String() }}">
+                <div data-countdown-units class="flex justify-center gap-4">
+                    <div>
+                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="days">0</p>
+                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Days</p>
+                    </div>
+                    <div>
+                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="hours">0</p>
+                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Hrs</p>
+                    </div>
+                    <div>
+                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="minutes">0</p>
+                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Min</p>
+                    </div>
+                    <div>
+                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="seconds">0</p>
+                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Sec</p>
+                    </div>
+                </div>
+                <p data-countdown-live class="hidden text-xs uppercase tracking-widest text-brand-600">Happening now</p>
+            </div>
+            @endif
+
             <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
             <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
             <p class="text-center text-gray-600 mb-2">{{ $guest->full_name }}</p>
@@ -93,7 +121,7 @@
             @if($guest->qrCode && $guest->qrCode->qr_image_path)
             <div class="mb-6 text-center p-4 bg-gray-50 rounded-xl border border-gray-100">
                 <p class="text-sm font-medium text-gray-700 mb-3">Your Entry Pass</p>
-                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm">
+                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm {{ $guest->checkIn ? 'opacity-40 grayscale' : '' }}">
                 <p class="text-xs text-gray-400 mt-2">{{ $guest->guest_code }}</p>
                 <p class="text-xs text-gray-500 mt-1">Show this QR code at the entrance</p>
             </div>
@@ -154,5 +182,43 @@
 
         <p class="text-center text-xs text-gray-400 py-6">Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a></p>
     </div>
+    <script>
+        (() => {
+            const root = document.getElementById('invite-countdown');
+            if (!root) return;
+
+            const startsAt = Date.parse(root.dataset.startsAt);
+            const unitsEl = root.querySelector('[data-countdown-units]');
+            const liveEl = root.querySelector('[data-countdown-live]');
+            const daysEl = root.querySelector('[data-unit="days"]');
+            const hoursEl = root.querySelector('[data-unit="hours"]');
+            const minutesEl = root.querySelector('[data-unit="minutes"]');
+            const secondsEl = root.querySelector('[data-unit="seconds"]');
+
+            const pad = (value) => String(Math.max(0, value)).padStart(2, '0');
+
+            const tick = () => {
+                const remaining = startsAt - Date.now();
+
+                if (!Number.isFinite(startsAt) || remaining <= 0) {
+                    unitsEl.classList.add('hidden');
+                    liveEl.classList.remove('hidden');
+                    return false;
+                }
+
+                const totalSeconds = Math.floor(remaining / 1000);
+                daysEl.textContent = String(Math.floor(totalSeconds / 86400));
+                hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
+                minutesEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
+                secondsEl.textContent = pad(totalSeconds % 60);
+
+                return true;
+            };
+
+            if (tick()) {
+                setInterval(tick, 1000);
+            }
+        })();
+    </script>
 </body>
 </html>

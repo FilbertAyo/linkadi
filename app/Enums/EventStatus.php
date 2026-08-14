@@ -31,4 +31,9 @@ enum EventStatus: string
             self::Archived => 'bg-gray-100 text-gray-600',
         };
     }
+
+    public function isScannable(): bool
+    {
+        return $this === self::Published || $this === self::Active;
+    }
 }
