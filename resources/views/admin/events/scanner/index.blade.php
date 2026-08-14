@@ -65,9 +65,13 @@
                 </summary>
                 <div class="px-4 pb-4">
                     <div class="flex gap-2">
-                        <input type="text" x-model="manualToken" @keydown.enter.prevent="verifyManual()"
-                               placeholder="Guest code e.g. G-00003, or paste short link"
-                               class="flex-1 px-4 py-2 border rounded-lg text-sm">
+                        <div class="flex flex-1 min-w-0">
+                            <span class="inline-flex items-center px-3 border border-r-0 rounded-l-lg bg-gray-100 text-sm font-mono font-medium text-gray-600 select-none">G-</span>
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="manualToken"
+                                   @keydown.enter.prevent="verifyManual()"
+                                   placeholder="00054"
+                                   class="flex-1 min-w-0 px-3 py-2 border rounded-r-lg text-sm font-mono">
+                        </div>
                         <button @click="verifyManual()" :disabled="processing"
                                 class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm disabled:opacity-50">
                             Verify
@@ -553,7 +557,12 @@
 
             verifyManual() {
                 const t = this.manualToken.trim();
-                if (t) this.verify(t);
+                if (!t) return;
+                if (t.includes('/') || /^G-/i.test(t)) {
+                    this.verify(t);
+                    return;
+                }
+                this.verify('G-' + t);
             },
 
             formatTime(ts) {

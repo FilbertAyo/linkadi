@@ -63,7 +63,7 @@
 
         <div class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative">
             @if($guest->checkIn)
-                <span class="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-medium uppercase tracking-wide px-2 py-0.5 rounded-full">Scanned</span>
+                <span class="absolute top-2 right-2 bg-red-600 text-white text-[8px] font-medium uppercase tracking-wide px-1.5 leading-4 rounded">Scanned</span>
             @endif
 
             @if($event->status !== \App\Enums\EventStatus::Completed)
