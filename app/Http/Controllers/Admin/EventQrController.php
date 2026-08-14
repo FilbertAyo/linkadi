@@ -73,10 +73,8 @@ class EventQrController extends Controller
             $url = $result['invitation_url'];
         }
 
-        $template = $request->session()->get(
-            "event.{$event->id}.whatsapp_template",
-            $invitationService->defaultWhatsAppTemplate()
-        );
+        $template = $event->whatsapp_template
+            ?: $invitationService->defaultWhatsAppTemplate();
 
         $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
 

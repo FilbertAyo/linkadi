@@ -41,11 +41,12 @@
                         <textarea name="template" x-model="template" rows="8"
                             class="w-full px-3 py-2 border rounded-lg text-sm font-mono leading-relaxed"
                             @input.debounce.400ms="refreshPreview()"></textarea>
-                        <div class="flex flex-wrap gap-1 mt-2 mb-3">
+                        <div class="flex flex-wrap gap-1 mt-2 mb-1">
                             @foreach(['{guest_name}', '{event_title}', '{couple_names}', '{event_date}', '{event_time}', '{venue}', '{link}', '{guest_code}'] as $tag)
                                 <button type="button" @click="insertTag('{{ $tag }}')" class="text-xs px-2 py-0.5 bg-gray-100 hover:bg-gray-200 rounded text-gray-600">{{ $tag }}</button>
                             @endforeach
                         </div>
+                        <p class="text-xs text-gray-500 mb-3"><code class="bg-gray-100 px-1 rounded">{guest_code}</code> inserts the guest number (e.g. G-00003) so they can check in at the door when there is no internet.</p>
                         <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900">Save Template</button>
                     </form>
                 </div>

@@ -42,9 +42,10 @@ class EventInvitationService
             '{venue}' => $event->venue,
             '{link}' => $invitationUrl,
             '{guest_code}' => $guest->guest_code,
+            '{code}' => $guest->guest_code,
         ];
 
-        return str_replace(array_keys($replacements), array_values($replacements), $template);
+        return str_replace(array_keys($replacements), array_values($replacements), $this->ensureGuestCodePlaceholder($template));
     }
 
     public function defaultWhatsAppTemplate(): string
@@ -55,7 +56,18 @@ class EventInvitationService
             . "Saa: {event_time}\n"
             . "Mahali: {venue}\n\n"
             . "Bofya kiungo hapa kuona mwaliko wako:\n{link}\n\n"
+            . "Namba yako: {guest_code}\n"
+            . "(Tumia namba hii kama huna intaneti)\n\n"
             . "Karibu sana!";
+    }
+
+    public function ensureGuestCodePlaceholder(string $template): string
+    {
+        if (str_contains($template, '{guest_code}') || str_contains($template, '{code}')) {
+            return $template;
+        }
+
+        return rtrim($template)."\n\nNamba yako: {guest_code}";
     }
 
     public function buildWhatsAppLink(Guest $guest, string $invitationUrl, ?string $template = null): ?string

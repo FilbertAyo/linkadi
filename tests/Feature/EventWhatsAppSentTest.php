@@ -162,4 +162,27 @@ class EventWhatsAppSentTest extends TestCase
             ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$otherEvent, $this->guest]))
             ->assertNotFound();
     }
+
+    public function test_whatsapp_preview_includes_guest_code_in_message(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $response->assertOk();
+        $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
+        $this->assertStringContainsString('Namba yako', $response->json('message'));
+    }
+
+    public function test_saved_template_without_guest_code_still_appends_it(): void
+    {
+        $this->event->update([
+            'whatsapp_template' => "Habari {guest_name},\nKaribu kwenye {event_title}.\n{link}",
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $response->assertOk();
+        $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
+    }
 }

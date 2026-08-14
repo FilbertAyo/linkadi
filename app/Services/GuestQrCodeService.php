@@ -130,6 +130,11 @@ class GuestQrCodeService
             return $guest && $guest->event_id === $event->id ? $guest : null;
         }
 
+        $guest = $this->findGuestByGuestCode($event, $payload);
+        if ($guest) {
+            return $guest;
+        }
+
         $plainToken = str_contains($payload, 'http')
             ? $this->extractTokenFromUrl($payload)
             : $payload;
@@ -139,6 +144,26 @@ class GuestQrCodeService
         }
 
         return $this->findGuestByToken($event, $plainToken);
+    }
+
+    public function findGuestByGuestCode(Event $event, string $code): ?Guest
+    {
+        $normalized = strtoupper(trim($code));
+
+        if (! preg_match('/^G-(\d+)$/', $normalized, $matches)) {
+            return null;
+        }
+
+        $padded = 'G-'.str_pad($matches[1], 5, '0', STR_PAD_LEFT);
+
+        return Guest::query()
+            ->where('event_id', $event->id)
+            ->where(function ($query) use ($normalized, $padded) {
+                $query->whereRaw('UPPER(guest_code) = ?', [$normalized])
+                    ->orWhereRaw('UPPER(guest_code) = ?', [$padded]);
+            })
+            ->with(['contribution', 'checkIn', 'rsvp', 'event'])
+            ->first();
     }
 
     public function extractInviteCodeFromUrl(string $url): ?string

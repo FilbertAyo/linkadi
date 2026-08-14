@@ -16,7 +16,9 @@ class EventWhatsAppController extends Controller
     {
         $this->authorize('manageGuests', $event);
 
-        $template = $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate();
+        $template = $invitationService->ensureGuestCodePlaceholder(
+            $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate()
+        );
 
         $query = $event->guests()->with(['qrCode', 'invitations' => fn ($q) => $q->where('channel', 'whatsapp')->latest()->limit(1)]);
 

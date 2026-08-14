@@ -167,6 +167,28 @@ class EventVerificationTest extends TestCase
         $this->assertEquals('red', $response['color']);
     }
 
+    public function test_manual_guest_code_checks_in_without_qr_or_link(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Offline Guest']);
+
+        $response = app(GuestVerificationService::class)->verify($this->event, $guest->guest_code, $this->admin);
+
+        $this->assertEquals('valid', $response['status']);
+        $this->assertEquals('green', $response['color']);
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+    }
+
+    public function test_short_guest_code_matches_padded_code(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Padded Code Guest']);
+        $this->assertSame('G-00001', $guest->guest_code);
+
+        $response = app(GuestVerificationService::class)->verify($this->event, 'G-1', $this->admin);
+
+        $this->assertEquals('valid', $response['status']);
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+    }
+
     public function test_admin_can_access_events_index(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.events.index'));

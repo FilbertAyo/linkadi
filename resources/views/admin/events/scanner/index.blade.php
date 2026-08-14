@@ -66,7 +66,7 @@
                 <div class="px-4 pb-4">
                     <div class="flex gap-2">
                         <input type="text" x-model="manualToken" @keydown.enter.prevent="verifyManual()"
-                               placeholder="Paste short link or code"
+                               placeholder="Guest code e.g. G-00003, or paste short link"
                                class="flex-1 px-4 py-2 border rounded-lg text-sm">
                         <button @click="verifyManual()" :disabled="processing"
                                 class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm disabled:opacity-50">
@@ -140,12 +140,7 @@
                 {{-- Big Next Scan button --}}
                 <div class="p-4 bg-gray-50 border-t">
                     <button @click="nextScan()"
-                            class="w-full py-4 rounded-xl text-white text-lg font-semibold shadow active:scale-95 transition"
-                            :class="{
-                                'bg-green-600 hover:bg-green-700': result?.color === 'green',
-                                'bg-orange-500 hover:bg-orange-600': result?.color === 'orange',
-                                'bg-red-600 hover:bg-red-700': result?.color === 'red',
-                            }">
+                            class="w-full py-4 rounded-xl text-lg font-semibold shadow-sm active:scale-95 transition bg-gray-200 text-gray-800 hover:bg-gray-300">
                         Next Scan
                     </button>
                     <p class="text-center text-[11px] text-gray-400 mt-2">Tap outside or press Esc to continue</p>
