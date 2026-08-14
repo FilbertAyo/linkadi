@@ -24,18 +24,35 @@
                 <div id="qr-reader"></div>
 
                 {{-- Aiming overlay (drawn over the video) --}}
-                <div class="scanner-overlay" x-show="!result">
+                <div class="scanner-overlay" x-show="scanning && !result">
                     <div class="scan-guide">
                         <span class="corner tl"></span>
                         <span class="corner tr"></span>
                         <span class="corner bl"></span>
                         <span class="corner br"></span>
                     </div>
-                    <p class="scan-hint" x-show="scanning">Point camera at guest QR</p>
-                    <p class="scan-hint scan-error" x-show="!scanning && cameraError" x-text="cameraError"></p>
+                    <p class="scan-hint">Point camera at guest QR</p>
                 </div>
 
-                {{-- Small processing spinner --}}
+                {{-- Tap-to-start overlay (iOS Safari needs a user gesture to allow camera) --}}
+                <div x-show="!scanning && !starting" x-cloak class="scanner-tap-start">
+                    <button type="button" @click="startScanner(true)" class="tap-start-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                            <circle cx="12" cy="13" r="4"/>
+                        </svg>
+                        <span x-text="cameraError ? 'Retry Camera' : 'Tap to Start Camera'"></span>
+                    </button>
+                    <p x-show="cameraError" x-text="cameraError" class="tap-start-error"></p>
+                    <p x-show="!cameraError" class="tap-start-hint">iPhone requires a tap before the camera can start</p>
+                </div>
+
+                {{-- Starting spinner --}}
+                <div x-show="starting" x-cloak class="scanner-processing">
+                    <div class="spinner"></div>
+                </div>
+
+                {{-- Verifying spinner --}}
                 <div x-show="processing" x-cloak class="scanner-processing">
                     <div class="spinner"></div>
                 </div>
@@ -239,6 +256,46 @@
             justify-content: center;
             z-index: 5;
         }
+
+        .scanner-tap-start {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, rgba(17,24,39,0.9), rgba(17,24,39,1));
+            z-index: 4;
+            text-align: center;
+        }
+        .tap-start-btn {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 1.75rem;
+            background: #fff;
+            color: #111827;
+            font-weight: 600;
+            font-size: 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .tap-start-btn:active { transform: scale(0.96); }
+        .tap-start-error {
+            color: #fecaca;
+            font-size: 0.85rem;
+            max-width: 22rem;
+            line-height: 1.35;
+        }
+        .tap-start-hint {
+            color: rgba(255,255,255,0.75);
+            font-size: 0.8rem;
+        }
         .spinner {
             width: 44px;
             height: 44px;
@@ -259,17 +316,24 @@
             stats: @json($stats),
             scanner: null,
             scanning: false,
+            starting: false,
             processing: false,
             cameraError: '',
             lastScanned: '',
             lastScanTime: 0,
             audioCtx: null,
             statsInterval: null,
+            isIOS: false,
 
             init() {
+                this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+                    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
                 this.scanner = new Html5Qrcode('qr-reader', { verbose: false });
-                this.startScanner();
                 this.statsInterval = setInterval(() => this.refreshStats(), 5000);
+
+                if (!this.isIOS) {
+                    this.startScanner(false);
+                }
 
                 const unlockAudio = () => {
                     if (!this.audioCtx) {
@@ -284,33 +348,82 @@
                 window.addEventListener('beforeunload', () => this.teardown());
             },
 
-            async startScanner() {
+            async startScanner(fromUserTap) {
+                if (this.starting || this.scanning) return;
                 this.cameraError = '';
-                try {
-                    await this.scanner.start(
-                        { facingMode: { ideal: 'environment' } },
-                        {
-                            fps: 10,
-                            qrbox: (w, h) => {
-                                const size = Math.floor(Math.min(w, h) * 0.7);
-                                return { width: size, height: size };
-                            },
-                            aspectRatio: 1.0,
-                            videoConstraints: {
-                                facingMode: { ideal: 'environment' },
-                                width: { ideal: 1280 },
-                                height: { ideal: 720 },
-                            },
-                        },
-                        (decoded) => this.verify(decoded),
-                        () => {}
-                    );
-                    this.scanning = true;
-                } catch (e) {
-                    console.warn('Camera not available', e);
-                    this.scanning = false;
-                    this.cameraError = 'Camera unavailable — use manual entry below';
+                this.starting = true;
+
+                const config = {
+                    fps: 10,
+                    qrbox: (w, h) => {
+                        const size = Math.floor(Math.min(w, h) * 0.7);
+                        return { width: size, height: size };
+                    },
+                    aspectRatio: 1.0,
+                };
+
+                const attempts = [];
+
+                if (fromUserTap || this.isIOS) {
+                    try {
+                        const cameras = await Html5Qrcode.getCameras();
+                        const rear = this.pickRearCamera(cameras);
+                        if (rear) attempts.push(rear);
+                    } catch (e) {
+                        // fall through to facingMode attempts
+                    }
                 }
+
+                attempts.push({ facingMode: { exact: 'environment' } });
+                attempts.push({ facingMode: 'environment' });
+                attempts.push({ facingMode: 'user' });
+
+                let lastError = null;
+                for (const source of attempts) {
+                    try {
+                        await this.scanner.start(source, config, (decoded) => this.verify(decoded), () => {});
+                        this.scanning = true;
+                        this.starting = false;
+                        return;
+                    } catch (e) {
+                        lastError = e;
+                    }
+                }
+
+                this.starting = false;
+                this.scanning = false;
+                this.cameraError = this.friendlyCameraError(lastError);
+                console.warn('Camera failed to start', lastError);
+            },
+
+            pickRearCamera(cameras) {
+                if (!Array.isArray(cameras) || cameras.length === 0) return null;
+                const rear = cameras.find((c) => /back|rear|environment/i.test(c.label || ''));
+                if (rear) return rear.id;
+                return cameras[cameras.length - 1].id;
+            },
+
+            friendlyCameraError(e) {
+                const name = (e && (e.name || '')) + '';
+                const msg = (e && (e.message || '')) + '';
+                if (/NotAllowedError|Permission|Denied/i.test(name + msg)) {
+                    return this.isIOS
+                        ? 'Camera blocked. In Safari, tap "aA" → Website Settings → Camera → Allow, then reload.'
+                        : 'Camera permission denied. Enable it in your browser settings.';
+                }
+                if (/NotFoundError|no camera|DevicesNotFound/i.test(name + msg)) {
+                    return 'No camera found on this device.';
+                }
+                if (/NotReadableError|TrackStartError/i.test(name + msg)) {
+                    return 'Camera is being used by another app. Close it and try again.';
+                }
+                if (/OverconstrainedError/i.test(name + msg)) {
+                    return 'Rear camera unavailable — tap to retry.';
+                }
+                if (/SecurityError|insecure/i.test(name + msg)) {
+                    return 'Camera requires HTTPS. Open the page over https:// and reload.';
+                }
+                return 'Could not start the camera. Tap the button to try again.';
             },
 
             pauseScanner() {
