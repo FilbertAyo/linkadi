@@ -36,8 +36,13 @@
             </div>
             <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
                 <p class="text-sm text-gray-500">Arrived</p>
-                <p class="text-2xl font-bold text-green-600">{{ number_format($stats['totalArrived']) }}</p>
-                <p class="text-xs text-gray-400 mt-1">{{ $stats['arrival_rate'] }}% arrival rate</p>
+                <p class="text-2xl font-bold text-green-600">{{ number_format($stats['totalArrived']) }} <span class="text-sm text-gray-400 font-normal">/ {{ number_format($stats['expectedHeads'] ?? $stats['expected_heads'] ?? 0) }}</span></p>
+                <p class="text-xs text-gray-400 mt-1">
+                    {{ $stats['arrival_rate'] }}% arrival rate
+                    @if(($stats['totalPartiallyCheckedIn'] ?? 0) > 0)
+                        · {{ number_format($stats['totalPartiallyCheckedIn']) }} partial
+                    @endif
+                </p>
             </div>
             <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
                 <p class="text-sm text-gray-500">Contributions</p>

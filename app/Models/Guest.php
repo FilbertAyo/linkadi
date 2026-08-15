@@ -15,6 +15,12 @@ class Guest extends Model
 {
     use SoftDeletes;
 
+    public const CHECKIN_STATUS_INVITED = 'invited';
+
+    public const CHECKIN_STATUS_PARTIAL = 'partial';
+
+    public const CHECKIN_STATUS_ARRIVED = 'arrived';
+
     protected $fillable = [
         'uuid',
         'event_id',
@@ -22,6 +28,7 @@ class Guest extends Model
         'full_name',
         'phone',
         'guest_category',
+        'party_size',
         'vip_category',
         'notes',
         'payment_status',
@@ -33,6 +40,7 @@ class Guest extends Model
         return [
             'vip_category' => VipCategory::class,
             'payment_status' => PaymentStatus::class,
+            'party_size' => 'integer',
         ];
     }
 
@@ -47,9 +55,20 @@ class Guest extends Model
             }
         });
 
+        static::saving(function (Guest $guest) {
+            $guest->party_size = static::partySizeFor($guest->guest_category);
+        });
+
         static::deleting(function (Guest $guest) {
             $guest->contribution()->delete();
         });
+    }
+
+    public static function partySizeFor(?string $category): int
+    {
+        $normalized = strtolower(trim((string) $category));
+
+        return $normalized === 'double' ? 2 : 1;
     }
 
     public function getRouteKeyName(): string
@@ -130,8 +149,44 @@ class Guest extends Model
         $this->saveQuietly();
     }
 
+    public function getPartySizeAttribute($value): int
+    {
+        $stored = (int) ($value ?? 0);
+        if ($stored > 0) {
+            return $stored;
+        }
+
+        return static::partySizeFor($this->attributes['guest_category'] ?? null);
+    }
+
+    public function getArrivedCountAttribute(): int
+    {
+        return (int) ($this->checkIn?->arrived_count ?? 0);
+    }
+
+    public function getRemainingCountAttribute(): int
+    {
+        return max(0, $this->party_size - $this->arrived_count);
+    }
+
+    public function getCheckinStatusAttribute(): string
+    {
+        if ($this->arrived_count <= 0) {
+            return self::CHECKIN_STATUS_INVITED;
+        }
+
+        return $this->arrived_count >= $this->party_size
+            ? self::CHECKIN_STATUS_ARRIVED
+            : self::CHECKIN_STATUS_PARTIAL;
+    }
+
     public function isCheckedIn(): bool
     {
-        return $this->checkIn()->exists();
+        return $this->checkin_status === self::CHECKIN_STATUS_ARRIVED;
+    }
+
+    public function isPartiallyCheckedIn(): bool
+    {
+        return $this->checkin_status === self::CHECKIN_STATUS_PARTIAL;
     }
 }

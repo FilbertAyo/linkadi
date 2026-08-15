@@ -19,7 +19,8 @@
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search guests..." class="flex-1 min-w-[180px] px-4 py-2 border rounded-lg">
                 <select name="checked_in" class="px-4 py-2 border rounded-lg text-sm">
                     <option value="">All Check-in</option>
-                    <option value="yes" {{ request('checked_in') === 'yes' ? 'selected' : '' }}>Checked In</option>
+                    <option value="yes" {{ request('checked_in') === 'yes' ? 'selected' : '' }}>Fully Checked In</option>
+                    <option value="partial" {{ request('checked_in') === 'partial' ? 'selected' : '' }}>Partially Checked In</option>
                     <option value="no" {{ request('checked_in') === 'no' ? 'selected' : '' }}>Not Checked In</option>
                 </select>
                 <select name="rsvp" class="px-4 py-2 border rounded-lg text-sm">
@@ -98,10 +99,15 @@
                         </td>
                       
                         <td class="px-4 py-3 text-sm">
-                            @if($guest->checkIn)
-                                <span class="text-green-600 font-medium">Arrived</span>
+                            @php($status = $guest->checkin_status)
+                            @if($status === \App\Models\Guest::CHECKIN_STATUS_ARRIVED)
+                                <span class="text-green-600 font-medium">
+                                    Arrived{{ $guest->party_size > 1 ? " ({$guest->arrived_count}/{$guest->party_size})" : '' }}
+                                </span>
+                            @elseif($status === \App\Models\Guest::CHECKIN_STATUS_PARTIAL)
+                                <span class="text-amber-600 font-medium">Partial ({{ $guest->arrived_count }}/{{ $guest->party_size }})</span>
                             @else
-                                <span class="text-gray-400">Pending</span>
+                                <span class="text-gray-400">Pending{{ $guest->party_size > 1 ? " (0/{$guest->party_size})" : '' }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right text-sm space-x-2">

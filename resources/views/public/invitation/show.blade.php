@@ -62,8 +62,10 @@
         @endif
 
         <div class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative">
-            @if($guest->checkIn)
+            @if($guest->isCheckedIn())
                 <span class="absolute top-2 right-2 bg-red-600 text-white text-[8px] font-medium uppercase tracking-wide px-1.5 leading-4 rounded">Scanned</span>
+            @elseif($guest->isPartiallyCheckedIn())
+                <span class="absolute top-2 right-2 bg-amber-500 text-white text-[8px] font-medium uppercase tracking-wide px-1.5 leading-4 rounded">Partial {{ $guest->arrived_count }}/{{ $guest->party_size }}</span>
             @endif
 
             @if($event->status !== \App\Enums\EventStatus::Completed)
@@ -121,7 +123,7 @@
             @if($guest->qrCode && $guest->qrCode->qr_image_path)
             <div class="mb-6 text-center p-4 bg-gray-50 rounded-xl border border-gray-100">
                 <p class="text-sm font-medium text-gray-700 mb-3">Your Entry Pass</p>
-                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm {{ $guest->checkIn ? 'opacity-40 grayscale' : '' }}">
+                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm {{ $guest->isCheckedIn() ? 'opacity-40 grayscale' : '' }}">
                 <p class="text-xs text-gray-400 mt-2">{{ $guest->guest_code }}</p>
                 <p class="text-xs text-gray-500 mt-1">Show this QR code at the entrance</p>
             </div>

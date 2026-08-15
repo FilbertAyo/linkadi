@@ -187,7 +187,7 @@ class Event extends Model
     public function getArrivedCountAttribute(): int
     {
         return Cache::remember("event:{$this->id}:arrived", 60, function () {
-            return $this->checkIns()->count();
+            return (int) $this->checkIns()->sum('arrived_count');
         });
     }
 

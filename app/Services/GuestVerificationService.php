@@ -10,9 +10,7 @@ use App\Models\Guest;
 use App\Models\ScanLog;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 
 class GuestVerificationService
 {
@@ -20,23 +18,19 @@ class GuestVerificationService
         protected GuestQrCodeService $qrCodeService
     ) {}
 
-    public function verify(Event $event, string $tokenOrUrl, User $scanner, ?string $deviceFingerprint = null, bool $manual = false): array
-    {
+    public function verify(
+        Event $event,
+        string $tokenOrUrl,
+        User $scanner,
+        ?string $deviceFingerprint = null,
+        bool $manual = false,
+        ?int $arrived = null,
+    ): array {
         if (! $event->isScannable()) {
             $this->logScan($event, null, $scanner, ScanResult::Closed, $deviceFingerprint);
 
             return $this->result('closed', 'Scanning is not available for this event.', null, 'red');
         }
-
-        $rateLimitKey = 'scanner-verify:'.$scanner->id.':'.$event->id;
-
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 120)) {
-            $this->logScan($event, null, $scanner, ScanResult::RateLimited, $deviceFingerprint);
-
-            return $this->result('rate_limited', 'Too many scan attempts. Please wait.', null, 'red');
-        }
-
-        RateLimiter::hit($rateLimitKey, 60);
 
         $guest = $this->qrCodeService->resolveFromScanPayload($event, $tokenOrUrl);
 
@@ -46,23 +40,21 @@ class GuestVerificationService
             return $this->result('invalid', 'Invalid or expired invitation.', null, 'red');
         }
 
-        return $this->checkInGuest(
-            $event,
-            $guest,
-            $scanner,
-            $deviceFingerprint,
-            now(),
-            $manual,
-            $manual ? 'search' : null,
-            $manual ? ['source' => 'search'] : null,
+        return $this->applyCheckIn(
+            event: $event,
+            guest: $guest,
+            scanner: $scanner,
+            deviceFingerprint: $deviceFingerprint,
+            checkedInAt: now(),
+            requestedArrived: $arrived,
+            manual: $manual,
+            source: $manual ? 'search' : 'scan',
+            notes: $manual ? 'search' : null,
         );
     }
 
     /**
-     * Apply queued offline check-ins. Idempotent per guest/event.
-     *
      * @param  array<int, array<string, mixed>>  $items
-     * @return array{results: array<int, array<string, mixed>>}
      */
     public function syncOfflineCheckIns(Event $event, User $scanner, array $items, ?string $deviceFingerprint = null): array
     {
@@ -104,19 +96,22 @@ class GuestVerificationService
             ];
         }
 
-        $checkedInAt = $this->sanitizeCheckedInAt($item['checked_in_at'] ?? null);
-        $source = is_string($item['source'] ?? null) ? $item['source'] : 'offline';
-        $manual = $source === 'search';
+        $arrived = isset($item['arrived_count']) ? (int) $item['arrived_count'] : (int) ($item['arrived'] ?? 1);
+        $arrived = max(1, min($arrived, $guest->party_size));
 
-        $outcome = $this->checkInGuest(
-            $event,
-            $guest,
-            $scanner,
-            $deviceFingerprint,
-            $checkedInAt,
-            $manual,
-            'offline',
-            ['source' => 'offline', 'client_id' => $clientId],
+        $source = is_string($item['source'] ?? null) ? $item['source'] : 'offline';
+
+        $outcome = $this->applyCheckIn(
+            event: $event,
+            guest: $guest,
+            scanner: $scanner,
+            deviceFingerprint: $deviceFingerprint,
+            checkedInAt: $this->sanitizeCheckedInAt($item['checked_in_at'] ?? null),
+            requestedArrived: $arrived,
+            manual: $source === 'search',
+            source: $source,
+            notes: 'offline',
+            scanMetadata: ['client_id' => $clientId, 'source' => $source],
         );
 
         return [
@@ -136,7 +131,7 @@ class GuestVerificationService
             $guest = Guest::query()
                 ->where('event_id', $event->id)
                 ->where('uuid', $item['uuid'])
-                ->with(['contribution', 'checkIn', 'event'])
+                ->with(['checkIn', 'event'])
                 ->first();
 
             if ($guest) {
@@ -167,62 +162,132 @@ class GuestVerificationService
     }
 
     /**
+     * Core check-in logic. Handles Single vs Double capacity and partial states.
+     *
      * @param  array<string, mixed>|null  $scanMetadata
      * @return array<string, mixed>
      */
-    protected function checkInGuest(
+    protected function applyCheckIn(
         Event $event,
         Guest $guest,
         User $scanner,
         ?string $deviceFingerprint,
         Carbon $checkedInAt,
+        ?int $requestedArrived,
         bool $manual,
-        ?string $notes,
-        ?array $scanMetadata,
+        string $source,
+        ?string $notes = null,
+        ?array $scanMetadata = null,
     ): array {
-        $guest->loadMissing(['contribution', 'checkIn', 'event']);
+        $guest->loadMissing(['checkIn', 'event']);
 
-        if ($guest->checkIn) {
+        $partySize = $guest->party_size;
+        $existing = $guest->checkIn;
+        $currentArrived = (int) ($existing?->arrived_count ?? 0);
+        $remaining = max(0, $partySize - $currentArrived);
+
+        if ($remaining <= 0) {
             $this->logScan($event, $guest, $scanner, ScanResult::AlreadyCheckedIn, $deviceFingerprint, $scanMetadata);
 
-            return $this->result('already_checked_in', 'Guest already checked in.', $guest, 'orange', $guest->checkIn->checked_in_at);
+            return $this->result(
+                'already_checked_in',
+                $partySize > 1
+                    ? "All {$partySize} guests already checked in."
+                    : 'Guest already checked in.',
+                $guest,
+                'orange',
+                $existing?->checked_in_at,
+            );
         }
 
-        return DB::transaction(function () use ($event, $guest, $scanner, $deviceFingerprint, $checkedInAt, $manual, $notes, $scanMetadata) {
-            $guest = Guest::where('id', $guest->id)->lockForUpdate()->with(['contribution', 'checkIn', 'event'])->first();
+        if ($requestedArrived === null && $partySize > 1) {
+            $message = $currentArrived > 0
+                ? "{$currentArrived} of {$partySize} already checked in. {$remaining} remaining."
+                : 'Double invitation — how many arrived?';
 
-            if ($guest->checkIn) {
-                $this->logScan($event, $guest, $scanner, ScanResult::AlreadyCheckedIn, $deviceFingerprint, $scanMetadata);
+            return $this->result('prompt', $message, $guest, 'blue', $existing?->checked_in_at);
+        }
 
-                return $this->result('already_checked_in', 'Guest already checked in.', $guest, 'orange', $guest->checkIn->checked_in_at);
+        $toAdd = $requestedArrived === null
+            ? min($partySize, $remaining)
+            : max(1, min($requestedArrived, $remaining));
+
+        return DB::transaction(function () use ($event, $guest, $scanner, $deviceFingerprint, $checkedInAt, $partySize, $toAdd, $manual, $source, $notes, $scanMetadata) {
+            $locked = Guest::where('id', $guest->id)->lockForUpdate()->with(['checkIn'])->first();
+            $existing = $locked->checkIn;
+            $currentArrived = (int) ($existing?->arrived_count ?? 0);
+            $remaining = max(0, $partySize - $currentArrived);
+
+            if ($remaining <= 0) {
+                $this->logScan($event, $locked, $scanner, ScanResult::AlreadyCheckedIn, $deviceFingerprint, $scanMetadata);
+
+                return $this->result(
+                    'already_checked_in',
+                    $partySize > 1
+                        ? "All {$partySize} guests already checked in."
+                        : 'Guest already checked in.',
+                    $locked,
+                    'orange',
+                    $existing?->checked_in_at,
+                );
             }
 
-            $checkIn = CheckIn::create([
-                'guest_id' => $guest->id,
-                'event_id' => $event->id,
-                'checked_in_at' => $checkedInAt,
-                'checked_in_by' => $scanner->id,
-                'scanner_device' => $deviceFingerprint,
-                'is_manual_override' => $manual,
-                'notes' => $notes,
-            ]);
+            $applied = min($toAdd, $remaining);
+            $newArrived = $currentArrived + $applied;
 
-            $guest->setRelation('checkIn', $checkIn);
+            if ($existing) {
+                $existing->update([
+                    'arrived_count' => $newArrived,
+                    'checked_in_by' => $existing->checked_in_by ?? $scanner->id,
+                    'scanner_device' => $existing->scanner_device ?? $deviceFingerprint,
+                ]);
+                $checkIn = $existing->refresh();
+            } else {
+                $checkIn = CheckIn::create([
+                    'guest_id' => $locked->id,
+                    'event_id' => $event->id,
+                    'checked_in_at' => $checkedInAt,
+                    'arrived_count' => $newArrived,
+                    'checked_in_by' => $scanner->id,
+                    'scanner_device' => $deviceFingerprint,
+                    'is_manual_override' => $manual,
+                    'notes' => $notes,
+                ]);
+            }
 
-            Cache::forget("event:{$event->id}:stats");
-            Cache::increment("event:{$event->id}:arrived");
+            $locked->setRelation('checkIn', $checkIn);
 
-            $this->logScan($event, $guest, $scanner, ScanResult::Valid, $deviceFingerprint, $scanMetadata);
+            $event->clearStatsCache();
 
-            AuditLog::log('event.guest.checked_in', $guest, [], [
+            $this->logScan($event, $locked, $scanner, ScanResult::Valid, $deviceFingerprint, array_merge(
+                $scanMetadata ?? [],
+                ['arrived_delta' => $applied, 'arrived_total' => $newArrived, 'party_size' => $partySize],
+            ));
+
+            AuditLog::log('event.guest.checked_in', $locked, [], [
                 'event_id' => $event->id,
                 'checked_in_at' => $checkIn->checked_in_at->toIso8601String(),
+                'arrived_count' => $newArrived,
+                'party_size' => $partySize,
                 'manual' => $manual,
-                'notes' => $notes,
-            ], "Guest {$guest->full_name} checked in.");
+                'source' => $source,
+            ], "Guest {$locked->full_name} checked in ({$newArrived}/{$partySize}).");
 
-            return $this->result('valid', 'Guest verified successfully!', $guest, 'green', $checkIn->checked_in_at);
+            $fullyIn = $newArrived >= $partySize;
+            $status = $fullyIn ? 'valid' : 'partial';
+            $message = $partySize > 1
+                ? ($fullyIn
+                    ? "All {$partySize} guests checked in."
+                    : "{$newArrived} of {$partySize} checked in. {$this->remainingLabel($partySize - $newArrived)} remaining.")
+                : 'Guest verified successfully!';
+
+            return $this->result($status, $message, $locked, 'green', $checkIn->checked_in_at);
         });
+    }
+
+    protected function remainingLabel(int $count): string
+    {
+        return $count === 1 ? '1 guest' : "{$count} guests";
     }
 
     /**
@@ -249,18 +314,34 @@ class GuestVerificationService
             'status' => $status,
             'message' => $message,
             'color' => $color,
-            'guest' => $guest ? [
-                'uuid' => $guest->uuid,
-                'name' => $guest->full_name,
-                'guest_code' => $guest->guest_code,
-                'category' => $guest->guest_category,
-                'vip_category' => $guest->vip_category?->label(),
-                'amount' => $guest->contribution?->amount ?? 0,
-                'payment_status' => $guest->payment_status->label(),
-                'event_name' => $guest->event->title,
-                'checked_in' => $guest->checkIn !== null || $guest->isCheckedIn(),
-            ] : null,
-            'checked_in_at' => $checkedInAt,
+            'guest' => $guest ? $this->presentGuest($guest) : null,
+            'checked_in_at' => $checkedInAt instanceof Carbon ? $checkedInAt->toIso8601String() : $checkedInAt,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function presentGuest(Guest $guest): array
+    {
+        $partySize = $guest->party_size;
+        $arrivedCount = (int) ($guest->checkIn?->arrived_count ?? 0);
+        $remaining = max(0, $partySize - $arrivedCount);
+        $status = $arrivedCount <= 0
+            ? Guest::CHECKIN_STATUS_INVITED
+            : ($arrivedCount >= $partySize ? Guest::CHECKIN_STATUS_ARRIVED : Guest::CHECKIN_STATUS_PARTIAL);
+
+        return [
+            'uuid' => $guest->uuid,
+            'name' => $guest->full_name,
+            'guest_code' => $guest->guest_code,
+            'category' => $guest->guest_category,
+            'vip_category' => $guest->vip_category?->label(),
+            'party_size' => $partySize,
+            'arrived_count' => $arrivedCount,
+            'remaining' => $remaining,
+            'checkin_status' => $status,
+            'event_name' => $guest->event?->title,
         ];
     }
 }

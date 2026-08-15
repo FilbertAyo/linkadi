@@ -11,6 +11,7 @@ class CheckIn extends Model
         'guest_id',
         'event_id',
         'checked_in_at',
+        'arrived_count',
         'checked_in_by',
         'scanner_device',
         'is_manual_override',
@@ -22,6 +23,7 @@ class CheckIn extends Model
         return [
             'checked_in_at' => 'datetime',
             'is_manual_override' => 'boolean',
+            'arrived_count' => 'integer',
         ];
     }
 

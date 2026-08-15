@@ -38,11 +38,15 @@ class EventGuestController extends Controller
         }
 
         if ($request->filled('checked_in')) {
-            if ($request->checked_in === 'yes') {
-                $query->whereHas('checkIn');
-            } else {
-                $query->whereDoesntHave('checkIn');
-            }
+            match ($request->checked_in) {
+                'yes' => $query->whereHas('checkIn', fn ($q) => $q
+                    ->whereColumn('check_ins.arrived_count', '>=', 'guests.party_size')),
+                'partial' => $query->whereHas('checkIn', fn ($q) => $q
+                    ->where('check_ins.arrived_count', '>', 0)
+                    ->whereColumn('check_ins.arrived_count', '<', 'guests.party_size')),
+                'no' => $query->whereDoesntHave('checkIn'),
+                default => null,
+            };
         }
 
         if ($request->filled('invite')) {

@@ -6,6 +6,7 @@ use App\Enums\VipCategory;
 use App\Models\Event;
 use App\Models\Invitation;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use TCPDF;
 
 class EventReportService
@@ -16,11 +17,42 @@ class EventReportService
             $guests = $event->guests();
             $totalInvited = $guests->count();
             $totalConfirmed = $event->guests()->whereHas('rsvp', fn ($q) => $q->where('status', 'attending'))->count();
-            $totalArrived = $event->checkIns()->count();
-            $totalPending = $totalInvited - $totalArrived;
+
+            $expectedHeads = (int) (clone $guests)
+                ->selectRaw('COALESCE(SUM(party_size), 0) as heads')
+                ->value('heads');
+            $totalArrived = (int) $event->checkIns()->sum('arrived_count');
+            $totalFullyCheckedIn = (int) $event->checkIns()
+                ->whereColumn('check_ins.arrived_count', '>=', 'check_ins.arrived_count')
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('guests')
+                        ->whereColumn('guests.id', 'check_ins.guest_id')
+                        ->whereColumn('check_ins.arrived_count', '>=', 'guests.party_size');
+                })
+                ->count();
+            $totalPartiallyCheckedIn = (int) $event->checkIns()
+                ->where('check_ins.arrived_count', '>', 0)
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('guests')
+                        ->whereColumn('guests.id', 'check_ins.guest_id')
+                        ->whereColumn('check_ins.arrived_count', '<', 'guests.party_size');
+                })
+                ->count();
+            $totalPending = max(0, $expectedHeads - $totalArrived);
             $totalContributions = $event->activeContributions()->sum('amount');
 
-            return compact('totalInvited', 'totalConfirmed', 'totalArrived', 'totalPending', 'totalContributions');
+            return compact(
+                'totalInvited',
+                'totalConfirmed',
+                'totalArrived',
+                'totalPending',
+                'expectedHeads',
+                'totalFullyCheckedIn',
+                'totalPartiallyCheckedIn',
+                'totalContributions',
+            );
         });
     }
 
@@ -38,14 +70,14 @@ class EventReportService
             $rsvpResponded = $stats['totalConfirmed'] + $rsvpNotAttending + $rsvpMaybe;
             $rsvpPending = max(0, $totalGuests - $rsvpResponded);
             $vipGuests = (clone $guestQuery)->whereNotNull('vip_category')->count();
-            $singleGuests = (clone $guestQuery)->where('guest_category', 'Single')->count();
-            $doubleGuests = (clone $guestQuery)->where('guest_category', 'Double')->count();
+            $singleGuests = (clone $guestQuery)->where('party_size', 1)->count();
+            $doubleGuests = (clone $guestQuery)->where('party_size', 2)->count();
             $seatedGuests = (clone $guestQuery)->whereNotNull('event_table_id')->count();
             $withQr = (clone $guestQuery)->whereHas('qrCode')->count();
             $paidGuests = (clone $guestQuery)->where('payment_status', 'paid')->count();
             $contributorCount = $event->activeContributions()->where('amount', '>', 0)->count();
             $tableCapacity = (int) $event->tables()->sum('capacity');
-            $expectedHeads = (int) (clone $guestQuery)->selectRaw("COALESCE(SUM(CASE WHEN guest_category = 'Double' THEN 2 ELSE 1 END), 0) as heads")->value('heads');
+            $expectedHeads = (int) ($stats['expectedHeads'] ?? 0);
 
             $pct = fn (int $n, int $d) => $d > 0 ? (int) round(($n / $d) * 100) : 0;
 
@@ -79,7 +111,7 @@ class EventReportService
                 'rsvp_maybe' => $rsvpMaybe,
                 'rsvp_pending' => $rsvpPending,
                 'rsvp_rate' => $pct((int) $rsvpResponded, (int) $totalGuests),
-                'arrival_rate' => $pct((int) $stats['totalArrived'], (int) $totalGuests),
+                'arrival_rate' => $pct((int) $stats['totalArrived'], (int) ($expectedHeads ?: $totalGuests)),
                 'vip_guests' => $vipGuests,
                 'single_guests' => $singleGuests,
                 'double_guests' => $doubleGuests,
@@ -274,7 +306,7 @@ class EventReportService
                 $g->full_name,
                 $g->phone ?? '',
                 $g->rsvp?->status->label() ?? 'Pending',
-                $g->isCheckedIn() ? 'Yes' : 'No',
+                $g->isCheckedIn() ? 'Yes' : ($g->isPartiallyCheckedIn() ? "Partial ({$g->arrived_count}/{$g->party_size})" : 'No'),
                 $g->checkIn?->checked_in_at?->format('Y-m-d H:i') ?? '',
             ])->toArray(),
             'contributions' => $event->guests()->with('contribution')->get()->map(fn ($g) => [
@@ -308,7 +340,7 @@ class EventReportService
                 $g->phone ?? '',
                 $g->guest_category ?? '',
                 $g->rsvp?->status->label() ?? 'Pending',
-                $g->isCheckedIn() ? 'Yes' : 'No',
+                $g->isCheckedIn() ? 'Yes' : ($g->isPartiallyCheckedIn() ? "Partial ({$g->arrived_count}/{$g->party_size})" : 'No'),
                 number_format($g->contribution?->amount ?? 0, 2),
             ])->toArray(),
         };

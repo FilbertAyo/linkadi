@@ -1,9 +1,11 @@
 (function (window) {
     'use strict';
 
+    var DB_VERSION = 2;
+
     function openDb(eventId) {
         return new Promise(function (resolve, reject) {
-            var request = indexedDB.open('linkadi-scanner-' + eventId, 1);
+            var request = indexedDB.open('linkadi-scanner-' + eventId, DB_VERSION);
             request.onupgradeneeded = function (event) {
                 var db = event.target.result;
                 if (!db.objectStoreNames.contains('guests')) {
@@ -52,6 +54,23 @@
         return 'G-' + match[1].padStart(5, '0');
     }
 
+    function normalizePartySize(value) {
+        var n = parseInt(value, 10);
+        return isFinite(n) && n > 0 ? n : 1;
+    }
+
+    function normalizeGuest(guest) {
+        if (!guest) return guest;
+        var partySize = normalizePartySize(guest.party_size);
+        var arrived = Math.min(partySize, Math.max(0, parseInt(guest.arrived_count, 10) || 0));
+        guest.party_size = partySize;
+        guest.arrived_count = arrived;
+        guest.remaining = Math.max(0, partySize - arrived);
+        guest.checked_in = arrived >= partySize && partySize > 0;
+        guest.checkin_status = arrived <= 0 ? 'invited' : (arrived >= partySize ? 'arrived' : 'partial');
+        return guest;
+    }
+
     function searchGuests(guests, query) {
         var q = normalize(query);
         if (q.length < 1) return [];
@@ -73,14 +92,14 @@
                 || (guest.invite_code && String(guest.invite_code).toUpperCase().indexOf(qUpper) !== -1)
                 || (qDigits.length >= 3 && phoneDigits.indexOf(qDigits) !== -1);
 
-            if (matches) {
-                results.push(guest);
-            }
+            if (matches) results.push(guest);
             if (results.length >= 40) break;
         }
 
         results.sort(function (a, b) {
-            if (!!a.checked_in !== !!b.checked_in) return a.checked_in ? 1 : -1;
+            var aFull = (a.arrived_count || 0) >= (a.party_size || 1);
+            var bFull = (b.arrived_count || 0) >= (b.party_size || 1);
+            if (aFull !== bFull) return aFull ? 1 : -1;
             return String(a.full_name || '').localeCompare(String(b.full_name || ''));
         });
 
@@ -138,56 +157,72 @@
         async loadFromDb() {
             if (!this.db) return;
             var tx = this.db.transaction(['guests', 'meta'], 'readonly');
-            this.guests = await requestToPromise(tx.objectStore('guests').getAll());
+            var raw = await requestToPromise(tx.objectStore('guests').getAll());
+            this.guests = (raw || []).map(normalizeGuest);
             var meta = await requestToPromise(tx.objectStore('meta').get('synced_at'));
             this.syncedAt = meta ? meta.value : null;
         },
 
         async replaceGuests(guests, syncedAt) {
-            this.guests = Array.isArray(guests) ? guests : [];
+            this.guests = (Array.isArray(guests) ? guests : []).map(normalizeGuest);
             this.syncedAt = syncedAt || new Date().toISOString();
             if (!this.db) return;
             var tx = this.db.transaction(['guests', 'meta'], 'readwrite');
             tx.objectStore('guests').clear();
-            this.guests.forEach(function (guest) {
-                tx.objectStore('guests').put(guest);
-            });
+            this.guests.forEach(function (guest) { tx.objectStore('guests').put(guest); });
             tx.objectStore('meta').put({ key: 'synced_at', value: this.syncedAt });
             await txDone(tx);
         },
 
-        search: function (query) {
-            return searchGuests(this.guests, query);
+        search: function (query) { return searchGuests(this.guests, query); },
+        findByPayload: function (token) { return findByPayload(this.guests, token); },
+        findByUuid: function (uuid) { return this.guests.find(function (g) { return g.uuid === uuid; }) || null; },
+
+        async persistGuest(guest) {
+            if (!this.db) return;
+            var tx = this.db.transaction('guests', 'readwrite');
+            tx.objectStore('guests').put(guest);
+            await txDone(tx);
         },
 
-        findByPayload: function (token) {
-            return findByPayload(this.guests, token);
-        },
-
-        findByUuid: function (uuid) {
-            return this.guests.find(function (guest) { return guest.uuid === uuid; }) || null;
-        },
-
-        async markCheckedIn(uuid, checkedInAt) {
+        async incrementArrival(uuid, delta, checkedInAt) {
             var guest = this.findByUuid(uuid);
             if (!guest) return null;
-            guest.checked_in = true;
-            guest.checked_in_at = checkedInAt || new Date().toISOString();
-            if (this.db) {
-                var tx = this.db.transaction('guests', 'readwrite');
-                tx.objectStore('guests').put(guest);
-                await txDone(tx);
-            }
+            var partySize = normalizePartySize(guest.party_size);
+            var newArrived = Math.min(partySize, (guest.arrived_count || 0) + Math.max(1, delta || 1));
+            guest.arrived_count = newArrived;
+            guest.remaining = Math.max(0, partySize - newArrived);
+            guest.checked_in = newArrived >= partySize;
+            guest.checkin_status = newArrived >= partySize ? 'arrived' : (newArrived > 0 ? 'partial' : 'invited');
+            guest.checked_in_at = guest.checked_in_at || checkedInAt || new Date().toISOString();
+            await this.persistGuest(guest);
             return guest;
         },
 
-        async enqueue(guest, source) {
+        async mergeServerGuest(serverGuest, checkedInAt) {
+            if (!serverGuest || !serverGuest.uuid) return null;
+            var guest = this.findByUuid(serverGuest.uuid);
+            if (!guest) return null;
+            var partySize = normalizePartySize(serverGuest.party_size || guest.party_size);
+            var arrived = Math.min(partySize, Math.max(guest.arrived_count || 0, parseInt(serverGuest.arrived_count, 10) || 0));
+            guest.party_size = partySize;
+            guest.arrived_count = arrived;
+            guest.remaining = Math.max(0, partySize - arrived);
+            guest.checked_in = arrived >= partySize;
+            guest.checkin_status = arrived <= 0 ? 'invited' : (arrived >= partySize ? 'arrived' : 'partial');
+            guest.checked_in_at = guest.checked_in_at || checkedInAt || new Date().toISOString();
+            await this.persistGuest(guest);
+            return guest;
+        },
+
+        async enqueue(guest, source, arrivedCount) {
             var item = {
                 client_id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2),
                 uuid: guest.uuid,
                 guest_code: guest.guest_code,
                 checked_in_at: guest.checked_in_at || new Date().toISOString(),
                 source: source || 'scan',
+                arrived_count: Math.max(1, arrivedCount || 1),
             };
             if (this.db) {
                 var tx = this.db.transaction('pending', 'readwrite');
@@ -202,10 +237,7 @@
             return requestToPromise(this.db.transaction('pending', 'readonly').objectStore('pending').getAll());
         },
 
-        async pendingCount() {
-            var items = await this.pending();
-            return items.length;
-        },
+        async pendingCount() { var items = await this.pending(); return items.length; },
 
         async removePending(clientIds) {
             if (!this.db || !clientIds || !clientIds.length) return;

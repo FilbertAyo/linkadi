@@ -173,10 +173,11 @@
         }
     </script>
 
-    
     <!-- Alpine.js for dropdowns -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-    @unless(request()->routeIs('admin.events.scanner.index'))
+    @if(request()->routeIs('admin.events.scanner.index'))
+        <script defer src="{{ asset('vendor/alpine.min.js') }}"></script>
+    @else
+        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
         <script>
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -185,14 +186,12 @@
                             || (reg.waiting && reg.waiting.scriptURL)
                             || (reg.installing && reg.installing.scriptURL)
                             || '';
-                        if (script.indexOf('scanner-sw.js') !== -1) {
-                            reg.unregister();
-                        }
+                        if (script.indexOf('scanner-sw.js') !== -1) reg.unregister();
                     });
                 });
             }
         </script>
-    @endunless
+    @endif
 
   
 </body>

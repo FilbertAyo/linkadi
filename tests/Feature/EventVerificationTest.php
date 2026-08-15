@@ -397,7 +397,8 @@ class EventVerificationTest extends TestCase
             ->assertSee('Tap to Start Camera')
             ->assertSee('scanner-offline.js', false)
             ->assertSee('html5-qrcode', false)
-            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
+            ->assertSee('vendor/alpine.min.js', false)
+            ->assertDontSee('cdn.jsdelivr.net/npm/alpinejs', false)
             ->assertSee('Cached', false);
     }
 
@@ -409,5 +410,301 @@ class EventVerificationTest extends TestCase
             ->assertSee('x-show="open"', false)
             ->assertSee('x-cloak', false)
             ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false);
+    }
+
+    public function test_single_guest_scans_to_fully_checked_in_in_one_scan(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Solo Guest',
+            'guest_category' => 'Single',
+        ]);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $response = app(GuestVerificationService::class)->verify($this->event, $url, $this->admin);
+
+        $this->assertSame('valid', $response['status']);
+        $this->assertSame('green', $response['color']);
+        $this->assertSame(1, $response['guest']['party_size']);
+        $this->assertSame(1, $response['guest']['arrived_count']);
+        $this->assertSame(0, $response['guest']['remaining']);
+        $this->assertSame('arrived', $response['guest']['checkin_status']);
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+    }
+
+    public function test_double_scan_without_arrived_returns_prompt_and_does_not_check_in(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Ayo Mwita',
+            'guest_category' => 'Double',
+        ]);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $response = app(GuestVerificationService::class)->verify($this->event, $url, $this->admin);
+
+        $this->assertSame('prompt', $response['status']);
+        $this->assertSame('blue', $response['color']);
+        $this->assertSame(2, $response['guest']['party_size']);
+        $this->assertSame(0, $response['guest']['arrived_count']);
+        $this->assertSame(2, $response['guest']['remaining']);
+        $this->assertSame(0, CheckIn::query()->where('guest_id', $guest->id)->count());
+    }
+
+    public function test_double_partial_check_in_when_one_guest_arrives_alone(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Half Party',
+            'guest_category' => 'Double',
+        ]);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $response = app(GuestVerificationService::class)->verify(
+            $this->event, $url, $this->admin, null, false, 1
+        );
+
+        $this->assertSame('partial', $response['status']);
+        $this->assertSame('green', $response['color']);
+        $this->assertStringContainsString('1 of 2 checked in', $response['message']);
+        $this->assertSame(2, $response['guest']['party_size']);
+        $this->assertSame(1, $response['guest']['arrived_count']);
+        $this->assertSame(1, $response['guest']['remaining']);
+        $this->assertSame('partial', $response['guest']['checkin_status']);
+
+        $fresh = $guest->fresh();
+        $this->assertFalse($fresh->isCheckedIn());
+        $this->assertTrue($fresh->isPartiallyCheckedIn());
+        $this->assertSame(1, $fresh->checkIn->arrived_count);
+    }
+
+    public function test_double_second_scan_completes_check_in_and_returns_full_message(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Two Scans',
+            'guest_category' => 'Double',
+        ]);
+        $service = app(GuestVerificationService::class);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $service->verify($this->event, $url, $this->admin, null, false, 1);
+
+        $second = $service->verify($this->event, $url, $this->admin, null, false, 1);
+
+        $this->assertSame('valid', $second['status']);
+        $this->assertSame('green', $second['color']);
+        $this->assertSame(2, $second['guest']['arrived_count']);
+        $this->assertSame(0, $second['guest']['remaining']);
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+        $this->assertSame(2, $guest->fresh()->checkIn->arrived_count);
+    }
+
+    public function test_double_scan_with_both_arrived_completes_in_one_scan(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Both Arrived',
+            'guest_category' => 'Double',
+        ]);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $response = app(GuestVerificationService::class)->verify(
+            $this->event, $url, $this->admin, null, false, 2
+        );
+
+        $this->assertSame('valid', $response['status']);
+        $this->assertSame(2, $response['guest']['arrived_count']);
+        $this->assertSame(0, $response['guest']['remaining']);
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+    }
+
+    public function test_double_third_scan_returns_already_checked_in_and_never_exceeds_capacity(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Cap Guard',
+            'guest_category' => 'Double',
+        ]);
+        $service = app(GuestVerificationService::class);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $service->verify($this->event, $url, $this->admin, null, false, 2);
+        $third = $service->verify($this->event, $url, $this->admin, null, false, 2);
+
+        $this->assertSame('already_checked_in', $third['status']);
+        $this->assertSame('orange', $third['color']);
+        $this->assertSame(2, $guest->fresh()->checkIn->arrived_count);
+    }
+
+    public function test_double_arrived_two_on_partial_is_capped_to_remaining(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Capped Party',
+            'guest_category' => 'Double',
+        ]);
+        $service = app(GuestVerificationService::class);
+        $url = app(GuestQrCodeService::class)->generateForGuest($guest)['invitation_url'];
+
+        $service->verify($this->event, $url, $this->admin, null, false, 1);
+        $response = $service->verify($this->event, $url, $this->admin, null, false, 2);
+
+        $this->assertSame('valid', $response['status']);
+        $this->assertSame(2, $response['guest']['arrived_count']);
+    }
+
+    public function test_verify_endpoint_accepts_arrived_and_returns_prompt_when_missing_for_double(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Prompt Endpoint',
+            'guest_category' => 'Double',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.verify', $this->event), [
+                'token' => $guest->guest_code,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'prompt')
+            ->assertJsonPath('color', 'blue')
+            ->assertJsonPath('guest.party_size', 2)
+            ->assertJsonPath('guest.remaining', 2);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.verify', $this->event), [
+                'token' => $guest->guest_code,
+                'arrived' => 1,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'partial')
+            ->assertJsonPath('guest.arrived_count', 1);
+    }
+
+    public function test_roster_exposes_party_size_and_arrival_progress(): void
+    {
+        $single = $this->event->guests()->create([
+            'full_name' => 'Single Party',
+            'guest_category' => 'Single',
+        ]);
+        $double = $this->event->guests()->create([
+            'full_name' => 'Double Party',
+            'guest_category' => 'Double',
+        ]);
+        app(GuestQrCodeService::class)->generateForGuest($single);
+        app(GuestQrCodeService::class)->generateForGuest($double);
+        app(GuestVerificationService::class)->verify($this->event, $double->guest_code, $this->admin, null, false, 1);
+
+        $data = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.scanner.roster', $this->event))
+            ->assertOk()
+            ->json('guests');
+
+        $byName = collect($data)->keyBy('full_name');
+        $this->assertSame(1, $byName['Single Party']['party_size']);
+        $this->assertSame(0, $byName['Single Party']['arrived_count']);
+        $this->assertSame('invited', $byName['Single Party']['checkin_status']);
+        $this->assertSame(2, $byName['Double Party']['party_size']);
+        $this->assertSame(1, $byName['Double Party']['arrived_count']);
+        $this->assertSame(1, $byName['Double Party']['remaining']);
+        $this->assertSame('partial', $byName['Double Party']['checkin_status']);
+        $this->assertFalse($byName['Double Party']['checked_in']);
+    }
+
+    public function test_sync_can_apply_partial_and_full_double_arrivals(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Sync Party',
+            'guest_category' => 'Double',
+        ]);
+        $baseCheckedInAt = now()->subMinutes(10)->toIso8601String();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.sync', $this->event), [
+                'check_ins' => [
+                    [
+                        'client_id' => 'first-partial',
+                        'uuid' => $guest->uuid,
+                        'guest_code' => $guest->guest_code,
+                        'checked_in_at' => $baseCheckedInAt,
+                        'source' => 'scan',
+                        'arrived_count' => 1,
+                    ],
+                    [
+                        'client_id' => 'complete',
+                        'uuid' => $guest->uuid,
+                        'guest_code' => $guest->guest_code,
+                        'checked_in_at' => $baseCheckedInAt,
+                        'source' => 'scan',
+                        'arrived_count' => 1,
+                    ],
+                    [
+                        'client_id' => 'overflow',
+                        'uuid' => $guest->uuid,
+                        'guest_code' => $guest->guest_code,
+                        'checked_in_at' => $baseCheckedInAt,
+                        'source' => 'scan',
+                        'arrived_count' => 1,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'partial')
+            ->assertJsonPath('results.1.status', 'valid')
+            ->assertJsonPath('results.2.status', 'already_checked_in');
+
+        $this->assertSame(2, $guest->fresh()->checkIn->arrived_count);
+    }
+
+    public function test_event_stats_use_head_based_arrival_counts(): void
+    {
+        $single = $this->event->guests()->create([
+            'full_name' => 'Solo',
+            'guest_category' => 'Single',
+        ]);
+        $double = $this->event->guests()->create([
+            'full_name' => 'Duo',
+            'guest_category' => 'Double',
+        ]);
+
+        $service = app(GuestVerificationService::class);
+        $service->verify($this->event, $single->guest_code, $this->admin);
+        $service->verify($this->event, $double->guest_code, $this->admin, null, false, 1);
+
+        $stats = app(\App\Services\EventReportService::class)->getEventStats($this->event->fresh());
+
+        $this->assertSame(2, $stats['totalInvited']);
+        $this->assertSame(3, $stats['expectedHeads']);
+        $this->assertSame(2, $stats['totalArrived']);
+        $this->assertSame(1, $stats['totalPending']);
+        $this->assertSame(1, $stats['totalPartiallyCheckedIn']);
+    }
+
+    public function test_guests_list_shows_partial_badge_for_double_with_one_arrival(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Partial Row',
+            'guest_category' => 'Double',
+        ]);
+
+        app(GuestVerificationService::class)->verify(
+            $this->event, $guest->guest_code, $this->admin, null, false, 1
+        );
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', $this->event))
+            ->assertOk()
+            ->assertSee('Partial (1/2)');
+    }
+
+    public function test_public_invitation_shows_partial_badge(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Public Partial',
+            'guest_category' => 'Double',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        app(GuestVerificationService::class)->verify(
+            $this->event, $result['invitation_url'], $this->admin, null, false, 1
+        );
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('Partial 1/2', false);
     }
 }
