@@ -42,7 +42,10 @@
                 </div>
 
                 <div x-show="!scanning && !starting" class="scanner-tap-start">
-                    <button type="button" @click="startScanner(true)" class="tap-start-btn">
+                    <button type="button"
+                            data-scanner-tap-start
+                            @click="startScanner(true)"
+                            class="tap-start-btn">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
                             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                             <circle cx="12" cy="13" r="4"/>
@@ -51,6 +54,24 @@
                     </button>
                     <p x-show="cameraError" x-text="cameraError" class="tap-start-error"></p>
                     <p x-show="!cameraError" class="tap-start-hint">Tap once to allow the camera</p>
+                </div>
+
+                {{-- Failsafe overlay: shown by inline JS if Alpine.js fails to boot within 3s.
+                     Guarantees the staff can still (a) refresh, (b) see what went wrong. --}}
+                <div id="scanner-boot-fallback" hidden class="scanner-tap-start" style="z-index: 6;">
+                    <div class="tap-start-btn" style="cursor: default;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
+                            <path d="M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.75-2.98l-7.07-12.02a2 2 0 00-3.5 0L3.18 16.02A2 2 0 004.93 19z"/>
+                        </svg>
+                        <span>Scanner script failed to load</span>
+                    </div>
+                    <button type="button" onclick="location.reload()"
+                            class="tap-start-btn" style="margin-top:0.75rem;padding:0.6rem 1.25rem;font-size:0.9rem;">
+                        Reload page
+                    </button>
+                    <p class="tap-start-error" style="max-width:22rem;">
+                        Alpine.js could not be loaded. Check your internet connection and reload. If the problem persists, contact support.
+                    </p>
                 </div>
 
                 <div x-show="starting || processing" x-cloak class="scanner-processing">
@@ -367,21 +388,46 @@
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 
-    <script src="{{ asset('js/scanner-offline.js') }}"></script>
+    <script>
+    // Detect if Alpine.js fails to boot within a few seconds. If so, reveal a plain-HTML
+    // failsafe so staff can still see what's wrong and reload — the whole scanner is Alpine.
+    (function () {
+        function reveal(reason) {
+            var el = document.getElementById('scanner-boot-fallback');
+            if (!el || !el.hasAttribute('hidden')) return;
+            el.removeAttribute('hidden');
+            var err = el.querySelector('.tap-start-error');
+            if (err && reason) err.textContent = reason;
+        }
+        window.__scannerRevealFallback = reveal;
+
+        function checkAlpine() {
+            if (window.Alpine) return;
+            reveal('Alpine.js could not be loaded. Check your internet connection and reload.');
+        }
+
+        window.addEventListener('load', function () { setTimeout(checkAlpine, 3500); });
+    })();
+    </script>
+    <script src="{{ asset('js/scanner-offline.js') }}"
+            onerror="window.__scannerRevealFallback && window.__scannerRevealFallback('Could not load scanner-offline.js. Check the deployment and reload.')"></script>
     <script>
     window.html5QrcodeReady = (function () {
+        var cdn = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
         var vendor = @json(asset('vendor/html5-qrcode.min.js'));
-        var cdn = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        var unpkg = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
         function inject(src) {
             return new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
                 script.src = src;
                 script.onload = function () { resolve(src); };
-                script.onerror = reject;
+                script.onerror = function () { reject(new Error('Failed to load ' + src)); };
                 document.head.appendChild(script);
             });
         }
-        return inject(vendor).catch(function () { return inject(cdn); });
+        return inject(cdn)
+            .catch(function () { return inject(unpkg); })
+            .catch(function () { return inject(vendor); });
     })();
     </script>
     <script>

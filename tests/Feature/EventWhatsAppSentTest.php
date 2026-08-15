@@ -197,7 +197,6 @@ class EventWhatsAppSentTest extends TestCase
             ->assertOk()
             ->assertSee('Message Template')
             ->assertSee('Habari {guest_name}, karibu {event_title}', false)
-            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
-            ->assertDontSee('vendor/alpine.min.js', false);
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false);
     }
 }

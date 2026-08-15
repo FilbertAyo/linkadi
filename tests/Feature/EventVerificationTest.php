@@ -397,8 +397,9 @@ class EventVerificationTest extends TestCase
             ->assertSee('Tap to Start Camera')
             ->assertSee('scanner-offline.js', false)
             ->assertSee('html5-qrcode', false)
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
             ->assertSee('vendor/alpine.min.js', false)
-            ->assertDontSee('cdn.jsdelivr.net/npm/alpinejs', false)
+            ->assertSee('scanner-boot-fallback', false)
             ->assertSee('Cached', false);
     }
 

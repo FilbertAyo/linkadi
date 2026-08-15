@@ -173,11 +173,11 @@
         }
     </script>
 
-    <!-- Alpine.js for dropdowns -->
-    @if(request()->routeIs('admin.events.scanner.index'))
-        <script defer src="{{ asset('vendor/alpine.min.js') }}"></script>
-    @else
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Alpine.js — CDN primary, vendored fallback if CDN is blocked/offline -->
+    <script defer
+            src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"
+            onerror="(function(){var s=document.createElement('script');s.defer=true;s.src='{{ asset('vendor/alpine.min.js') }}';document.head.appendChild(s);})()"></script>
+    @unless(request()->routeIs('admin.events.scanner.index'))
         <script>
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -191,7 +191,7 @@
                 });
             }
         </script>
-    @endif
+    @endunless
 
   
 </body>
