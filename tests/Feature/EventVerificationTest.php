@@ -705,6 +705,128 @@ class EventVerificationTest extends TestCase
 
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
-            ->assertSee('Partial 1/2', false);
+            ->assertSee('1/2', false)
+            ->assertSee('Partial check-in', false)
+            ->assertSee('1 of 2 arrived', false);
+    }
+
+    public function test_status_endpoint_returns_invited_state_for_uncheckedin_guest(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Waiting Guest',
+            'guest_category' => 'Single',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->getJson('/g/'.$result['invite_code'].'/status')
+            ->assertOk()
+            ->assertJson([
+                'checkin_status' => 'invited',
+                'party_size' => 1,
+                'arrived_count' => 0,
+                'remaining_count' => 1,
+                'checked_in_at' => null,
+            ]);
+    }
+
+    public function test_status_endpoint_returns_arrived_state_and_timestamp(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Arrived Guest',
+            'guest_category' => 'Single',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        app(GuestVerificationService::class)->verify(
+            $this->event, $result['invitation_url'], $this->admin
+        );
+
+        $response = $this->getJson('/g/'.$result['invite_code'].'/status')->assertOk();
+        $response->assertJson([
+            'checkin_status' => 'arrived',
+            'party_size' => 1,
+            'arrived_count' => 1,
+            'remaining_count' => 0,
+        ]);
+        $this->assertNotNull($response->json('checked_in_at'));
+    }
+
+    public function test_status_endpoint_returns_partial_state_for_partially_arrived_double(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Partial Double',
+            'guest_category' => 'Double',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        app(GuestVerificationService::class)->verify(
+            $this->event, $result['invitation_url'], $this->admin, null, false, 1
+        );
+
+        $this->getJson('/g/'.$result['invite_code'].'/status')
+            ->assertOk()
+            ->assertJson([
+                'checkin_status' => 'partial',
+                'party_size' => 2,
+                'arrived_count' => 1,
+                'remaining_count' => 1,
+            ]);
+    }
+
+    public function test_status_endpoint_returns_404_for_unknown_invite_code(): void
+    {
+        $this->getJson('/g/NOTREAL0000/status')->assertNotFound();
+    }
+
+    public function test_status_endpoint_is_not_cached_by_browser(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Fresh Status Guest',
+            'guest_category' => 'Single',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $response = $this->getJson('/g/'.$result['invite_code'].'/status');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_invitation_page_shows_welcome_panel_only_when_scanned(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Ayo Test',
+            'guest_category' => 'Single',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        // Before check-in: welcome panel is present but hidden, and the
+        // "Karibu, Ayo" server-rendered text is absent.
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('data-welcome-panel', false)
+            ->assertSee('data-status-url', false)
+            ->assertSee('mb-6 hidden', false)
+            ->assertDontSee('Karibu, Ayo', false);
+
+        app(GuestVerificationService::class)->verify(
+            $this->event, $result['invitation_url'], $this->admin
+        );
+
+        // After check-in: welcome panel visible (no `hidden` class), server
+        // greets the guest by first name, and the QR entry pass is hidden.
+        $response = $this->get('/g/'.$result['invite_code'])->assertOk();
+        $response->assertSee('Karibu, Ayo', false);
+        $this->assertMatchesRegularExpression(
+            '/data-welcome-panel[^>]*class="mb-6 "/',
+            (string) $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/data-entry-pass[^>]*hidden/',
+            (string) $response->getContent()
+        );
     }
 }

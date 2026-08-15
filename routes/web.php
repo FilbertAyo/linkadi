@@ -45,6 +45,10 @@ Route::post('g/{inviteCode}/rsvp', [App\Http\Controllers\Public\InvitationContro
     ->where('inviteCode', '[A-Za-z0-9]+')
     ->middleware('throttle:10,1')
     ->name('invitation.short.rsvp');
+Route::get('g/{inviteCode}/status', [App\Http\Controllers\Public\InvitationController::class, 'statusByCode'])
+    ->where('inviteCode', '[A-Za-z0-9]+')
+    ->middleware('throttle:120,1')
+    ->name('invitation.short.status');
 Route::get('i/{event:slug}', [App\Http\Controllers\Public\InvitationController::class, 'show'])
     ->name('invitation.show');
 Route::post('i/{event:slug}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvp'])

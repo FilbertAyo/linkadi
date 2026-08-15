@@ -49,6 +49,62 @@
             color: #fff;
             box-shadow: 0 4px 10px rgba(142, 22, 22, 0.25);
         }
+
+        /* Scan celebration — a soft overlay + confetti pieces that fire once
+           when the guest is scanned in at the venue. Purely presentational,
+           lives only on the invitation card page. */
+        @keyframes scan-fade-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+        @keyframes scan-fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes scan-confetti { to { transform: translate3d(var(--tx), 100vh, 0) rotate(var(--tr)); opacity: 0; } }
+        @keyframes scan-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+        .scan-celebration {
+            position: fixed; inset: 0; z-index: 60;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none;
+        }
+        .scan-celebration__backdrop {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.85), rgba(255,255,255,0.4) 55%, transparent 80%);
+            animation: scan-fade-in .35s ease-out both;
+        }
+        .scan-celebration__card {
+            position: relative; z-index: 1;
+            background: #fff;
+            border: 1px solid rgba(16,185,129,0.25);
+            box-shadow: 0 20px 40px -20px rgba(16,185,129,0.35), 0 6px 12px -6px rgba(0,0,0,0.1);
+            border-radius: 1rem;
+            padding: 1.5rem 1.75rem;
+            max-width: 20rem;
+            text-align: center;
+            animation: scan-fade-in .4s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+        }
+        .scan-celebration__icon {
+            width: 3rem; height: 3rem;
+            border-radius: 9999px;
+            background: #059669;
+            color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            margin-bottom: 0.5rem;
+            animation: scan-pulse 1.4s ease-in-out infinite;
+        }
+        .scan-celebration.dismissing .scan-celebration__backdrop,
+        .scan-celebration.dismissing .scan-celebration__card { animation: scan-fade-out .4s ease-in both; }
+
+        .scan-confetti {
+            position: fixed;
+            top: -20px;
+            width: 8px; height: 14px;
+            border-radius: 2px;
+            z-index: 61;
+            pointer-events: none;
+            animation: scan-confetti linear forwards;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scan-celebration__icon { animation: none; }
+            .scan-confetti { display: none; }
+        }
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
@@ -61,12 +117,18 @@
             </div>
         @endif
 
-        <div class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative">
-            @if($guest->isCheckedIn())
-                <span class="absolute top-2 right-2 bg-red-600 text-white text-[8px] font-medium uppercase tracking-wide px-1.5 leading-4 rounded">Scanned</span>
-            @elseif($guest->isPartiallyCheckedIn())
-                <span class="absolute top-2 right-2 bg-amber-500 text-white text-[8px] font-medium uppercase tracking-wide px-1.5 leading-4 rounded">Partial {{ $guest->arrived_count }}/{{ $guest->party_size }}</span>
-            @endif
+        <div id="invite-card"
+             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative"
+             data-status="{{ $guest->checkin_status }}"
+             data-party-size="{{ $guest->party_size }}"
+             data-arrived-count="{{ $guest->arrived_count }}"
+             @isset($inviteCode) data-status-url="{{ route('invitation.short.status', $inviteCode) }}" @endisset
+             data-checked-in-at="{{ optional($guest->checkIn)->checked_in_at?->toIso8601String() }}">
+            <span data-scanned-badge
+                  class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full text-[7px] font-medium uppercase tracking-wider leading-none px-1.5 py-[3px] {{ $guest->isCheckedIn() ? 'bg-emerald-600 text-white' : ($guest->isPartiallyCheckedIn() ? 'bg-amber-500 text-white' : 'hidden') }}">
+                <span class="w-1 h-1 rounded-full bg-white/90"></span>
+                <span data-scanned-badge-text>{{ $guest->isCheckedIn() ? 'Scanned' : ($guest->isPartiallyCheckedIn() ? $guest->arrived_count.'/'.$guest->party_size : '') }}</span>
+            </span>
 
             @if($event->status !== \App\Enums\EventStatus::Completed)
             <div id="invite-countdown" class="mb-5 text-center" data-starts-at="{{ $event->event_date->toIso8601String() }}">
@@ -119,11 +181,61 @@
             </div>
             @endif
 
-            {{-- Entry QR - always show if available --}}
+            {{-- Welcome panel: shown when the guest has been scanned in at the venue.
+                 The JS layer replaces this in real time on live polling transitions. --}}
+            <div data-welcome-panel
+                 class="mb-6 {{ ($guest->isCheckedIn() || $guest->isPartiallyCheckedIn()) ? '' : 'hidden' }}"
+                 role="status">
+                @php
+                    $firstName = trim(explode(' ', trim($guest->full_name ?? ''))[0] ?? '');
+                    $checkedInAt = optional($guest->checkIn)->checked_in_at;
+                @endphp
+
+                @if($guest->isCheckedIn())
+                    <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
+                        <p class="mt-1 text-xl font-semibold text-gray-900">
+                            @if($firstName !== '')Karibu, {{ $firstName }}!@else Karibu!@endif
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500">
+                            @if($checkedInAt)
+                                Checked in at <time data-checked-in-time datetime="{{ $checkedInAt->toIso8601String() }}">{{ $checkedInAt->timezone(config('app.timezone'))->format('h:i A') }}</time>
+                            @else
+                                Enjoy the event
+                            @endif
+                        </p>
+                    </div>
+                @elseif($guest->isPartiallyCheckedIn())
+                    <div class="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500 text-white mb-2 shadow-sm" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M22 11h-6"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm uppercase tracking-widest text-amber-700">Partial check-in</p>
+                        <p class="mt-1 text-xl font-semibold text-gray-900">
+                            {{ $guest->arrived_count }} of {{ $guest->party_size }} arrived
+                        </p>
+                        <p class="mt-1 text-xs text-gray-600">
+                            {{ $guest->remaining_count }} remaining — the same QR can still be scanned for the rest of your party.
+                        </p>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Entry QR - always show if available. Hidden only when fully checked in. --}}
             @if($guest->qrCode && $guest->qrCode->qr_image_path)
-            <div class="mb-6 text-center p-4 bg-gray-50 rounded-xl border border-gray-100">
+            <div data-entry-pass
+                 class="mb-6 text-center p-4 bg-gray-50 rounded-xl border border-gray-100 {{ $guest->isCheckedIn() ? 'hidden' : '' }}">
                 <p class="text-sm font-medium text-gray-700 mb-3">Your Entry Pass</p>
-                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm {{ $guest->isCheckedIn() ? 'opacity-40 grayscale' : '' }}">
+                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm">
                 <p class="text-xs text-gray-400 mt-2">{{ $guest->guest_code }}</p>
                 <p class="text-xs text-gray-500 mt-1">Show this QR code at the entrance</p>
             </div>
@@ -220,6 +332,259 @@
             if (tick()) {
                 setInterval(tick, 1000);
             }
+        })();
+    </script>
+
+    <script>
+        // Scan-triggered welcome moment.
+        //  - Fires confetti + a soft overlay when the guest is successfully
+        //    scanned in at the venue (once per session per guest).
+        //  - Polls the read-only status endpoint every ~5s while the tab is
+        //    visible so the guest sees the transition in real time even if
+        //    they already had the card open when staff scanned them.
+        //  - Purely additive: it never mutates check-in data, only reflects it.
+        (() => {
+            const card = document.getElementById('invite-card');
+            if (!card) return;
+
+            const statusUrl = card.dataset.statusUrl;
+            const CELEBRATED_KEY = statusUrl ? 'linkadi:celebrated:' + statusUrl : null;
+
+            const initialStatus = card.dataset.status || 'invited';
+            const initialCheckedAt = card.dataset.checkedInAt || '';
+            let currentStatus = initialStatus;
+            let currentCheckedAt = initialCheckedAt;
+
+            const isArrived = (s) => s === 'arrived';
+            const isPartial = (s) => s === 'partial';
+
+            const alreadyCelebrated = () => {
+                if (!CELEBRATED_KEY) return false;
+                try { return sessionStorage.getItem(CELEBRATED_KEY) === '1'; }
+                catch (_) { return false; }
+            };
+
+            const markCelebrated = () => {
+                if (!CELEBRATED_KEY) return;
+                try { sessionStorage.setItem(CELEBRATED_KEY, '1'); } catch (_) {}
+            };
+
+            // Fire confetti + overlay. Never called more than once per session.
+            const celebrate = (statusJustBecame) => {
+                if (alreadyCelebrated()) return;
+                markCelebrated();
+
+                const overlay = document.createElement('div');
+                overlay.className = 'scan-celebration';
+                overlay.setAttribute('aria-live', 'polite');
+                overlay.innerHTML = `
+                    <div class="scan-celebration__backdrop"></div>
+                    <div class="scan-celebration__card">
+                        <div class="scan-celebration__icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="26" height="26">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <p class="text-sm uppercase tracking-widest text-emerald-700 font-medium">Karibu!</p>
+                        <p class="mt-1 text-lg font-semibold text-gray-900" data-celebration-name></p>
+                        <p class="mt-1 text-xs text-gray-500" data-celebration-sub></p>
+                    </div>
+                `;
+
+                const firstName = (function () {
+                    const full = @json($guest->full_name ?? '');
+                    return (full || '').trim().split(/\s+/)[0] || '';
+                })();
+
+                overlay.querySelector('[data-celebration-name]').textContent =
+                    firstName ? `Welcome, ${firstName}` : 'Welcome to the event';
+                overlay.querySelector('[data-celebration-sub]').textContent =
+                    statusJustBecame === 'partial'
+                        ? 'You have been checked in — enjoy the event.'
+                        : "You're all checked in — enjoy the event.";
+
+                document.body.appendChild(overlay);
+
+                // Confetti pieces
+                const colors = ['#8e1616', '#059669', '#f59e0b', '#3b82f6', '#ec4899', '#a855f7'];
+                const pieces = 32;
+                const startX = window.innerWidth / 2;
+                for (let i = 0; i < pieces; i++) {
+                    const piece = document.createElement('span');
+                    piece.className = 'scan-confetti';
+                    const angle = (Math.random() - 0.5) * Math.PI;
+                    const distance = 120 + Math.random() * 180;
+                    piece.style.left = (startX + Math.cos(angle) * distance * 0.6) + 'px';
+                    piece.style.background = colors[i % colors.length];
+                    piece.style.setProperty('--tx', ((Math.random() - 0.5) * 240) + 'px');
+                    piece.style.setProperty('--tr', ((Math.random() * 720) - 360) + 'deg');
+                    piece.style.animationDuration = (2.2 + Math.random() * 1.4) + 's';
+                    piece.style.animationDelay = (Math.random() * 0.25) + 's';
+                    document.body.appendChild(piece);
+                    setTimeout(() => piece.remove(), 4000);
+                }
+
+                setTimeout(() => {
+                    overlay.classList.add('dismissing');
+                    setTimeout(() => overlay.remove(), 420);
+                }, 3200);
+            };
+
+            // Update the card DOM to match the new status without a page reload.
+            const applyStatusToDom = (data) => {
+                const badge = card.querySelector('[data-scanned-badge]');
+                const badgeText = card.querySelector('[data-scanned-badge-text]');
+                const welcome = card.querySelector('[data-welcome-panel]');
+                const entryPass = card.querySelector('[data-entry-pass]');
+
+                if (isArrived(data.checkin_status)) {
+                    if (badge) {
+                        badge.classList.remove('hidden', 'bg-amber-500');
+                        badge.classList.add('bg-emerald-600', 'text-white');
+                    }
+                    if (badgeText) badgeText.textContent = 'Scanned';
+                    if (entryPass) entryPass.classList.add('hidden');
+                    if (welcome) {
+                        welcome.classList.remove('hidden');
+                        welcome.innerHTML = arrivedPanelHtml(data);
+                    }
+                } else if (isPartial(data.checkin_status)) {
+                    if (badge) {
+                        badge.classList.remove('hidden', 'bg-emerald-600');
+                        badge.classList.add('bg-amber-500', 'text-white');
+                    }
+                    if (badgeText) badgeText.textContent = `${data.arrived_count}/${data.party_size}`;
+                    if (entryPass) entryPass.classList.remove('hidden');
+                    if (welcome) {
+                        welcome.classList.remove('hidden');
+                        welcome.innerHTML = partialPanelHtml(data);
+                    }
+                }
+            };
+
+            const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+
+            const formatTime = (iso) => {
+                if (!iso) return '';
+                const d = new Date(iso);
+                if (isNaN(d)) return '';
+                return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            };
+
+            const firstNameForPanel = (function () {
+                const full = @json($guest->full_name ?? '');
+                return escapeHtml((full || '').trim().split(/\s+/)[0] || '');
+            })();
+
+            const arrivedPanelHtml = (data) => {
+                const timeStr = formatTime(data.checked_in_at);
+                const timeMarkup = timeStr
+                    ? `Checked in at <time datetime="${escapeHtml(data.checked_in_at)}">${escapeHtml(timeStr)}</time>`
+                    : 'Enjoy the event';
+                return `
+                    <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
+                        <p class="mt-1 text-xl font-semibold text-gray-900">${firstNameForPanel ? 'Karibu, ' + firstNameForPanel + '!' : 'Karibu!'}</p>
+                        <p class="mt-1 text-xs text-gray-500">${timeMarkup}</p>
+                    </div>
+                `;
+            };
+
+            const partialPanelHtml = (data) => `
+                <div class="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500 text-white mb-2 shadow-sm" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M22 11h-6"></path>
+                        </svg>
+                    </div>
+                    <p class="text-sm uppercase tracking-widest text-amber-700">Partial check-in</p>
+                    <p class="mt-1 text-xl font-semibold text-gray-900">${data.arrived_count} of ${data.party_size} arrived</p>
+                    <p class="mt-1 text-xs text-gray-600">${data.remaining_count} remaining — the same QR can still be scanned for the rest of your party.</p>
+                </div>
+            `;
+
+            // Server-rendered path: if the guest arrived on their card AFTER being
+            // scanned within the last ~2 minutes, still fire the celebration once.
+            const wasRecentlyScanned = () => {
+                if (!currentCheckedAt) return false;
+                const at = new Date(currentCheckedAt).getTime();
+                if (isNaN(at)) return false;
+                return (Date.now() - at) < 2 * 60 * 1000;
+            };
+
+            if ((isArrived(currentStatus) || isPartial(currentStatus)) && wasRecentlyScanned()) {
+                setTimeout(() => celebrate(currentStatus), 300);
+            }
+
+            // Live-poll path (only if we have a status URL — i.e. short-link visits).
+            if (!statusUrl) return;
+
+            let pollTimer = null;
+            let inFlight = false;
+
+            const pollOnce = async () => {
+                if (inFlight) return;
+                inFlight = true;
+                try {
+                    const res = await fetch(statusUrl, {
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store',
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const newStatus = data.checkin_status;
+
+                    // Detect a fresh transition into arrived/partial.
+                    const becameArrived = !isArrived(currentStatus) && isArrived(newStatus);
+                    const becamePartial = !isPartial(currentStatus) && !isArrived(currentStatus) && isPartial(newStatus);
+                    const gainedArrival =
+                        isPartial(currentStatus) && isPartial(newStatus)
+                        && (data.arrived_count | 0) > (parseInt(card.dataset.arrivedCount, 10) || 0);
+
+                    if (becameArrived || becamePartial || gainedArrival) {
+                        applyStatusToDom(data);
+                        celebrate(newStatus);
+                    } else if (newStatus !== currentStatus) {
+                        applyStatusToDom(data);
+                    }
+
+                    currentStatus = newStatus;
+                    currentCheckedAt = data.checked_in_at || currentCheckedAt;
+                    card.dataset.status = newStatus;
+                    card.dataset.arrivedCount = String(data.arrived_count | 0);
+                } catch (_) {
+                    // Silent — we're just polling in the background.
+                } finally {
+                    inFlight = false;
+                }
+            };
+
+            const startPolling = () => {
+                stopPolling();
+                pollOnce();
+                pollTimer = setInterval(pollOnce, 5000);
+            };
+            const stopPolling = () => {
+                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            };
+
+            // Only poll while the tab is visible to save data & battery.
+            if (document.visibilityState === 'visible') startPolling();
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') startPolling();
+                else stopPolling();
+            });
+            window.addEventListener('pagehide', stopPolling);
         })();
     </script>
 </body>

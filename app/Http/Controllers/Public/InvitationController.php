@@ -53,6 +53,33 @@ class InvitationController extends Controller
         return $this->processRsvp($request, $guest);
     }
 
+    /**
+     * Live read-only status of the guest's own check-in state.
+     * Used by the invitation card to react in real time when the guest
+     * is scanned at the venue (e.g. show a welcome + confetti moment).
+     */
+    public function statusByCode(string $inviteCode)
+    {
+        $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
+
+        if (! $guest) {
+            abort(404);
+        }
+
+        $guest->loadMissing('checkIn');
+
+        $partySize = (int) $guest->party_size;
+        $arrivedCount = (int) $guest->arrived_count;
+
+        return response()->json([
+            'checkin_status' => $guest->checkin_status,
+            'party_size' => $partySize,
+            'arrived_count' => $arrivedCount,
+            'remaining_count' => max(0, $partySize - $arrivedCount),
+            'checked_in_at' => $guest->checkIn?->checked_in_at?->toIso8601String(),
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
     public function show(Request $request, Event $event)
     {
         if (! $request->hasValidSignature()) {
