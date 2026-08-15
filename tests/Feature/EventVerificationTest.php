@@ -394,9 +394,10 @@ class EventVerificationTest extends TestCase
             ->get(route('admin.events.scanner.index', $this->event))
             ->assertOk()
             ->assertSee('Search Guest')
+            ->assertSee('Tap to Start Camera')
             ->assertSee('scanner-offline.js', false)
-            ->assertSee('vendor/html5-qrcode.min.js', false)
-            ->assertSee('vendor/alpine.min.js', false)
+            ->assertSee('html5-qrcode', false)
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
             ->assertSee('Cached', false);
     }
 

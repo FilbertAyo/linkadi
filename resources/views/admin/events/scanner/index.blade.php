@@ -33,7 +33,7 @@
                 <div id="qr-reader"></div>
 
                 {{-- Aiming overlay (drawn over the video) --}}
-                <div class="scanner-overlay" x-show="scanning && !result">
+                <div class="scanner-overlay" x-show="scanning && !result" x-cloak>
                     <div class="scan-guide">
                         <span class="corner tl"></span>
                         <span class="corner tr"></span>
@@ -43,17 +43,17 @@
                     <p class="scan-hint">Point camera at guest QR</p>
                 </div>
 
-                {{-- Tap-to-start overlay (iOS Safari needs a user gesture to allow camera) --}}
-                <div x-show="!scanning && !starting" x-cloak class="scanner-tap-start">
+                {{-- Visible by default so a dark frame is never the only thing on screen --}}
+                <div x-show="!scanning && !starting" class="scanner-tap-start">
                     <button type="button" @click="startScanner(true)" class="tap-start-btn">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
                             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                             <circle cx="12" cy="13" r="4"/>
                         </svg>
-                        <span x-text="cameraError ? 'Retry Camera' : 'Tap to Start Camera'"></span>
+                        <span x-text="cameraError ? 'Retry Camera' : 'Tap to Start Camera'">Tap to Start Camera</span>
                     </button>
                     <p x-show="cameraError" x-text="cameraError" class="tap-start-error"></p>
-                    <p x-show="!cameraError" class="tap-start-hint">iPhone requires a tap before the camera can start</p>
+                    <p x-show="!cameraError" class="tap-start-hint">Tap once to allow the camera</p>
                 </div>
 
                 {{-- Starting spinner --}}
@@ -377,7 +377,22 @@
     </style>
 
     <script src="{{ asset('js/scanner-offline.js') }}"></script>
-    <script src="{{ asset('vendor/html5-qrcode.min.js') }}"></script>
+    <script>
+    window.html5QrcodeReady = (function () {
+        var vendor = @json(asset('vendor/html5-qrcode.min.js'));
+        var cdn = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        function inject(src) {
+            return new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = src;
+                script.onload = function () { resolve(src); };
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+        return inject(vendor).catch(function () { return inject(cdn); });
+    })();
+    </script>
     <script>
     function scannerApp() {
         return {
@@ -413,7 +428,24 @@
             async init() {
                 this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
                     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-                this.scanner = new Html5Qrcode('qr-reader', { verbose: false });
+
+                try {
+                    await (window.html5QrcodeReady || Promise.resolve());
+                } catch (e) {
+                    this.cameraError = 'Could not load the camera library. Check internet and tap to retry.';
+                }
+
+                if (typeof Html5Qrcode === 'undefined') {
+                    this.cameraError = this.cameraError || 'Camera library missing. Tap to retry.';
+                } else {
+                    try {
+                        this.scanner = new Html5Qrcode('qr-reader', { verbose: false });
+                    } catch (e) {
+                        this.cameraError = 'Could not start the camera view. Tap to retry.';
+                        console.warn('Html5Qrcode init failed', e);
+                    }
+                }
+
                 this.statsInterval = setInterval(() => this.refreshStats(), 5000);
                 this.syncInterval = setInterval(() => {
                     if (this.pendingCount > 0) this.syncPending();
@@ -438,6 +470,25 @@
                     navigator.serviceWorker.register(@json(url('/scanner-sw.js')), { scope: '/' }).catch(() => {});
                 }
 
+                const unlockAudio = () => {
+                    if (!this.audioCtx) {
+                        try {
+                            this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        } catch (e) {}
+                    }
+                };
+                document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+                document.addEventListener('click', unlockAudio, { once: true });
+                window.addEventListener('beforeunload', () => this.teardown());
+
+                if (this.scanner && !this.isIOS) {
+                    this.startScanner(false);
+                }
+
+                this.initOfflineStore();
+            },
+
+            async initOfflineStore() {
                 try {
                     this.store = window.ScannerOffline;
                     await this.store.init(this.eventId);
@@ -449,27 +500,32 @@
 
                 this.refreshRoster();
                 this.syncPending();
-
-                if (!this.isIOS) {
-                    this.startScanner(false);
-                }
-
-                const unlockAudio = () => {
-                    if (!this.audioCtx) {
-                        try {
-                            this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                        } catch (e) {}
-                    }
-                };
-                document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
-                document.addEventListener('click', unlockAudio, { once: true });
-
-                window.addEventListener('beforeunload', () => this.teardown());
             },
 
             async startScanner(fromUserTap) {
                 if (this.starting || this.scanning) return;
                 this.cameraError = '';
+
+                if (typeof Html5Qrcode === 'undefined') {
+                    try {
+                        await (window.html5QrcodeReady || Promise.resolve());
+                    } catch (e) {}
+                }
+
+                if (typeof Html5Qrcode === 'undefined') {
+                    this.cameraError = 'Could not load the camera library. Check internet and tap to retry.';
+                    return;
+                }
+
+                if (!this.scanner) {
+                    try {
+                        this.scanner = new Html5Qrcode('qr-reader', { verbose: false });
+                    } catch (e) {
+                        this.cameraError = 'Could not start the camera view. Tap to retry.';
+                        return;
+                    }
+                }
+
                 this.starting = true;
 
                 const config = {

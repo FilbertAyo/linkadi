@@ -174,11 +174,9 @@
     </script>
 
     
-    <!-- Alpine.js for dropdowns. Scanner uses a local copy so the door still works offline. -->
-    @if(request()->routeIs('admin.events.scanner.index'))
-        <script defer src="{{ asset('vendor/alpine.min.js') }}"></script>
-    @else
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Alpine.js for dropdowns -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    @unless(request()->routeIs('admin.events.scanner.index'))
         <script>
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -194,7 +192,7 @@
                 });
             }
         </script>
-    @endif
+    @endunless
 
   
 </body>
