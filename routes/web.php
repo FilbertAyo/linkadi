@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
 Route::get('/events', [EventsController::class, 'index'])->name('events');
+Route::get('/contact', [App\Http\Controllers\ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [App\Http\Controllers\ContactController::class, 'store'])->name('contact.store');
 Route::get('privacy', [App\Http\Controllers\LegalController::class, 'privacy'])->name('privacy');
 Route::get('terms', [App\Http\Controllers\LegalController::class, 'terms'])->name('terms');
@@ -23,6 +24,17 @@ Route::get('p/{slug}', [PublicProfileController::class, 'show'])
 
 Route::get('p/{slug}/vcard', [PublicProfileController::class, 'downloadVCard'])
     ->name('profile.vcard');
+
+Route::get('/scanner-sw.js', function () {
+    $path = public_path('js/scanner-sw.js');
+    abort_unless(is_file($path), 404);
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'application/javascript; charset=utf-8',
+        'Service-Worker-Allowed' => '/',
+        'Cache-Control' => 'no-cache',
+    ]);
+})->name('scanner.sw');
 
 // Public event invitation & story pages
 Route::get('g/{inviteCode}', [App\Http\Controllers\Public\InvitationController::class, 'showByCode'])
@@ -287,8 +299,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::delete('whatsapp/{guest}/sent', [App\Http\Controllers\Admin\EventWhatsAppController::class, 'revokeSent'])->name('whatsapp.revoke-sent');
 
             Route::get('scanner', [App\Http\Controllers\Admin\EventScannerController::class, 'index'])->name('scanner.index');
-            Route::post('scanner/verify', [App\Http\Controllers\Admin\EventScannerController::class, 'verify'])->middleware('throttle:30,1')->name('scanner.verify');
+            Route::post('scanner/verify', [App\Http\Controllers\Admin\EventScannerController::class, 'verify'])->middleware('throttle:scanner-verify')->name('scanner.verify');
             Route::get('scanner/stats', [App\Http\Controllers\Admin\EventScannerController::class, 'stats'])->name('scanner.stats');
+            Route::get('scanner/roster', [App\Http\Controllers\Admin\EventScannerController::class, 'roster'])->name('scanner.roster');
+            Route::post('scanner/sync', [App\Http\Controllers\Admin\EventScannerController::class, 'sync'])->name('scanner.sync');
 
             Route::get('reports', [App\Http\Controllers\Admin\EventReportController::class, 'index'])->name('reports.index');
             Route::get('reports/analytics', [App\Http\Controllers\Admin\EventReportController::class, 'analytics'])->name('reports.analytics');

@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Listeners\SendWelcomeEmail;
+use App\Models\Event as EventModel;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('scanner-verify', function (Request $request) {
+            $event = $request->route('event');
+            $eventId = $event instanceof EventModel ? $event->id : (string) $event;
+
+            return Limit::perMinute(120)->by(($request->user()?->id ?? $request->ip()).':'.$eventId);
+        });
+
         // Register event listeners
         Event::listen(
             Registered::class,

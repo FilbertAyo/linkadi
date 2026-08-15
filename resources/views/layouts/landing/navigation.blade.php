@@ -9,13 +9,15 @@
             <a href="{{ route('welcome') }}" @class([
                 'transition-colors',
                 request()->routeIs('welcome') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
-            ])>Home</a>
-            <a href="/#packages" class="text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Packages</a>
+            ])>Digital Cards</a>
             <a href="{{ route('events') }}" @class([
                 'transition-colors',
                 request()->routeIs('events') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
             ])>Events</a>
-            <a href="/#contact" class="text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Contact Us</a>
+            <a href="{{ route('contact') }}" @class([
+                'transition-colors',
+                request()->routeIs('contact') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
+            ])>Contact us</a>
         </div>
 
         <div class="hidden items-center gap-2 md:flex">
@@ -23,7 +25,7 @@
             @auth
                 <a href="{{ route('dashboard') }}" class="landing-btn-primary h-9 px-4 py-2 text-sm">Dashboard</a>
             @else
-                <a href="{{ route('login') }}" class="landing-btn-primary h-9 px-4 py-2 text-sm">Get Started</a>
+                <a href="{{ route('login') }}" class="landing-btn-primary h-9 px-4 py-2 text-sm">Login</a>
             @endauth
         </div>
 
@@ -48,14 +50,13 @@
 
     <div id="mobile-menu" class="hidden border-t border-gray-200 dark:border-neutral-800 md:hidden">
         <div class="space-y-1 px-4 py-4">
-            <a href="{{ route('welcome') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Home</a>
-            <a href="/#packages" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Packages</a>
+            <a href="{{ route('welcome') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Digital Cards</a>
             <a href="{{ route('events') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Events</a>
-            <a href="/#contact" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Contact Us</a>
+            <a href="{{ route('contact') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Contact us</a>
             @auth
                 <a href="{{ route('dashboard') }}" class="landing-btn-primary mt-4 block w-full text-center">Dashboard</a>
             @else
-                <a href="{{ route('login') }}" class="landing-btn-primary mt-4 block w-full text-center">Get Started</a>
+                <a href="{{ route('login') }}" class="landing-btn-primary mt-4 block w-full text-center">Login</a>
             @endauth
         </div>
     </div>

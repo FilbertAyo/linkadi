@@ -258,7 +258,7 @@
                     Our team is happy to answer questions about profiles, orders, payments, or NFC cards.
                 </p>
                 <div class="mt-4 flex flex-wrap gap-3">
-                    <a href="{{ route('welcome') }}#contact" class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition-colors">
+                    <a href="{{ route('contact') }}" class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition-colors">
                         Contact us
                     </a>
                     <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">

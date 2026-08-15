@@ -42,10 +42,10 @@
                 Your event, beautifully online.
             </h1>
             <p class="mx-auto mt-6 max-w-2xl text-lg text-gray-600 dark:text-gray-400 md:text-xl">
-                Linkadi creates and manages stunning digital event pages for <mark class="rounded bg-brand-100 px-1 dark:bg-brand-900/40">weddings</mark>, celebrations, and corporate events. We handle everything — you enjoy your special day.
+                Linkadi creates and manages stunning digital event pages for <mark class="rounded bg-brand-100 px-1 dark:bg-brand-900/40">weddings</mark>, celebrations, and corporate events. We handle everything , you enjoy your special day.
             </p>
             <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <a href="/#contact" class="landing-btn-primary px-10 py-3.5 text-base shadow-lg shadow-brand-600/20">
+                <a href="{{ route('contact') }}" class="landing-btn-primary px-10 py-3.5 text-base shadow-lg shadow-brand-600/20">
                     Contact Us
                 </a>
                 <a href="#how-it-works" class="landing-btn-secondary px-8 py-3.5 text-base">
@@ -120,26 +120,6 @@
         </div>
     </section>
 
-    {{-- Stats band (index.astro section-inverted Stats) --}}
-    <section class="section-inverted border-y border-gray-800 py-8 dark:border-gray-200 md:py-12">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <dl class="grid grid-cols-2 divide-y divide-gray-700 dark:divide-gray-300 md:grid-cols-4 md:divide-x md:divide-y-0">
-                @foreach ([
-                    ['value' => '6+', 'label' => 'Services', 'desc' => 'All-in-one event tools'],
-                    ['value' => '100%', 'label' => 'Managed', 'desc' => 'We run everything'],
-                    ['value' => 'Live', 'label' => 'RSVP Tracking', 'desc' => 'Real-time responses'],
-                    ['value' => 'QR', 'label' => 'Easy Sharing', 'desc' => 'Share with one scan'],
-                ] as $stat)
-                    <div class="flex flex-col items-center px-6 py-8 text-center md:py-0">
-                        <dd class="text-4xl font-bold tracking-tight">{{ $stat['value'] }}</dd>
-                        <dt class="mt-2 text-sm font-semibold">{{ $stat['label'] }}</dt>
-                        <p class="text-muted mt-1 text-sm">{{ $stat['desc'] }}</p>
-                    </div>
-                @endforeach
-            </dl>
-        </div>
-    </section>
-
     {{-- Features grid (index.astro Features style) --}}
     <section class="py-16 md:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -210,20 +190,20 @@
         </div>
     </section>
 
-    {{-- CTA (index.astro closing section-inverted) --}}
-    <section class="section-inverted py-20 md:py-32">
+    {{-- CTA --}}
+    <section class="section-muted py-20 md:py-32">
         <div class="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <h2 class="text-3xl font-bold leading-tight md:text-5xl">
+            <h2 class="text-3xl font-bold leading-tight text-gray-900 dark:text-white md:text-5xl">
                 Ready to plan your event?
             </h2>
-            <p class="text-muted mx-auto mt-6 max-w-xl text-lg leading-relaxed">
+            <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-gray-600 dark:text-gray-400">
                 Get in touch and let us create a memorable digital experience for your wedding or celebration.
             </p>
             <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <a href="/#contact" class="landing-btn-primary px-10 py-3.5 text-base shadow-lg shadow-brand-600/30">
+                <a href="{{ route('contact') }}" class="landing-btn-primary px-10 py-3.5 text-base shadow-lg shadow-brand-600/30">
                     Contact Us
                 </a>
-                <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="landing-btn-secondary border-gray-600 bg-transparent px-8 py-3.5 text-base text-white hover:bg-white/10 dark:border-gray-400 dark:text-gray-900 dark:hover:bg-gray-900/10">
+                <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="landing-btn-secondary px-8 py-3.5 text-base">
                     WhatsApp
                 </a>
             </div>

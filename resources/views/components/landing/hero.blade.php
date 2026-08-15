@@ -28,7 +28,7 @@
                     Your digital identity.<br>One tap away.
                 </h1>
                 <p class="mt-6 max-w-xl text-lg text-gray-600 dark:text-gray-400 md:text-xl">
-                    Linkadi is a digital identity platform powered by NFC technology. Create your profile once, share it with a simple tap. Your card stores only a URL — your profile lives online and updates in real-time.
+                    Linkadi is a digital identity platform powered by NFC technology. Create your profile once, share it with a simple tap. Your card stores only a URL , your profile lives online and updates in real-time.
                 </p>
                 <div class="mt-8 flex flex-col gap-4 sm:flex-row sm:justify-center lg:justify-start">
                     @auth

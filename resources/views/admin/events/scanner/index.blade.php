@@ -18,6 +18,15 @@
             </div>
         </div>
 
+        <div class="max-w-lg mx-auto mb-3 flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                  :class="online ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'">
+                <span class="h-1.5 w-1.5 rounded-full" :class="online ? 'bg-green-500' : 'bg-amber-500'"></span>
+                <span x-text="statusLabel()"></span>
+            </span>
+            <span x-show="pendingCount > 0" x-cloak class="text-xs font-medium text-amber-700" x-text="'Pending sync: ' + pendingCount"></span>
+        </div>
+
         <div class="max-w-lg mx-auto">
             {{-- Scanner viewport --}}
             <div class="scanner-frame">
@@ -58,27 +67,57 @@
                 </div>
             </div>
 
-            {{-- Manual entry (collapsed by default so it doesn't clutter phone view) --}}
-            <details class="bg-white rounded-lg border mt-4">
-                <summary class="px-4 py-3 text-sm font-medium text-gray-700 cursor-pointer select-none">
-                    Can't scan? Enter code manually
-                </summary>
-                <div class="px-4 pb-4">
-                    <div class="flex gap-2">
-                        <div class="flex flex-1 min-w-0">
-                            <span class="inline-flex items-center px-3 border border-r-0 rounded-l-lg bg-gray-100 text-sm font-mono font-medium text-gray-600 select-none">G-</span>
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="manualToken"
-                                   @keydown.enter.prevent="verifyManual()"
-                                   placeholder="00054"
-                                   class="flex-1 min-w-0 px-3 py-2 border rounded-r-lg text-sm font-mono">
-                        </div>
-                        <button @click="verifyManual()" :disabled="processing"
-                                class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm disabled:opacity-50">
-                            Verify
-                        </button>
-                    </div>
+            {{-- Search Guest — primary fallback when QR will not scan --}}
+            <div class="bg-white rounded-lg border mt-4 overflow-hidden">
+                <div class="px-4 pt-3 pb-2">
+                    <p class="text-sm font-semibold text-gray-800">Search Guest</p>
+                    <p class="text-[11px] text-gray-500">Name, phone, invitation ID, or guest code</p>
                 </div>
-            </details>
+                <div class="px-4 pb-3">
+                    <input type="search" x-model="searchQuery" @input="onSearch()"
+                           placeholder="Search: Ayo"
+                           autocomplete="off"
+                           class="w-full px-3 py-2.5 border rounded-lg text-sm">
+                </div>
+                <ul x-show="searchQuery.trim().length" x-cloak class="border-t divide-y max-h-64 overflow-y-auto">
+                    <template x-for="guest in searchResults" :key="guest.uuid">
+                        <li>
+                            <button type="button" @click="selectGuest(guest)"
+                                    class="w-full text-left px-4 py-3 hover:bg-gray-50 active:bg-gray-100">
+                                <p class="font-semibold text-gray-900 break-words" x-text="guest.full_name"></p>
+                                <p class="text-xs mt-0.5">
+                                    <span class="font-medium" x-text="guestLabel(guest)"></span>
+                                    <span class="text-gray-400"> — </span>
+                                    <span :class="guest.checked_in ? 'text-orange-600' : 'text-green-700'"
+                                          x-text="guest.checked_in ? 'Checked In' : 'Not Checked In'"></span>
+                                </p>
+                                <p class="text-[11px] text-gray-400 font-mono mt-0.5" x-text="guest.guest_code"></p>
+                            </button>
+                        </li>
+                    </template>
+                    <li x-show="searchResults.length === 0" class="px-4 py-3 text-sm text-gray-500">No matching guests</li>
+                </ul>
+                <details class="border-t">
+                    <summary class="px-4 py-3 text-sm font-medium text-gray-700 cursor-pointer select-none">
+                        Or enter guest code
+                    </summary>
+                    <div class="px-4 pb-4">
+                        <div class="flex gap-2">
+                            <div class="flex flex-1 min-w-0">
+                                <span class="inline-flex items-center px-3 border border-r-0 rounded-l-lg bg-gray-100 text-sm font-mono font-medium text-gray-600 select-none">G-</span>
+                                <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="manualToken"
+                                       @keydown.enter.prevent="verifyManual()"
+                                       placeholder="00054"
+                                       class="flex-1 min-w-0 px-3 py-2 border rounded-r-lg text-sm font-mono">
+                            </div>
+                            <button @click="verifyManual()" :disabled="processing"
+                                    class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm disabled:opacity-50">
+                                Verify
+                            </button>
+                        </div>
+                    </div>
+                </details>
+            </div>
         </div>
 
         {{-- Full-screen result modal — appears instantly on top of camera --}}
@@ -148,6 +187,37 @@
                         Next Scan
                     </button>
                     <p class="text-center text-[11px] text-gray-400 mt-2">Tap outside or press Esc to continue</p>
+                </div>
+            </div>
+        </div>
+
+        {{-- Confirm guest from search --}}
+        <div x-show="confirmGuest" x-cloak
+             x-transition.opacity
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/70 backdrop-blur-sm"
+             @keydown.escape.window="cancelConfirm()"
+             @click.self="cancelConfirm()">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="p-6 text-center">
+                    <p class="text-xs uppercase tracking-wide text-gray-400 font-medium">Check in this guest?</p>
+                    <p class="text-2xl font-bold text-gray-900 break-words mt-2" x-text="confirmGuest?.full_name"></p>
+                    <p class="text-xs text-gray-400 font-mono mt-1" x-text="confirmGuest?.guest_code"></p>
+                    <p class="text-sm mt-3">
+                        <span class="font-medium" x-text="confirmGuest ? guestLabel(confirmGuest) : ''"></span>
+                        <span class="text-gray-400"> — </span>
+                        <span :class="confirmGuest?.checked_in ? 'text-orange-600' : 'text-green-700'"
+                              x-text="confirmGuest?.checked_in ? 'Checked In' : 'Not Checked In'"></span>
+                    </p>
+                </div>
+                <div class="p-4 bg-gray-50 border-t grid grid-cols-2 gap-2">
+                    <button type="button" @click="cancelConfirm()"
+                            class="py-3 rounded-xl text-sm font-semibold bg-gray-200 text-gray-800">
+                        Cancel
+                    </button>
+                    <button type="button" @click="confirmCheckIn()" :disabled="processing"
+                            class="py-3 rounded-xl text-sm font-semibold bg-brand-600 text-white disabled:opacity-50">
+                        Check In
+                    </button>
                 </div>
             </div>
         </div>
@@ -306,7 +376,8 @@
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="{{ asset('js/scanner-offline.js') }}"></script>
+    <script src="{{ asset('vendor/html5-qrcode.min.js') }}"></script>
     <script>
     function scannerApp() {
         return {
@@ -322,13 +393,62 @@
             lastScanTime: 0,
             audioCtx: null,
             statsInterval: null,
+            syncInterval: null,
             isIOS: false,
+            store: null,
+            online: navigator.onLine,
+            cachedCount: 0,
+            pendingCount: 0,
+            searchQuery: '',
+            searchResults: [],
+            confirmGuest: null,
+            syncing: false,
+            rosterLoading: false,
+            verifyUrl: @json(route('admin.events.scanner.verify', $event)),
+            statsUrl: @json(route('admin.events.scanner.stats', $event)),
+            rosterUrl: @json(route('admin.events.scanner.roster', $event)),
+            syncUrl: @json(route('admin.events.scanner.sync', $event)),
+            eventId: @json($event->id),
 
-            init() {
+            async init() {
                 this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
                     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
                 this.scanner = new Html5Qrcode('qr-reader', { verbose: false });
                 this.statsInterval = setInterval(() => this.refreshStats(), 5000);
+                this.syncInterval = setInterval(() => {
+                    if (this.pendingCount > 0) this.syncPending();
+                    if (navigator.onLine) this.refreshRoster();
+                }, 15000);
+
+                window.addEventListener('online', () => {
+                    this.online = true;
+                    this.syncPending();
+                    this.refreshRoster();
+                    this.refreshStats();
+                });
+                window.addEventListener('offline', () => { this.online = false; });
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) {
+                        this.syncPending();
+                        if (navigator.onLine) this.refreshRoster();
+                    }
+                });
+
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register(@json(url('/scanner-sw.js')), { scope: '/' }).catch(() => {});
+                }
+
+                try {
+                    this.store = window.ScannerOffline;
+                    await this.store.init(this.eventId);
+                    this.cachedCount = this.store.guests.length;
+                    this.pendingCount = await this.store.pendingCount();
+                } catch (e) {
+                    console.warn('Scanner cache unavailable', e);
+                }
+
+                this.refreshRoster();
+                this.syncPending();
 
                 if (!this.isIOS) {
                     this.startScanner(false);
@@ -447,6 +567,7 @@
 
             async teardown() {
                 if (this.statsInterval) clearInterval(this.statsInterval);
+                if (this.syncInterval) clearInterval(this.syncInterval);
                 try {
                     if (this.scanner && this.scanner.getState() === 2) {
                         await this.scanner.stop();
@@ -493,7 +614,190 @@
                 }
             },
 
-            async verify(token) {
+            csrfHeaders() {
+                return {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                };
+            },
+
+            statusLabel() {
+                if (!this.online && this.cachedCount > 0) {
+                    return 'Offline — using cached list';
+                }
+                if (this.rosterLoading && this.cachedCount === 0) {
+                    return 'Loading guest list…';
+                }
+                if (this.cachedCount > 0) {
+                    return 'Cached ' + this.cachedCount + ' guests';
+                }
+                return 'Guest list not cached';
+            },
+
+            guestLabel(guest) {
+                if (!guest) return 'Regular';
+                return guest.vip_category || guest.category || 'Regular';
+            },
+
+            presentGuest(guest) {
+                if (!guest) return null;
+                return {
+                    uuid: guest.uuid,
+                    name: guest.full_name || guest.name,
+                    guest_code: guest.guest_code,
+                    category: guest.category,
+                    vip_category: guest.vip_category,
+                    checked_in: !!guest.checked_in,
+                };
+            },
+
+            onSearch() {
+                if (!this.store) {
+                    this.searchResults = [];
+                    return;
+                }
+                this.searchResults = this.store.search(this.searchQuery);
+            },
+
+            selectGuest(guest) {
+                this.confirmGuest = guest;
+                this.pauseScanner();
+            },
+
+            cancelConfirm() {
+                this.confirmGuest = null;
+                if (!this.result) this.resumeScanner();
+            },
+
+            confirmCheckIn() {
+                const guest = this.confirmGuest;
+                this.confirmGuest = null;
+                if (!guest || !guest.guest_code) return;
+                this.verify(guest.guest_code, { manual: true });
+            },
+
+            bumpLocalStats() {
+                this.stats.totalArrived = (this.stats.totalArrived || 0) + 1;
+                this.stats.totalPending = Math.max(0, (this.stats.totalPending || 0) - 1);
+            },
+
+            async fetchWithTimeout(url, options, ms) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), ms);
+                try {
+                    return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+                } finally {
+                    clearTimeout(timer);
+                }
+            },
+
+            async refreshRoster() {
+                this.rosterLoading = true;
+                try {
+                    const res = await this.fetchWithTimeout(this.rosterUrl, { headers: { 'Accept': 'application/json' } }, 8000);
+                    if (!res.ok) throw new Error('roster');
+                    const data = await res.json();
+                    const pending = this.store ? await this.store.pending() : [];
+                    const pendingUuids = {};
+                    pending.forEach((item) => { pendingUuids[item.uuid] = true; });
+                    (data.guests || []).forEach((guest) => {
+                        if (pendingUuids[guest.uuid]) {
+                            guest.checked_in = true;
+                        }
+                    });
+                    if (this.store) {
+                        await this.store.replaceGuests(data.guests || [], data.synced_at);
+                        this.cachedCount = this.store.guests.length;
+                        if (this.searchQuery.trim()) this.onSearch();
+                    }
+                    this.online = true;
+                } catch (e) {
+                    if (!navigator.onLine) this.online = false;
+                } finally {
+                    this.rosterLoading = false;
+                }
+            },
+
+            async checkInOffline(token, source) {
+                if (!this.store) {
+                    return { color: 'red', status: 'invalid', message: 'Guest list not cached on this device.', guest: null };
+                }
+
+                const guest = this.store.findByPayload(token);
+                if (!guest) {
+                    return { color: 'red', status: 'invalid', message: 'Invalid or expired invitation.', guest: null };
+                }
+
+                if (guest.checked_in) {
+                    return {
+                        color: 'orange',
+                        status: 'already_checked_in',
+                        message: 'Guest already checked in.',
+                        guest: this.presentGuest(guest),
+                        checked_in_at: guest.checked_in_at,
+                    };
+                }
+
+                const at = new Date().toISOString();
+                await this.store.markCheckedIn(guest.uuid, at);
+                const updated = this.store.findByUuid(guest.uuid);
+                await this.store.enqueue(updated, source);
+                this.pendingCount = await this.store.pendingCount();
+                this.bumpLocalStats();
+                if (this.searchQuery.trim()) this.onSearch();
+
+                return {
+                    color: 'green',
+                    status: 'valid',
+                    message: 'Checked in (offline)',
+                    guest: this.presentGuest(updated),
+                    checked_in_at: at,
+                    offline: true,
+                };
+            },
+
+            async syncPending() {
+                if (this.syncing || !this.store || !navigator.onLine) return;
+                const items = await this.store.pending();
+                this.pendingCount = items.length;
+                if (!items.length) return;
+
+                this.syncing = true;
+                try {
+                    const res = await this.fetchWithTimeout(this.syncUrl, {
+                        method: 'POST',
+                        headers: this.csrfHeaders(),
+                        body: JSON.stringify({ check_ins: items, device_id: navigator.userAgent })
+                    }, 12000);
+
+                    if (!res.ok) throw new Error('sync');
+
+                    const data = await res.json();
+                    const done = [];
+                    (data.results || []).forEach((row) => {
+                        if (row.client_id && ['valid', 'already_checked_in', 'unknown', 'closed'].indexOf(row.status) !== -1) {
+                            done.push(row.client_id);
+                            if (row.guest && row.guest.uuid) {
+                                this.store.markCheckedIn(row.guest.uuid, row.checked_in_at);
+                            }
+                        }
+                    });
+                    await this.store.removePending(done);
+                    this.pendingCount = await this.store.pendingCount();
+                    this.online = true;
+                    if (done.length) this.refreshStats();
+                    if (this.searchQuery.trim()) this.onSearch();
+                } catch (e) {
+                    if (!navigator.onLine) this.online = false;
+                } finally {
+                    this.syncing = false;
+                }
+            },
+
+            async verify(token, options) {
+                options = options || {};
+                const manual = !!options.manual;
                 const now = Date.now();
                 if (this.processing || this.result) return;
                 if (token === this.lastScanned && now - this.lastScanTime < 3000) return;
@@ -504,15 +808,11 @@
                 this.pauseScanner();
 
                 try {
-                    const res = await fetch('{{ route('admin.events.scanner.verify', $event) }}', {
+                    const res = await this.fetchWithTimeout(this.verifyUrl, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({ token, device_id: navigator.userAgent })
-                    });
+                        headers: this.csrfHeaders(),
+                        body: JSON.stringify({ token, device_id: navigator.userAgent, manual })
+                    }, 4000);
 
                     if (!res.ok) {
                         this.showResult({
@@ -524,10 +824,20 @@
                     }
 
                     const data = await res.json();
+                    if (data.guest && data.guest.uuid && this.store) {
+                        await this.store.markCheckedIn(data.guest.uuid, data.checked_in_at);
+                    }
                     this.showResult(data);
-                    if (data.status === 'valid') this.refreshStats();
+                    if (data.status === 'valid') {
+                        this.bumpLocalStats();
+                        this.refreshStats();
+                    }
+                    if (this.searchQuery.trim()) this.onSearch();
+                    this.syncPending();
                 } catch (e) {
-                    this.showResult({ color: 'red', message: 'Network error. Try again.', guest: null });
+                    const local = await this.checkInOffline(token, manual ? 'search' : 'scan');
+                    this.showResult(local);
+                    this.syncPending();
                 } finally {
                     this.processing = false;
                 }
@@ -575,8 +885,11 @@
 
             async refreshStats() {
                 try {
-                    const res = await fetch('{{ route('admin.events.scanner.stats', $event) }}');
-                    if (res.ok) this.stats = await res.json();
+                    const res = await this.fetchWithTimeout(this.statsUrl, { headers: { 'Accept': 'application/json' } }, 5000);
+                    if (res.ok) {
+                        this.stats = await res.json();
+                        this.online = true;
+                    }
                 } catch (e) {}
             }
         };

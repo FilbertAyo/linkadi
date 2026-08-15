@@ -39,21 +39,23 @@ class AdminMiddleware
             abort(403, 'You do not have permission to access this area.');
         }
 
-        $userId = $user->id;
-        $key = 'admin:'.$request->ip().':'.$userId;
+        if (! $request->routeIs('admin.events.scanner.*')) {
+            $userId = $user->id;
+            $key = 'admin:'.$request->ip().':'.$userId;
 
-        if (RateLimiter::tooManyAttempts($key, 60)) {
-            $seconds = RateLimiter::availableIn($key);
+            if (RateLimiter::tooManyAttempts($key, 60)) {
+                $seconds = RateLimiter::availableIn($key);
 
-            Log::warning('Admin rate limit exceeded', [
-                'user_id' => $userId,
-                'ip' => $request->ip(),
-            ]);
+                Log::warning('Admin rate limit exceeded', [
+                    'user_id' => $userId,
+                    'ip' => $request->ip(),
+                ]);
 
-            abort(429, 'Too many requests. Please try again in '.ceil($seconds / 60).' minute(s).');
+                abort(429, 'Too many requests. Please try again in '.ceil($seconds / 60).' minute(s).');
+            }
+
+            RateLimiter::hit($key, 60);
         }
-
-        RateLimiter::hit($key, 60);
 
         return $next($request);
     }

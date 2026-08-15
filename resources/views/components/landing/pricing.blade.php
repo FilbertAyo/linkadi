@@ -18,15 +18,6 @@
                         'landing-card flex flex-col p-6 lg:p-8',
                         'border-brand-600 shadow-xl shadow-brand-600/10 lg:scale-105' => $index === 0,
                     ])>
-                        @if($package->image)
-                            <img
-                                src="{{ $package->image_url }}"
-                                alt="{{ $package->name }}"
-                                class="mb-4 h-40 w-full rounded-lg object-cover"
-                                loading="lazy"
-                            />
-                        @endif
-
                         <h3 class="text-xl font-semibold text-gray-900 dark:text-white">{{ $package->name }}</h3>
 
                         @if($package->description)

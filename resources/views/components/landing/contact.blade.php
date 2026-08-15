@@ -73,6 +73,26 @@
                     </div>
 
                     <div>
+                        <label for="contact-service" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">I'm contacting about</label>
+                        <select
+                            id="contact-service"
+                            name="service"
+                            required
+                            class="block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white @error('service') border-red-500 @enderror"
+                        >
+                            <option value="" disabled @selected(! old('service'))>Select a service</option>
+                            @foreach (\App\Enums\ContactService::cases() as $contactService)
+                                <option value="{{ $contactService->value }}" @selected(old('service') === $contactService->value)>
+                                    {{ $contactService->label() }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('service')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
                         <label for="contact-subject" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Subject</label>
                         <input
                             type="text"

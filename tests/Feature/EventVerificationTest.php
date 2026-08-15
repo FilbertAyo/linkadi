@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EventStatus;
+use App\Models\CheckIn;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\GuestQrCodeService;
@@ -239,5 +240,162 @@ class EventVerificationTest extends TestCase
             ->assertOk()
             ->assertSee('Already Sent')
             ->assertDontSee('Still Waiting');
+    }
+
+    public function test_scanner_roster_returns_invited_guests_without_secrets(): void
+    {
+        $guest = $this->event->guests()->create([
+            'full_name' => 'Ayo Mwita',
+            'phone' => '0712345678',
+            'vip_category' => 'special',
+        ]);
+        $qr = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.events.scanner.roster', $this->event))
+            ->assertOk()
+            ->assertJsonStructure([
+                'event_id',
+                'synced_at',
+                'guests' => [[
+                    'uuid',
+                    'guest_code',
+                    'invite_code',
+                    'full_name',
+                    'phone',
+                    'category',
+                    'vip_category',
+                    'checked_in',
+                    'checked_in_at',
+                ]],
+            ])
+            ->assertJsonPath('guests.0.full_name', 'Ayo Mwita')
+            ->assertJsonPath('guests.0.phone', '0712345678')
+            ->assertJsonPath('guests.0.guest_code', $guest->guest_code)
+            ->assertJsonPath('guests.0.invite_code', $qr['invite_code'])
+            ->assertJsonPath('guests.0.vip_category', 'Special Guests')
+            ->assertJsonPath('guests.0.checked_in', false)
+            ->assertJsonMissing(['token_hash' => $guest->qrCode?->token_hash]);
+    }
+
+    public function test_roster_is_forbidden_when_event_is_not_scannable(): void
+    {
+        $this->event->update(['status' => EventStatus::Draft]);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.events.scanner.roster', $this->event))
+            ->assertForbidden();
+    }
+
+    public function test_manual_search_check_in_sets_override_flag(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Ayo Joseph']);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.verify', $this->event), [
+                'token' => $guest->guest_code,
+                'manual' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'valid')
+            ->assertJsonPath('guest.uuid', $guest->uuid);
+
+        $checkIn = $guest->fresh()->checkIn;
+        $this->assertNotNull($checkIn);
+        $this->assertTrue($checkIn->is_manual_override);
+        $this->assertSame('search', $checkIn->notes);
+    }
+
+    public function test_sync_applies_offline_check_ins_idempotently(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Offline Ayo']);
+        $checkedInAt = now()->subMinutes(5)->toIso8601String();
+        $payload = [
+            'check_ins' => [[
+                'client_id' => 'client-1',
+                'uuid' => $guest->uuid,
+                'guest_code' => $guest->guest_code,
+                'checked_in_at' => $checkedInAt,
+                'source' => 'scan',
+            ]],
+        ];
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.sync', $this->event), $payload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'valid')
+            ->assertJsonPath('results.0.client_id', 'client-1');
+
+        $this->assertTrue($guest->fresh()->isCheckedIn());
+        $this->assertSame('offline', $guest->fresh()->checkIn->notes);
+        $this->assertFalse($guest->fresh()->checkIn->is_manual_override);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.sync', $this->event), $payload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'already_checked_in');
+
+        $this->assertSame(1, CheckIn::query()->where('guest_id', $guest->id)->count());
+    }
+
+    public function test_sync_search_source_sets_manual_override(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Search Offline']);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.sync', $this->event), [
+                'check_ins' => [[
+                    'client_id' => 'search-1',
+                    'uuid' => $guest->uuid,
+                    'guest_code' => $guest->guest_code,
+                    'source' => 'search',
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'valid');
+
+        $this->assertTrue($guest->fresh()->checkIn->is_manual_override);
+        $this->assertSame('offline', $guest->fresh()->checkIn->notes);
+    }
+
+    public function test_sync_skips_unknown_guest(): void
+    {
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.scanner.sync', $this->event), [
+                'check_ins' => [[
+                    'client_id' => 'missing',
+                    'uuid' => '123e4567-e89b-12d3-a456-426614174000',
+                    'guest_code' => 'G-99999',
+                    'source' => 'scan',
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'unknown');
+
+        $this->assertSame(0, CheckIn::query()->count());
+    }
+
+    public function test_invitation_page_can_be_cached_by_the_browser(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create(['full_name' => 'Cached Invite Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $response = $this->get('/g/'.$result['invite_code']);
+        $response->assertOk();
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('max-age=86400', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+    }
+
+    public function test_scanner_page_includes_search_guest_and_offline_assets(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.scanner.index', $this->event))
+            ->assertOk()
+            ->assertSee('Search Guest')
+            ->assertSee('scanner-offline.js', false)
+            ->assertSee('vendor/html5-qrcode.min.js', false)
+            ->assertSee('Cached', false);
     }
 }

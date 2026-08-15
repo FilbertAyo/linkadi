@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Enums\ContactService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -15,6 +16,7 @@ class ContactMessageMail extends Mailable
 
     public function __construct(
         public string $email,
+        public ContactService $service,
         public string $subjectLine,
         public string $messageBody,
     ) {}
@@ -24,7 +26,7 @@ class ContactMessageMail extends Mailable
         return new Envelope(
             from: new Address(config('mail.from_info.address'), config('mail.from_info.name')),
             replyTo: [new Address($this->email)],
-            subject: 'Contact Form: ' . $this->subjectLine,
+            subject: 'Contact Form ['.$this->service->label().']: '.$this->subjectLine,
         );
     }
 

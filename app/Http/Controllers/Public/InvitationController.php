@@ -32,12 +32,14 @@ class InvitationController extends Controller
             abort(404, 'This event is not yet available.');
         }
 
-        return view('public.invitation.show', [
-            'event' => $event,
-            'guest' => $guest,
-            'inviteCode' => strtoupper($inviteCode),
-            'token' => null,
-        ]);
+        return response()
+            ->view('public.invitation.show', [
+                'event' => $event,
+                'guest' => $guest,
+                'inviteCode' => strtoupper($inviteCode),
+                'token' => null,
+            ])
+            ->header('Cache-Control', 'private, max-age=86400');
     }
 
     public function rsvpByCode(Request $request, string $inviteCode)

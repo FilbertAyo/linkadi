@@ -13,7 +13,7 @@
                 <h3 class="mb-4 text-sm font-semibold uppercase text-white">Services</h3>
                 <ul class="space-y-3 text-sm">
                     <li><a href="{{ route('events') }}" class="hover:text-white hover:underline">Event Cards</a></li>
-                    <li><a href="/#contact" class="hover:text-white hover:underline">Contact</a></li>
+                    <li><a href="{{ route('contact') }}" class="hover:text-white hover:underline">Contact</a></li>
                 </ul>
             </div>
             <div>
