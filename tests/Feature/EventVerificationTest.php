@@ -396,6 +396,17 @@ class EventVerificationTest extends TestCase
             ->assertSee('Search Guest')
             ->assertSee('scanner-offline.js', false)
             ->assertSee('vendor/html5-qrcode.min.js', false)
+            ->assertSee('vendor/alpine.min.js', false)
             ->assertSee('Cached', false);
+    }
+
+    public function test_qr_share_modal_is_hidden_until_opened(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.qr.index', $this->event))
+            ->assertOk()
+            ->assertSee('x-show="open"', false)
+            ->assertSee('x-cloak', false)
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false);
     }
 }

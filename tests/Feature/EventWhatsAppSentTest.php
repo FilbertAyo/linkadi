@@ -185,4 +185,19 @@ class EventWhatsAppSentTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
     }
+
+    public function test_whatsapp_page_renders_template_in_textarea(): void
+    {
+        $this->event->update([
+            'whatsapp_template' => "Habari {guest_name}, karibu {event_title}",
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.index', $this->event))
+            ->assertOk()
+            ->assertSee('Message Template')
+            ->assertSee('Habari {guest_name}, karibu {event_title}', false)
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
+            ->assertDontSee('vendor/alpine.min.js', false);
+    }
 }

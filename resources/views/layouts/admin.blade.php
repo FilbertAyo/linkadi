@@ -13,6 +13,7 @@
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>[x-cloak]{display:none!important}</style>
 </head>
 <body class="h-full bg-gray-50">
     <!-- Include Navigation Component -->
@@ -173,8 +174,27 @@
     </script>
 
     
-    <!-- Alpine.js for dropdowns -->
-    <script defer src="{{ asset('vendor/alpine.min.js') }}"></script>
+    <!-- Alpine.js for dropdowns. Scanner uses a local copy so the door still works offline. -->
+    @if(request()->routeIs('admin.events.scanner.index'))
+        <script defer src="{{ asset('vendor/alpine.min.js') }}"></script>
+    @else
+        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+        <script>
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    regs.forEach(function (reg) {
+                        var script = (reg.active && reg.active.scriptURL)
+                            || (reg.waiting && reg.waiting.scriptURL)
+                            || (reg.installing && reg.installing.scriptURL)
+                            || '';
+                        if (script.indexOf('scanner-sw.js') !== -1) {
+                            reg.unregister();
+                        }
+                    });
+                });
+            }
+        </script>
+    @endif
 
   
 </body>

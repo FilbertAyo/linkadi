@@ -1,4 +1,4 @@
-const CACHE_NAME = 'linkadi-scanner-v1';
+const CACHE_NAME = 'linkadi-scanner-v2';
 const PRECACHE = [
     '/vendor/html5-qrcode.min.js',
     '/vendor/alpine.min.js',
@@ -38,14 +38,13 @@ function isScannerShell(url) {
     }
 }
 
-function isStaticAsset(url) {
+function isScannerAsset(url) {
     try {
         var path = new URL(url).pathname;
-        return path.indexOf('/vendor/') === 0
-            || path.indexOf('/js/scanner-offline.js') === 0
-            || path.indexOf('/build/') === 0
-            || path.indexOf('/images/') === 0
-            || path.indexOf('/fonts/') === 0;
+        return path === '/vendor/html5-qrcode.min.js'
+            || path === '/vendor/alpine.min.js'
+            || path === '/js/scanner-offline.js'
+            || path === '/scanner-sw.js';
     } catch (e) {
         return false;
     }
@@ -69,7 +68,7 @@ self.addEventListener('fetch', function (event) {
         return;
     }
 
-    if (isStaticAsset(request.url)) {
+    if (isScannerAsset(request.url)) {
         event.respondWith(cacheFirst(request));
     }
 });
