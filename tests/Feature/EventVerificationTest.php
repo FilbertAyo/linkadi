@@ -397,10 +397,9 @@ class EventVerificationTest extends TestCase
             ->assertSee('Tap to Start Camera')
             ->assertSee('scanner-offline.js', false)
             ->assertSee('html5-qrcode', false)
-            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
-            ->assertSee('vendor/alpine.min.js', false)
-            ->assertSee('scanner-boot-fallback', false)
-            ->assertSee('Cached', false);
+            ->assertSee('scanner-libs', false)
+            ->assertSee('Cached', false)
+            ->assertDontSee('Or enter guest code');
     }
 
     public function test_qr_share_modal_is_hidden_until_opened(): void

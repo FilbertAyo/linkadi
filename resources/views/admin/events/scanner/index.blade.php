@@ -43,7 +43,6 @@
 
                 <div x-show="!scanning && !starting" class="scanner-tap-start">
                     <button type="button"
-                            data-scanner-tap-start
                             @click="startScanner(true)"
                             class="tap-start-btn">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
@@ -54,24 +53,6 @@
                     </button>
                     <p x-show="cameraError" x-text="cameraError" class="tap-start-error"></p>
                     <p x-show="!cameraError" class="tap-start-hint">Tap once to allow the camera</p>
-                </div>
-
-                {{-- Failsafe overlay: shown by inline JS if Alpine.js fails to boot within 3s.
-                     Guarantees the staff can still (a) refresh, (b) see what went wrong. --}}
-                <div id="scanner-boot-fallback" hidden class="scanner-tap-start" style="z-index: 6;">
-                    <div class="tap-start-btn" style="cursor: default;">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 mb-2">
-                            <path d="M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.75-2.98l-7.07-12.02a2 2 0 00-3.5 0L3.18 16.02A2 2 0 004.93 19z"/>
-                        </svg>
-                        <span>Scanner script failed to load</span>
-                    </div>
-                    <button type="button" onclick="location.reload()"
-                            class="tap-start-btn" style="margin-top:0.75rem;padding:0.6rem 1.25rem;font-size:0.9rem;">
-                        Reload page
-                    </button>
-                    <p class="tap-start-error" style="max-width:22rem;">
-                        Alpine.js could not be loaded. Check your internet connection and reload. If the problem persists, contact support.
-                    </p>
                 </div>
 
                 <div x-show="starting || processing" x-cloak class="scanner-processing">
@@ -107,26 +88,6 @@
                     </template>
                     <li x-show="searchResults.length === 0" class="px-4 py-3 text-sm text-gray-500">No matching guests</li>
                 </ul>
-                <details class="border-t">
-                    <summary class="px-4 py-3 text-sm font-medium text-gray-700 cursor-pointer select-none">
-                        Or enter guest code
-                    </summary>
-                    <div class="px-4 pb-4">
-                        <div class="flex gap-2">
-                            <div class="flex flex-1 min-w-0">
-                                <span class="inline-flex items-center px-3 border border-r-0 rounded-l-lg bg-gray-100 text-sm font-mono font-medium text-gray-600 select-none">G-</span>
-                                <input type="text" inputmode="numeric" pattern="[0-9]*" x-model="manualToken"
-                                       @keydown.enter.prevent="verifyManual()"
-                                       placeholder="00054"
-                                       class="flex-1 min-w-0 px-3 py-2 border rounded-r-lg text-sm font-mono">
-                            </div>
-                            <button @click="verifyManual()" :disabled="processing"
-                                    class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm disabled:opacity-50">
-                                Verify
-                            </button>
-                        </div>
-                    </div>
-                </details>
             </div>
         </div>
 
@@ -388,34 +349,16 @@
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 
+    <script src="{{ asset('js/scanner-offline.js') }}"></script>
     <script>
-    // Detect if Alpine.js fails to boot within a few seconds. If so, reveal a plain-HTML
-    // failsafe so staff can still see what's wrong and reload — the whole scanner is Alpine.
-    (function () {
-        function reveal(reason) {
-            var el = document.getElementById('scanner-boot-fallback');
-            if (!el || !el.hasAttribute('hidden')) return;
-            el.removeAttribute('hidden');
-            var err = el.querySelector('.tap-start-error');
-            if (err && reason) err.textContent = reason;
-        }
-        window.__scannerRevealFallback = reveal;
-
-        function checkAlpine() {
-            if (window.Alpine) return;
-            reveal('Alpine.js could not be loaded. Check your internet connection and reload.');
-        }
-
-        window.addEventListener('load', function () { setTimeout(checkAlpine, 3500); });
-    })();
-    </script>
-    <script src="{{ asset('js/scanner-offline.js') }}"
-            onerror="window.__scannerRevealFallback && window.__scannerRevealFallback('Could not load scanner-offline.js. Check the deployment and reload.')"></script>
-    <script>
+    // Load html5-qrcode with 3 sources for resilience: local first (works offline
+    // once cached by SW), then two CDNs. Alpine.js is already inlined in <head>.
     window.html5QrcodeReady = (function () {
-        var cdn = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
-        var vendor = @json(asset('vendor/html5-qrcode.min.js'));
-        var unpkg = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        var sources = [
+            @json(asset('scanner-libs/html5-qrcode.min.js')),
+            'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
+            'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
+        ];
         function inject(src) {
             return new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
@@ -425,9 +368,9 @@
                 document.head.appendChild(script);
             });
         }
-        return inject(cdn)
-            .catch(function () { return inject(unpkg); })
-            .catch(function () { return inject(vendor); });
+        return sources.reduce(function (chain, src) {
+            return chain.catch(function () { return inject(src); });
+        }, Promise.reject());
     })();
     </script>
     <script>

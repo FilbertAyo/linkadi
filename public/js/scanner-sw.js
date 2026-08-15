@@ -1,21 +1,25 @@
-const CACHE_NAME = 'linkadi-scanner-v3';
+const CACHE_NAME = 'linkadi-scanner-v4';
 
 const CDN_URLS = [
-    'https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js',
     'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
     'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
 ];
 
 const LOCAL_PRECACHE = [
-    '/vendor/html5-qrcode.min.js',
-    '/vendor/alpine.min.js',
+    '/scanner-libs/html5-qrcode.min.js',
     '/js/scanner-offline.js',
 ];
 
 self.addEventListener('install', function (event) {
     event.waitUntil(
         caches.open(CACHE_NAME).then(function (cache) {
-            var localPromise = cache.addAll(LOCAL_PRECACHE).catch(function () {});
+            var localPromise = Promise.all(LOCAL_PRECACHE.map(function (url) {
+                return fetch(url, { cache: 'reload' })
+                    .then(function (response) {
+                        if (response && response.ok) return cache.put(url, response);
+                    })
+                    .catch(function () {});
+            }));
             var cdnPromises = CDN_URLS.map(function (url) {
                 return fetch(url, { mode: 'no-cors', cache: 'reload' })
                     .then(function (response) { return cache.put(url, response); })
@@ -57,17 +61,16 @@ function isLocalScannerAsset(url) {
         var parsed = new URL(url);
         if (parsed.origin !== self.location.origin) return false;
         var path = parsed.pathname;
-        return path === '/vendor/html5-qrcode.min.js'
-            || path === '/vendor/alpine.min.js'
-            || path === '/js/scanner-offline.js'
-            || path === '/scanner-sw.js';
+        return path === '/scanner-libs/html5-qrcode.min.js'
+            || path === '/js/scanner-offline.js';
     } catch (e) {
         return false;
     }
 }
 
 function isCdnScannerScript(url) {
-    return CDN_URLS.indexOf(url.split('#')[0].split('?')[0]) !== -1;
+    var clean = url.split('#')[0].split('?')[0];
+    return CDN_URLS.indexOf(clean) !== -1;
 }
 
 self.addEventListener('fetch', function (event) {
@@ -85,7 +88,7 @@ self.addEventListener('fetch', function (event) {
     }
 
     if (isCdnScannerScript(request.url)) {
-        event.respondWith(networkFirstCache(request));
+        event.respondWith(cacheFirst(request));
     }
 });
 
@@ -103,23 +106,11 @@ function networkFirst(request) {
     });
 }
 
-function networkFirstCache(request) {
-    return fetch(request, { cache: 'no-store' }).then(function (response) {
-        if (response) {
-            var copy = response.clone();
-            caches.open(CACHE_NAME).then(function (cache) { cache.put(request, copy); });
-        }
-        return response;
-    }).catch(function () {
-        return caches.match(request);
-    });
-}
-
 function cacheFirst(request) {
     return caches.match(request).then(function (cached) {
         if (cached) return cached;
         return fetch(request).then(function (response) {
-            if (response && response.ok) {
+            if (response) {
                 var copy = response.clone();
                 caches.open(CACHE_NAME).then(function (cache) { cache.put(request, copy); });
             }

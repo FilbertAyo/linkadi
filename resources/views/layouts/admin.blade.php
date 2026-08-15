@@ -173,10 +173,21 @@
         }
     </script>
 
-    <!-- Alpine.js — CDN primary, vendored fallback if CDN is blocked/offline -->
-    <script defer
-            src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"
-            onerror="(function(){var s=document.createElement('script');s.defer=true;s.src='{{ asset('vendor/alpine.min.js') }}';document.head.appendChild(s);})()"></script>
+    @php
+        // For the scanner page, embed Alpine.js inline so it works even when
+        // /vendor/ or CDN is blocked (some hosts refuse to serve /vendor/*).
+        $alpineInlinePath = public_path('scanner-libs/alpine.min.js');
+        $alpineInline = request()->routeIs('admin.events.scanner.index') && file_exists($alpineInlinePath)
+            ? file_get_contents($alpineInlinePath)
+            : null;
+    @endphp
+
+    @if($alpineInline)
+        <script>{!! $alpineInline !!}</script>
+    @else
+        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    @endif
+
     @unless(request()->routeIs('admin.events.scanner.index'))
         <script>
             if ('serviceWorker' in navigator) {
