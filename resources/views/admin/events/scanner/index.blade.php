@@ -573,8 +573,18 @@
             resumeScanner() {
                 try {
                     if (this.scanner && this.scanner.getState() === 3) this.scanner.resume();
-                    else if (this.scanner && this.scanner.getState() !== 2) this.startScanner();
-                } catch (e) { this.startScanner(); }
+                    if (this.scanner && this.scanner.getState() === 2) {
+                        this.scanning = true;
+                        this.starting = false;
+                        return;
+                    }
+                } catch (e) {}
+
+                // After a Double prompt the video track can leave PAUSED while
+                // this.scanning is still true, which used to block startScanner().
+                this.scanning = false;
+                this.starting = false;
+                this.startScanner(true);
             },
 
             async teardown() {
@@ -693,7 +703,9 @@
                 this.promptContext = context || {};
                 this.promptRemaining = Math.max(1, partySize - arrived);
                 this.playBeep('warning');
-                this.pauseScanner();
+                try {
+                    if (this.scanner && this.scanner.getState() === 2) this.scanner.pause(false);
+                } catch (e) {}
             },
             cancelPrompt() {
                 this.promptGuest = null;
@@ -874,7 +886,6 @@
                 this.processing = true;
                 this.lastScanned = token;
                 this.lastScanTime = now;
-                this.pauseScanner();
 
                 try {
                     const body = { token, device_id: navigator.userAgent, manual };
@@ -887,6 +898,7 @@
                     }, 4000);
 
                     if (!res.ok) {
+                        this.pauseScanner();
                         this.showResult({
                             color: 'red',
                             message: res.status === 429 ? 'Too many scans. Wait a moment.' : 'Verification failed.',
@@ -905,6 +917,7 @@
                     if (data.guest && data.guest.uuid && this.store) {
                         await this.store.mergeServerGuest(data.guest, data.checked_in_at);
                     }
+                    this.pauseScanner();
                     this.showResult(data);
 
                     if (data.status === 'valid' || data.status === 'partial') {
@@ -915,7 +928,10 @@
                     this.syncPending();
                 } catch (e) {
                     const local = await this.checkInOffline(token, manual ? 'search' : 'scan', arrived);
-                    if (local) this.showResult(local);
+                    if (local) {
+                        this.pauseScanner();
+                        this.showResult(local);
+                    }
                     this.syncPending();
                 } finally { this.processing = false; }
             },
