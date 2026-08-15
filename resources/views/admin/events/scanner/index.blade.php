@@ -570,21 +570,28 @@
                     if (this.scanner && this.scanner.getState() === 2) this.scanner.pause(true);
                 } catch (e) {}
             },
+            scannerState() {
+                try { return this.scanner ? this.scanner.getState() : 0; }
+                catch (e) { return 0; }
+            },
             resumeScanner() {
                 try {
-                    if (this.scanner && this.scanner.getState() === 3) this.scanner.resume();
-                    if (this.scanner && this.scanner.getState() === 2) {
+                    if (this.scannerState() === 3) this.scanner.resume();
+                    if (this.scannerState() === 2) {
                         this.scanning = true;
                         this.starting = false;
                         return;
                     }
                 } catch (e) {}
 
-                // After a Double prompt the video track can leave PAUSED while
-                // this.scanning is still true, which used to block startScanner().
                 this.scanning = false;
                 this.starting = false;
-                this.startScanner(true);
+                const start = () => this.startScanner(true);
+                if (!this.scanner || this.scannerState() <= 1) {
+                    start();
+                    return;
+                }
+                Promise.resolve(this.scanner.stop()).catch(() => {}).then(start);
             },
 
             async teardown() {
@@ -703,9 +710,6 @@
                 this.promptContext = context || {};
                 this.promptRemaining = Math.max(1, partySize - arrived);
                 this.playBeep('warning');
-                try {
-                    if (this.scanner && this.scanner.getState() === 2) this.scanner.pause(false);
-                } catch (e) {}
             },
             cancelPrompt() {
                 this.promptGuest = null;
@@ -720,6 +724,9 @@
                 this.promptContext = null;
                 this.promptRemaining = 0;
                 this.lastScanned = '';
+                try {
+                    if (this.scannerState() === 3) this.scanner.resume();
+                } catch (e) {}
                 this.verify(ctx.token || '', { manual: !!ctx.manual, arrived: count });
             },
 
