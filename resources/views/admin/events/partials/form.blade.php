@@ -6,6 +6,7 @@
     $typeMeta = collect(EventType::cases())->mapWithKeys(fn (EventType $type) => [
         $type->value => [
             'requiresCouple' => $type->requiresCouple(),
+            'requiresPerson' => $type->requiresPerson(),
             'personLabel' => $type->personLabel(),
             'personHint' => $type->personHint(),
         ],
@@ -37,7 +38,7 @@
                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
             @endforeach
         </select>
-        <p class="mt-1 text-xs text-gray-500">Weddings ask for bride &amp; groom. Other types ask for one person or entity.</p>
+        <p class="mt-1 text-xs text-gray-500">Weddings ask for bride &amp; groom. Most other types ask for one person. Social gatherings can skip that — they are for a group.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="requiresCouple" x-cloak>
@@ -53,9 +54,10 @@
 
     <div x-show="!requiresCouple" x-cloak>
         <label class="block text-sm font-medium text-gray-700 mb-1">
-            <span x-text="personLabel"></span> *
+            <span x-text="personLabel"></span>
+            <span x-show="requiresPerson"> *</span>
         </label>
-        <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="!requiresCouple" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="requiresPerson" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
         <p class="mt-1 text-xs text-gray-500" x-show="personHint" x-text="personHint"></p>
     </div>
 
@@ -137,10 +139,13 @@ function eventForm(initialType, typeMeta) {
         eventType: initialType,
         typeMeta,
         get meta() {
-            return this.typeMeta[this.eventType] || { requiresCouple: false, personLabel: 'Honoree Name', personHint: null };
+            return this.typeMeta[this.eventType] || { requiresCouple: false, requiresPerson: true, personLabel: 'Honoree Name', personHint: null };
         },
         get requiresCouple() {
             return !!this.meta.requiresCouple;
+        },
+        get requiresPerson() {
+            return !!this.meta.requiresPerson;
         },
         get personLabel() {
             return this.meta.personLabel;

@@ -56,7 +56,7 @@ class AuditLog extends Model
     /**
      * Create an audit log entry.
      */
-    public static function log(string $action, $model = null, array $oldValues = [], array $newValues = [], string $description = null): self
+    public static function log(string $action, $model = null, array $oldValues = [], array $newValues = [], ?string $description = null): self
     {
         return self::create([
             'user_id' => auth()->id(),

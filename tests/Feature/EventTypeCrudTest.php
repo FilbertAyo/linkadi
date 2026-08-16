@@ -32,6 +32,7 @@ class EventTypeCrudTest extends TestCase
             ->assertOk()
             ->assertSee('Event Type')
             ->assertSee('Priestly Anniversary')
+            ->assertSee('Social Gathering')
             ->assertSee('Wedding');
     }
 
@@ -76,6 +77,50 @@ class EventTypeCrudTest extends TestCase
         $this->assertNull($event->bride_name);
         $this->assertNull($event->groom_name);
         $this->assertSame('Fr. John Doe', $event->display_name);
+    }
+
+    public function test_can_create_social_gathering_without_a_celebrated_person(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+            'event_type' => EventType::SocialGathering->value,
+            'title' => 'Community Hangout',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'City Park',
+            'rsvp_enabled' => '1',
+        ]);
+
+        $event = Event::first();
+        $response->assertRedirect(route('admin.events.show', $event));
+        $response->assertSessionHasNoErrors();
+
+        $this->assertSame(EventType::SocialGathering, $event->event_type);
+        $this->assertNull($event->person_name);
+        $this->assertNull($event->bride_name);
+        $this->assertNull($event->groom_name);
+        $this->assertSame('Community Hangout', $event->display_name);
+        $this->assertTrue($event->story()->exists());
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.show', $event))
+            ->assertOk()
+            ->assertSee('Social Gathering')
+            ->assertSee('Community Hangout');
+    }
+
+    public function test_can_create_social_gathering_with_optional_group_name(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), [
+            'event_type' => EventType::SocialGathering->value,
+            'person_name' => 'The Book Club',
+            'title' => 'Monthly Meetup',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Library',
+            'rsvp_enabled' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $event = Event::first();
+        $this->assertSame('The Book Club', $event->person_name);
+        $this->assertSame('The Book Club', $event->display_name);
     }
 
     public function test_non_wedding_requires_person_name(): void

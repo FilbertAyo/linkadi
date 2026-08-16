@@ -14,6 +14,7 @@ enum EventType: string
     case Baptism = 'baptism';
     case PriestlyAnniversary = 'priestly_anniversary';
     case Corporate = 'corporate';
+    case SocialGathering = 'social_gathering';
 
     public function label(): string
     {
@@ -28,12 +29,18 @@ enum EventType: string
             self::Baptism => 'Baptism',
             self::PriestlyAnniversary => 'Priestly Anniversary',
             self::Corporate => 'Corporate / Other',
+            self::SocialGathering => 'Social Gathering',
         };
     }
 
     public function requiresCouple(): bool
     {
         return $this === self::Wedding;
+    }
+
+    public function requiresPerson(): bool
+    {
+        return ! $this->requiresCouple() && $this !== self::SocialGathering;
     }
 
     public function personLabel(): string
@@ -49,6 +56,7 @@ enum EventType: string
             self::Baptism => 'Name of Person',
             self::PriestlyAnniversary => 'Priest / Celebrant Name',
             self::Corporate => 'Organization / Honoree',
+            self::SocialGathering => 'Group / Host Name',
         };
     }
 
@@ -59,6 +67,7 @@ enum EventType: string
             self::Memorial => 'Name of the person being remembered',
             self::SendOff => 'Name of the person being celebrated',
             self::Corporate => 'Company, group, or person being honored',
+            self::SocialGathering => 'Optional — leave blank when this gathering is for a group, not one celebrated person',
             default => null,
         };
     }

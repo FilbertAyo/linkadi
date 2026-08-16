@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Services\EventReportService;
 use App\Services\EventStatusLifecycleService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -64,11 +65,19 @@ class EventController extends Controller
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
         }
 
-        $validated['contact_phones'] = $this->parseContactPhones($request->input('contact_phones', ''));
+        $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
         $validated['settings'] = ['rsvp_enabled' => $request->boolean('rsvp_enabled', true)];
+        unset($validated['poster']);
 
-        $event = Event::create($validated);
-        $event->story()->create([]);
+        $event = DB::transaction(function () use ($validated) {
+            $event = Event::create($validated);
+
+            if (! $event->story()->exists()) {
+                $event->story()->create([]);
+            }
+
+            return $event;
+        });
 
         AuditLog::log('event.created', $event, [], $event->toArray(), "Event {$event->title} created.");
 
@@ -110,7 +119,8 @@ class EventController extends Controller
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
         }
 
-        $validated['contact_phones'] = $this->parseContactPhones($request->input('contact_phones', ''));
+        $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
+        unset($validated['poster']);
         $validated['settings'] = array_merge($event->settings ?? [], [
             'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
         ]);
@@ -146,12 +156,13 @@ class EventController extends Controller
     {
         $type = EventType::tryFrom((string) $request->input('event_type'));
         $isCouple = $type?->requiresCouple() ?? false;
+        $requiresPerson = $type?->requiresPerson() ?? false;
 
         return $request->validate([
             'event_type' => ['required', Rule::enum(EventType::class)],
             'bride_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'groom_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
-            'person_name' => [$isCouple ? 'nullable' : 'required', 'string', 'max:255'],
+            'person_name' => [$requiresPerson ? 'required' : 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'event_date' => ['required', 'date'],
@@ -176,6 +187,12 @@ class EventController extends Controller
         } else {
             $validated['bride_name'] = null;
             $validated['groom_name'] = null;
+        }
+
+        if (! $type?->requiresPerson()) {
+            $validated['person_name'] = filled($validated['person_name'] ?? null)
+                ? $validated['person_name']
+                : null;
         }
 
         return $validated;

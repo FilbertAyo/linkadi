@@ -44,7 +44,7 @@
                         <p class="text-sm text-gray-600 mt-1">{{ $event->display_name }}</p>
                         <p class="text-sm text-gray-500 mt-2">{{ $event->event_date->format('M d, Y') }} · {{ $event->venue }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type->label() }}</span>
+                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type?->label() ?? 'Event' }}</span>
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
                         </div>
                         @can('view', $event)

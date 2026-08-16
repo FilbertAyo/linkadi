@@ -169,6 +169,11 @@ class Event extends Model
         return $this->event_type?->requiresCouple() ?? false;
     }
 
+    public function requiresPerson(): bool
+    {
+        return $this->event_type?->requiresPerson() ?? false;
+    }
+
     public function isRsvpEnabled(): bool
     {
         return (bool) ($this->settings['rsvp_enabled'] ?? true);
