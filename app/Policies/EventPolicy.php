@@ -10,12 +10,12 @@ class EventPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAdminPanel();
+        return $user->isPlatformStaff();
     }
 
     public function view(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+        if ($user->isPlatformStaff() || $this->isOwner($user, $event)) {
             return true;
         }
 
@@ -24,7 +24,7 @@ class EventPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('create events') || $user->hasRole('admin');
+        return $user->can('create events') || $user->isPlatformStaff();
     }
 
     public function update(User $user, Event $event): bool
@@ -34,7 +34,7 @@ class EventPolicy
 
     public function delete(User $user, Event $event): bool
     {
-        return $user->can('delete events') || $user->hasRole('admin');
+        return $user->can('delete events') || $user->isPlatformStaff();
     }
 
     public function manageGuests(User $user, Event $event): bool
@@ -54,7 +54,7 @@ class EventPolicy
 
     public function scan(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+        if ($user->isPlatformStaff() || $this->isOwner($user, $event)) {
             return true;
         }
 
@@ -63,7 +63,7 @@ class EventPolicy
 
     public function viewReports(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+        if ($user->isPlatformStaff() || $this->isOwner($user, $event)) {
             return true;
         }
 
@@ -77,7 +77,7 @@ class EventPolicy
 
     protected function hasManagerAccess(User $user, Event $event): bool
     {
-        if ($user->hasRole('admin') || $this->isOwner($user, $event)) {
+        if ($user->isPlatformStaff() || $this->isOwner($user, $event)) {
             return true;
         }
 

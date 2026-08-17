@@ -26,7 +26,7 @@ class OrganizerInviteMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->password
-            ? "You've been invited to manage {$this->event->title}"
+            ? "You've been invited to {$this->event->title}"
             : "You've been added to {$this->event->title}";
 
         return new Envelope(

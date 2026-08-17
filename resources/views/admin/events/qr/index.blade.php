@@ -1,4 +1,4 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6" x-data="shareModal()">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'qr'])
 
@@ -8,11 +8,11 @@
                 <p class="text-sm text-gray-500 mt-1">Short links like <code class="bg-gray-100 px-1 rounded">/g/ABC23XYZ</code> — easy to share on WhatsApp</p>
             </div>
             <div class="flex gap-2">
-                <form method="POST" action="{{ route('admin.events.qr.generate-all', $event) }}">
+                <form method="POST" action="{{ event_route('qr.generate-all', $event) }}">
                     @csrf
                     <button type="submit" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Generate Missing QR</button>
                 </form>
-                <form method="POST" action="{{ route('admin.events.qr.generate-all', $event) }}" onsubmit="return confirm('Regenerate ALL will invalidate existing printed QR codes. Continue?')">
+                <form method="POST" action="{{ event_route('qr.generate-all', $event) }}" onsubmit="return confirm('Regenerate ALL will invalidate existing printed QR codes. Continue?')">
                     @csrf
                     <input type="hidden" name="regenerate" value="1">
                     <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Regenerate All</button>
@@ -56,10 +56,10 @@
                         <td class="px-4 py-3 text-right text-sm">
                             <div class="flex justify-end gap-2 flex-wrap">
                                 @if($guest->qrCode)
-                                    <button type="button" @click="openShare('{{ route('admin.events.qr.share', [$event, $guest]) }}', '{{ $guest->full_name }}')" class="text-green-600 hover:text-green-800 font-medium">Share</button>
-                                    <a href="{{ route('admin.events.qr.download', [$event, $guest]) }}" class="text-brand-600 hover:text-brand-800">Download</a>
+                                    <button type="button" @click="openShare('{{ event_route('qr.share', [$event, $guest]) }}', '{{ $guest->full_name }}')" class="text-green-600 hover:text-green-800 font-medium">Share</button>
+                                    <a href="{{ event_route('qr.download', [$event, $guest]) }}" class="text-brand-600 hover:text-brand-800">Download</a>
                                 @endif
-                                <form method="POST" action="{{ route('admin.events.qr.generate', [$event, $guest]) }}" class="inline" onsubmit="return confirm('Regenerate QR? Old codes will stop working.')">
+                                <form method="POST" action="{{ event_route('qr.generate', [$event, $guest]) }}" class="inline" onsubmit="return confirm('Regenerate QR? Old codes will stop working.')">
                                     @csrf
                                     <button type="submit" class="text-gray-500 hover:text-gray-700">{{ $guest->qrCode ? 'Regenerate' : 'Generate' }}</button>
                                 </form>
@@ -104,7 +104,7 @@
                 </div>
 
                 <p x-show="copied" class="text-green-600 text-sm text-center mb-2">Link copied!</p>
-                <a href="{{ route('admin.events.whatsapp.index', $event) }}" class="block text-center text-sm text-brand-600 hover:underline mb-3">Open full WhatsApp send screen →</a>
+                <a href="{{ event_route('whatsapp.index', $event) }}" class="block text-center text-sm text-brand-600 hover:underline mb-3">Open full WhatsApp send screen →</a>
                 <button @click="open = false" class="w-full py-2 text-gray-600 text-sm">Close</button>
             </div>
         </div>
@@ -148,4 +148,4 @@
         };
     }
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

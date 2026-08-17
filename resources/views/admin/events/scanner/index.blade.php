@@ -1,4 +1,4 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-4" x-data="scannerApp()" x-init="init()">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'scanner'])
 
@@ -402,10 +402,10 @@
             promptRemaining: 0,
             syncing: false,
             rosterLoading: false,
-            verifyUrl: @json(route('admin.events.scanner.verify', $event)),
-            statsUrl: @json(route('admin.events.scanner.stats', $event)),
-            rosterUrl: @json(route('admin.events.scanner.roster', $event)),
-            syncUrl: @json(route('admin.events.scanner.sync', $event)),
+            verifyUrl: @json(event_route('scanner.verify', $event)),
+            statsUrl: @json(event_route('scanner.stats', $event)),
+            rosterUrl: @json(event_route('scanner.roster', $event)),
+            syncUrl: @json(event_route('scanner.sync', $event)),
             eventId: @json($event->id),
 
             async init() {
@@ -978,4 +978,4 @@
         };
     }
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

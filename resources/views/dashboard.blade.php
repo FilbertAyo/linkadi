@@ -71,6 +71,28 @@
                     </div>
                 </div>
             @endif <!-- Profiles Section -->
+            @if($userEvents->isNotEmpty())
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 border border-gray-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Your Events</h3>
+                            <p class="text-base font-normal text-gray-500">Events you own or help manage.</p>
+                        </div>
+                        <a href="{{ route('dashboard.events.index') }}" class="text-sm font-medium text-brand-600 hover:text-brand-800">View all</a>
+                    </div>
+                    <ul class="divide-y divide-gray-200">
+                        @foreach($userEvents as $event)
+                            <li class="py-3 flex items-center justify-between gap-4">
+                                <div class="min-w-0">
+                                    <p class="font-medium text-gray-900 truncate">{{ $event->title }}</p>
+                                    <p class="text-sm text-gray-500">{{ $event->event_date->format('M d, Y') }} · {{ $event->status->label() }}</p>
+                                </div>
+                                <a href="{{ route('dashboard.events.show', $event) }}" class="shrink-0 text-sm font-medium text-brand-600 hover:text-brand-800">Open</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 border border-gray-200">
                 <div class="flex items-center justify-between mb-6">
                     <div>

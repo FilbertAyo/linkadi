@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -20,10 +21,6 @@ class DashboardController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user->canAccessAdminPanel()) {
-            return redirect()->route('admin.events.index');
-        }
-
         // Get profiles expiring soon (within 30 days)
         $expiringProfiles = $user->profiles()
             ->where('status', 'published')
@@ -40,6 +37,8 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('dashboard', compact('expiringProfiles', 'pendingOrders'));
+        $userEvents = Event::forUser($user)->latest()->take(5)->get();
+
+        return view('dashboard', compact('expiringProfiles', 'pendingOrders', 'userEvents'));
     }
 }

@@ -30,7 +30,7 @@
                         </a>
 
                         <!-- Cards & Packages Section -->
-                        <div class="pt-4 mt-4 border-t border-gray-200">
+                        <div class="pt-4 mt-4  border-gray-200">
                             <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 Cards & Subscriptions
                             </p>
@@ -72,6 +72,19 @@
                                         {{ auth()->user()->expiring_profiles_count }}
                                     </span>
                                 @endif
+                            </a>
+                        </div>
+                  
+                        <!-- Events Section -->
+                        <div class="pt-4 mt-4 border-gray-200">
+                            <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Events
+                            </p>
+                            <a href="{{ route('dashboard.events.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('dashboard.events.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
+                                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                My Events
                             </a>
                         </div>
                   

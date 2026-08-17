@@ -1,10 +1,10 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6" x-data="whatsappPreview(@js([
         'eventId' => $event->id,
         'template' => $template,
-        'previewUrl' => route('admin.events.whatsapp.preview', [$event, '__GUEST__']),
-        'sentUrl' => route('admin.events.whatsapp.sent', [$event, '__GUEST__']),
-        'revokeUrl' => route('admin.events.whatsapp.revoke-sent', [$event, '__GUEST__']),
+        'previewUrl' => event_route('whatsapp.preview', [$event, '__GUEST__']),
+        'sentUrl' => event_route('whatsapp.sent', [$event, '__GUEST__']),
+        'revokeUrl' => event_route('whatsapp.revoke-sent', [$event, '__GUEST__']),
         'csrf' => csrf_token(),
     ]))">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'whatsapp'])
@@ -36,7 +36,7 @@
                 {{-- Template editor --}}
                 <div class="bg-white rounded-lg border p-4">
                     <h2 class="font-semibold text-gray-900 mb-2">Message Template</h2>
-                    <form method="POST" action="{{ route('admin.events.whatsapp.template', $event) }}">
+                    <form method="POST" action="{{ event_route('whatsapp.template', $event) }}">
                         @csrf
                         <textarea name="template" x-model="template" rows="8"
                             class="w-full px-3 py-2 border rounded-lg text-sm font-mono leading-relaxed"
@@ -324,4 +324,4 @@
         };
     }
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

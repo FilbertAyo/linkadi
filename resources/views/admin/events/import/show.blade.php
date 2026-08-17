@@ -1,4 +1,4 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'import'])
 
@@ -7,7 +7,7 @@
         <div class="bg-white shadow rounded-lg border p-6 mb-8">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="font-semibold">Upload Excel File</h2>
-                <a href="{{ route('admin.events.import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
+                <a href="{{ event_route('import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
@@ -18,7 +18,7 @@
                 <span class="font-medium text-gray-900">Required fields:</span> Full Name, Amount Contributed<br>
                 <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category (Single/Double), Notes
             </p>
-            <form method="POST" action="{{ route('admin.events.import.store', $event) }}" enctype="multipart/form-data" class="space-y-4">
+            <form method="POST" action="{{ event_route('import.store', $event) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-sm">
                 <div>
@@ -65,13 +65,13 @@
                         <td class="px-4 py-3 text-sm">{{ $import->importer->name ?? '—' }}</td>
                         <td class="px-4 py-3 text-right text-sm space-x-2">
                             @if($import->status === 'pending')
-                            <form method="POST" action="{{ route('admin.events.import.process', [$event, $import]) }}" class="inline">
+                            <form method="POST" action="{{ event_route('import.process', [$event, $import]) }}" class="inline">
                                 @csrf
                                 <button type="submit" class="text-brand-600 hover:text-brand-800 font-medium">Process</button>
                             </form>
                             @endif
                             @if($import->error_report_path)
-                                <a href="{{ route('admin.events.import.errors', [$event, $import]) }}" class="text-brand-600">Download Errors</a>
+                                <a href="{{ event_route('import.errors', [$event, $import]) }}" class="text-brand-600">Download Errors</a>
                             @endif
                         </td>
                     </tr>
@@ -89,7 +89,7 @@
             <p class="text-sm text-gray-600 mb-4">
                 Permanently removes all <strong>{{ number_format($guestCount) }}</strong> guest(s), import history, and QR image files for this event. This cannot be undone.
             </p>
-            <form method="POST" action="{{ route('admin.events.import.destroy-all', $event) }}"
+            <form method="POST" action="{{ event_route('import.destroy-all', $event) }}"
                   onsubmit="return confirm('Delete ALL guests and import data for this event? This cannot be undone.')">
                 @csrf
                 @method('DELETE')
@@ -108,4 +108,4 @@
         </div>
         @endif
     </div>
-</x-admin-layout>
+</x-event-workspace-layout>

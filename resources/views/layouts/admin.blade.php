@@ -177,7 +177,7 @@
         // For the scanner page, embed Alpine.js inline so it works even when
         // /vendor/ or CDN is blocked (some hosts refuse to serve /vendor/*).
         $alpineInlinePath = public_path('scanner-libs/alpine.min.js');
-        $alpineInline = request()->routeIs('admin.events.scanner.index') && file_exists($alpineInlinePath)
+        $alpineInline = request()->routeIs('*.events.scanner.index') && file_exists($alpineInlinePath)
             ? file_get_contents($alpineInlinePath)
             : null;
     @endphp
@@ -188,7 +188,7 @@
         <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
     @endif
 
-    @unless(request()->routeIs('admin.events.scanner.index'))
+    @unless(request()->routeIs('*.events.scanner.index'))
         <script>
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function (regs) {

@@ -25,8 +25,6 @@ class extends Component
         $user = Auth::user();
         if ($user instanceof \App\Models\User && $user->isPlatformStaff()) {
             $redirectRoute = route('admin.dashboard', absolute: false);
-        } elseif ($user instanceof \App\Models\User && $user->canAccessAdminPanel()) {
-            $redirectRoute = route('admin.events.index', absolute: false);
         } else {
             $redirectRoute = route('dashboard', absolute: false);
         }

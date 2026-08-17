@@ -88,7 +88,18 @@
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
 
     <!-- Alpine.js for dropdowns -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    @php
+        $alpineInlinePath = public_path('scanner-libs/alpine.min.js');
+        $alpineInline = request()->routeIs('*.events.scanner.index') && file_exists($alpineInlinePath)
+            ? file_get_contents($alpineInlinePath)
+            : null;
+    @endphp
+
+    @if($alpineInline)
+        <script>{!! $alpineInline !!}</script>
+    @else
+        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    @endif
 
   
 </body>

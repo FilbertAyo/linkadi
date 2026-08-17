@@ -130,18 +130,17 @@ class EventWhatsAppSentTest extends TestCase
     public function test_scanner_role_cannot_revoke_or_mark_sent(): void
     {
         $scanner = User::factory()->create();
-        $scanner->assignRole('organizer');
         $this->event->staff()->create([
             'user_id' => $scanner->id,
             'role' => EventStaffRole::Scanner,
         ]);
 
         $this->actingAs($scanner)
-            ->postJson(route('admin.events.whatsapp.sent', [$this->event, $this->guest]))
+            ->postJson(route('dashboard.events.whatsapp.sent', [$this->event, $this->guest]))
             ->assertForbidden();
 
         $this->actingAs($scanner)
-            ->deleteJson(route('admin.events.whatsapp.revoke-sent', [$this->event, $this->guest]))
+            ->deleteJson(route('dashboard.events.whatsapp.revoke-sent', [$this->event, $this->guest]))
             ->assertForbidden();
     }
 
@@ -189,7 +188,7 @@ class EventWhatsAppSentTest extends TestCase
     public function test_whatsapp_page_renders_template_in_textarea(): void
     {
         $this->event->update([
-            'whatsapp_template' => "Habari {guest_name}, karibu {event_title}",
+            'whatsapp_template' => 'Habari {guest_name}, karibu {event_title}',
         ]);
 
         $this->actingAs($this->admin)

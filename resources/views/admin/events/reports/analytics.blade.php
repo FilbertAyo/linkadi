@@ -1,4 +1,4 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'reports'])
 
@@ -51,4 +51,4 @@
             }
         });
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

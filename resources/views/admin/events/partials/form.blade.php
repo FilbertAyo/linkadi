@@ -23,7 +23,7 @@
 
 <form
     method="POST"
-    action="{{ $isEdit ? route('admin.events.update', $event) : route('admin.events.store') }}"
+    action="{{ $isEdit ? event_route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
     class="bg-white shadow rounded-lg border border-gray-200 p-6 space-y-6"
     x-data="eventForm(@js($selectedType), @js($typeMeta))"
@@ -92,6 +92,31 @@
         <input type="url" name="location_map_url" value="{{ old('location_map_url', $event?->location_map_url ?? '') }}" placeholder="https://maps.google.com/..." class="w-full px-4 py-2 border border-gray-300 rounded-lg">
     </div>
 
+    @if(auth()->user()?->isPlatformStaff())
+    <div class="rounded-lg border border-brand-100 bg-brand-50/40 p-4 space-y-4">
+        <div>
+            <h2 class="text-sm font-semibold text-gray-900">Event owner</h2>
+            <p class="text-xs text-gray-600 mt-1">This person receives a client account and manages the event from their dashboard.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
+                <input type="text" name="owner_name" value="{{ old('owner_name', $event?->owner?->name ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                @error('owner_name')
+                    <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Owner Email *</label>
+                <input type="email" name="owner_email" value="{{ old('owner_email', $event?->owner?->email ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                @error('owner_email')
+                    <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
+    </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Organizer Name</label>
@@ -129,7 +154,7 @@
 
     <div class="flex gap-3">
         <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">{{ $isEdit ? 'Update Event' : 'Create Event' }}</button>
-        <a href="{{ $isEdit ? route('admin.events.show', $event) : route('admin.events.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</a>
+        <a href="{{ $isEdit ? event_route('show', $event) : route('admin.events.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</a>
     </div>
 </form>
 

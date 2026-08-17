@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EventStaffRole;
 use App\Enums\EventStatus;
 use App\Enums\EventType;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class Event extends Model
         'uuid',
         'slug',
         'user_id',
+        'created_by',
         'event_type',
         'bride_name',
         'groom_name',
@@ -95,9 +97,14 @@ class Event extends Model
         return $slug;
     }
 
-    public function creator(): BelongsTo
+    public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function story(): HasOne
@@ -205,7 +212,7 @@ class Event extends Model
 
     public function scopeForUser($query, User $user)
     {
-        if ($user->hasRole('admin')) {
+        if ($user->isPlatformStaff()) {
             return $query;
         }
 
@@ -213,5 +220,23 @@ class Event extends Model
             $q->where('user_id', $user->id)
                 ->orWhereHas('staff', fn ($sq) => $sq->where('user_id', $user->id));
         });
+    }
+
+    public function staffRoleFor(User $user): ?EventStaffRole
+    {
+        if ($this->user_id === $user->id) {
+            return null;
+        }
+
+        $assignment = $this->relationLoaded('staff')
+            ? $this->staff->firstWhere('user_id', $user->id)
+            : $this->staff()->where('user_id', $user->id)->first();
+
+        return $assignment?->role;
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->user_id === $user->id;
     }
 }

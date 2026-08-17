@@ -30,6 +30,7 @@ class EventStaffInviteTest extends TestCase
         Permission::firstOrCreate(['name' => 'view events', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'moderator', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'client', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'organizer', 'guard_name' => 'web']);
 
         $this->admin = User::factory()->create();
@@ -37,6 +38,7 @@ class EventStaffInviteTest extends TestCase
 
         $this->event = Event::create([
             'user_id' => $this->admin->id,
+            'created_by' => $this->admin->id,
             'event_type' => EventType::Wedding,
             'bride_name' => 'Jane',
             'groom_name' => 'John',
@@ -60,36 +62,37 @@ class EventStaffInviteTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/admin/events/'.$this->event->slug.'/staff')
             ->assertOk()
-            ->assertSee('Create organizer')
+            ->assertSee('Invite staff')
             ->assertDontSee('Assign existing user');
     }
 
-    public function test_admin_can_create_organizer_and_sends_credentials_email(): void
+    public function test_admin_can_create_staff_and_sends_credentials_email(): void
     {
         Mail::fake();
 
         $this->actingAs($this->admin)
             ->post(route('admin.events.staff.store', $this->event), [
-                'name' => 'Kelvin Organizer',
+                'name' => 'Kelvin Staff',
                 'email' => 'kelvin@example.com',
                 'role' => EventStaffRole::Manager->value,
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        $organizer = User::where('email', 'kelvin@example.com')->first();
-        $this->assertNotNull($organizer);
-        $this->assertTrue($organizer->hasRole('organizer'));
-        $this->assertSame(0, $organizer->profiles()->count());
+        $staff = User::where('email', 'kelvin@example.com')->first();
+        $this->assertNotNull($staff);
+        $this->assertFalse($staff->hasRole('organizer'));
+        $this->assertTrue($staff->hasRole('client'));
+        $this->assertGreaterThan(0, $staff->profiles()->count());
         $this->assertDatabaseHas('event_staff', [
             'event_id' => $this->event->id,
-            'user_id' => $organizer->id,
+            'user_id' => $staff->id,
             'role' => EventStaffRole::Manager->value,
         ]);
 
-        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) use ($organizer) {
-            return $mail->hasTo($organizer->email)
-                && $mail->user->is($organizer)
+        Mail::assertSent(OrganizerInviteMail::class, function (OrganizerInviteMail $mail) use ($staff) {
+            return $mail->hasTo($staff->email)
+                && $mail->user->is($staff)
                 && $mail->event->is($this->event)
                 && $mail->role === EventStaffRole::Manager
                 && is_string($mail->password)
@@ -115,7 +118,7 @@ class EventStaffInviteTest extends TestCase
             ->assertRedirect();
 
         $this->assertEquals(1, User::where('email', 'existing@example.com')->count());
-        $this->assertTrue($existing->fresh()->hasRole('organizer'));
+        $this->assertFalse($existing->fresh()->hasRole('organizer'));
         $this->assertDatabaseHas('event_staff', [
             'event_id' => $this->event->id,
             'user_id' => $existing->id,
@@ -132,7 +135,7 @@ class EventStaffInviteTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
-            'name' => 'Kelvin Organizer',
+            'name' => 'Kelvin Staff',
             'email' => 'kelvin@example.com',
             'role' => EventStaffRole::Manager->value,
         ]);
@@ -140,19 +143,20 @@ class EventStaffInviteTest extends TestCase
         $this->actingAs($this->admin)
             ->from(route('admin.events.staff.index', $this->event))
             ->post(route('admin.events.staff.store', $this->event), [
-                'name' => 'Kelvin Organizer',
+                'name' => 'Kelvin Staff',
                 'email' => 'kelvin@example.com',
                 'role' => EventStaffRole::Scanner->value,
             ])
             ->assertSessionHasErrors('email');
     }
 
-    public function test_organizer_can_only_see_assigned_events(): void
+    public function test_staff_can_only_see_assigned_events_on_client_dashboard(): void
     {
         Mail::fake();
 
         $otherEvent = Event::create([
             'user_id' => $this->admin->id,
+            'created_by' => $this->admin->id,
             'event_type' => EventType::Wedding,
             'bride_name' => 'Amina',
             'groom_name' => 'Juma',
@@ -163,60 +167,58 @@ class EventStaffInviteTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
-            'name' => 'Kelvin Organizer',
+            'name' => 'Kelvin Staff',
             'email' => 'kelvin@example.com',
             'role' => EventStaffRole::Manager->value,
         ]);
 
-        $organizer = User::where('email', 'kelvin@example.com')->first();
+        $staff = User::where('email', 'kelvin@example.com')->first();
 
-        $this->actingAs($organizer)
-            ->get(route('admin.events.index'))
+        $this->actingAs($staff)
+            ->get(route('dashboard.events.index'))
             ->assertOk()
             ->assertSee($this->event->title)
-            ->assertDontSee($otherEvent->title)
-            ->assertDontSee('Create Event')
-            ->assertDontSee('Admins')
-            ->assertDontSee('Orders');
+            ->assertDontSee($otherEvent->title);
 
-        $this->actingAs($organizer)
-            ->get(route('admin.events.show', $this->event))
+        $this->actingAs($staff)
+            ->get(route('dashboard.events.show', $this->event))
             ->assertOk();
 
-        $this->actingAs($organizer)
-            ->get(route('admin.events.show', $otherEvent))
+        $this->actingAs($staff)
+            ->get(route('dashboard.events.show', $otherEvent))
             ->assertForbidden();
     }
 
-    public function test_organizer_cannot_access_other_admin_areas(): void
+    public function test_staff_cannot_access_admin_areas(): void
     {
-        $organizer = $this->makeOrganizer(EventStaffRole::Manager);
+        $staff = $this->makeStaff(EventStaffRole::Manager);
 
-        $this->actingAs($organizer)->get(route('admin.dashboard'))->assertForbidden();
-        $this->actingAs($organizer)->get(route('admin.orders.index'))->assertForbidden();
-        $this->actingAs($organizer)->get(route('admin.users.index'))->assertForbidden();
-        $this->actingAs($organizer)->get(route('admin.settings.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('admin.dashboard'))->assertForbidden();
+        $this->actingAs($staff)->get(route('admin.events.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('admin.orders.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('admin.users.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('admin.settings.index'))->assertForbidden();
     }
 
     public function test_scanner_cannot_access_settings_or_staff(): void
     {
-        $scanner = $this->makeOrganizer(EventStaffRole::Scanner);
+        $scanner = $this->makeStaff(EventStaffRole::Scanner);
 
-        $this->actingAs($scanner)->get(route('admin.events.show', $this->event))->assertOk();
-        $this->actingAs($scanner)->get(route('admin.events.scanner.index', $this->event))->assertOk();
-        $this->actingAs($scanner)->get(route('admin.events.edit', $this->event))->assertForbidden();
-        $this->actingAs($scanner)->get(route('admin.events.staff.index', $this->event))->assertForbidden();
-        $this->actingAs($scanner)->get(route('admin.events.reports.index', $this->event))->assertForbidden();
+        $this->actingAs($scanner)->get(route('dashboard.events.show', $this->event))->assertOk();
+        $this->actingAs($scanner)->get(route('dashboard.events.scanner.index', $this->event))->assertOk();
+        $this->actingAs($scanner)->get(route('dashboard.events.edit', $this->event))->assertForbidden();
+        $this->actingAs($scanner)->get(route('dashboard.events.staff.index', $this->event))->assertForbidden();
+        $this->actingAs($scanner)->get(route('dashboard.events.reports.index', $this->event))->assertForbidden();
     }
 
     public function test_viewer_can_view_reports_but_not_scan_or_edit(): void
     {
-        $viewer = $this->makeOrganizer(EventStaffRole::Viewer);
+        $viewer = $this->makeStaff(EventStaffRole::Viewer);
 
-        $this->actingAs($viewer)->get(route('admin.events.show', $this->event))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.events.reports.index', $this->event))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.events.scanner.index', $this->event))->assertForbidden();
-        $this->actingAs($viewer)->get(route('admin.events.edit', $this->event))->assertForbidden();
+        $this->actingAs($viewer)->get(route('dashboard.events.show', $this->event))->assertOk();
+        $this->actingAs($viewer)->get(route('dashboard.events.reports.index', $this->event))->assertOk();
+        $this->actingAs($viewer)->get(route('dashboard.events.scanner.index', $this->event))->assertForbidden();
+        $this->actingAs($viewer)->get(route('dashboard.events.edit', $this->event))->assertForbidden();
     }
 
     public function test_existing_user_can_be_assigned_from_select(): void
@@ -224,7 +226,6 @@ class EventStaffInviteTest extends TestCase
         Mail::fake();
 
         $staffUser = User::factory()->create();
-        $staffUser->assignRole('organizer');
 
         $this->actingAs($this->admin)
             ->post(route('admin.events.staff.store', $this->event), [
@@ -242,13 +243,13 @@ class EventStaffInviteTest extends TestCase
         Mail::assertSent(OrganizerInviteMail::class);
     }
 
-    public function test_new_organizer_gets_credentials_flash_alongside_email(): void
+    public function test_new_staff_gets_credentials_flash_alongside_email(): void
     {
         Mail::fake();
 
         $response = $this->actingAs($this->admin)
             ->post(route('admin.events.staff.store', $this->event), [
-                'name' => 'Kelvin Organizer',
+                'name' => 'Kelvin Staff',
                 'email' => 'kelvin@example.com',
                 'role' => EventStaffRole::Manager->value,
             ]);
@@ -267,7 +268,7 @@ class EventStaffInviteTest extends TestCase
 
         $response = $this->actingAs($this->admin)
             ->post(route('admin.events.staff.store', $this->event), [
-                'name' => 'Kelvin Organizer',
+                'name' => 'Kelvin Staff',
                 'email' => 'kelvin@example.com',
                 'role' => EventStaffRole::Manager->value,
             ]);
@@ -333,12 +334,36 @@ class EventStaffInviteTest extends TestCase
         $this->assertTrue(Hash::check($credentials['password'], $newHash));
     }
 
+    public function test_owner_can_invite_staff_from_client_event_page(): void
+    {
+        Mail::fake();
+
+        $owner = User::factory()->create();
+        $this->event->update(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)
+            ->post(route('dashboard.events.staff.store', $this->event), [
+                'name' => 'Scanner Jane',
+                'email' => 'scanner@example.com',
+                'role' => EventStaffRole::Scanner->value,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('event_staff', [
+            'event_id' => $this->event->id,
+            'user_id' => User::where('email', 'scanner@example.com')->value('id'),
+            'role' => EventStaffRole::Scanner->value,
+        ]);
+
+        Mail::assertSent(OrganizerInviteMail::class);
+    }
+
     protected function assignStaff(string $email, EventStaffRole $role): \App\Models\EventStaff
     {
         Mail::fake();
 
         $this->actingAs($this->admin)->post(route('admin.events.staff.store', $this->event), [
-            'name' => 'Kelvin Organizer',
+            'name' => 'Kelvin Staff',
             'email' => $email,
             'role' => $role->value,
         ]);
@@ -353,15 +378,14 @@ class EventStaffInviteTest extends TestCase
             ->andThrow(new \RuntimeException('SMTP connection could not be established'));
     }
 
-    protected function makeOrganizer(EventStaffRole $role): User
+    protected function makeStaff(EventStaffRole $role): User
     {
-        $organizer = User::factory()->create();
-        $organizer->assignRole('organizer');
+        $staff = User::factory()->create();
         $this->event->staff()->create([
-            'user_id' => $organizer->id,
+            'user_id' => $staff->id,
             'role' => $role,
         ]);
 
-        return $organizer;
+        return $staff;
     }
 }

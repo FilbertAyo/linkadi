@@ -1,4 +1,4 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6" x-data="guestBulkDelete()">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'guests'])
 
@@ -10,7 +10,7 @@
                         class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">
                     Delete Selected (<span x-text="selected.length"></span>)
                 </button>
-                <a href="{{ route('admin.events.guests.create', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Add Guest</a>
+                <a href="{{ event_route('guests.create', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Add Guest</a>
             </div>
         </div>
 
@@ -39,7 +39,7 @@
         </div>
 
         <div class="bg-white shadow rounded-lg border border-gray-200 overflow-x-auto">
-            <form id="bulk-delete-form" method="POST" action="{{ route('admin.events.guests.bulk-destroy', $event) }}">
+            <form id="bulk-delete-form" method="POST" action="{{ event_route('guests.bulk-destroy', $event) }}">
                 @csrf
                 @method('DELETE')
                 <template x-for="id in selected" :key="id">
@@ -111,8 +111,8 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right text-sm space-x-2">
-                            <a href="{{ route('admin.events.guests.edit', [$event, $guest]) }}" class="text-brand-600 hover:text-brand-800">Edit</a>
-                            <form method="POST" action="{{ route('admin.events.guests.destroy', [$event, $guest]) }}" class="inline" onsubmit="return confirm('Delete this guest?')">
+                            <a href="{{ event_route('guests.edit', [$event, $guest]) }}" class="text-brand-600 hover:text-brand-800">Edit</a>
+                            <form method="POST" action="{{ event_route('guests.destroy', [$event, $guest]) }}" class="inline" onsubmit="return confirm('Delete this guest?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="text-red-600 hover:text-red-800">Delete</button>
                             </form>
@@ -159,4 +159,4 @@
         };
     }
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

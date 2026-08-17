@@ -35,10 +35,6 @@ class AdminMiddleware
             abort(403, 'You do not have permission to access this area.');
         }
 
-        if ($user->isOrganizerOnly() && ! $request->routeIs('admin.events.*')) {
-            abort(403, 'You do not have permission to access this area.');
-        }
-
         if (! $request->routeIs('admin.events.scanner.*')) {
             $userId = $user->id;
             $key = 'admin:'.$request->ip().':'.$userId;

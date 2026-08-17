@@ -45,7 +45,7 @@ class EventGuestImportController extends Controller
 
         ImportGuestsJob::dispatch($guestImport);
 
-        return redirect()->route('admin.events.import.show', $event)
+        return \App\Support\EventWorkspace::redirect('import.show', $event)
             ->with('success', 'Import started. This may take a few minutes for large files.');
     }
 
@@ -54,7 +54,7 @@ class EventGuestImportController extends Controller
         $this->authorize('importGuests', $event);
         abort_unless($import->event_id === $event->id, 404);
 
-        if (!$import->error_report_path) {
+        if (! $import->error_report_path) {
             abort(404);
         }
 
@@ -65,7 +65,7 @@ class EventGuestImportController extends Controller
     {
         $this->authorize('importGuests', $event);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Guests');
 
@@ -142,9 +142,10 @@ class EventGuestImportController extends Controller
 
         try {
             $importService->processImport($import);
+
             return back()->with('success', 'Import processed successfully.');
         } catch (\Throwable $e) {
-            return back()->with('error', 'Import failed: ' . $e->getMessage());
+            return back()->with('error', 'Import failed: '.$e->getMessage());
         }
     }
 
@@ -158,7 +159,7 @@ class EventGuestImportController extends Controller
 
         $count = $deletionService->deleteAllGuests($event, $request->user());
 
-        return redirect()->route('admin.events.import.show', $event)
+        return \App\Support\EventWorkspace::redirect('import.show', $event)
             ->with('success', "Deleted {$count} guest(s) and cleared all import data.");
     }
 }

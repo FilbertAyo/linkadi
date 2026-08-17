@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Mail\EventOwnerInviteMail;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -20,7 +22,10 @@ class EventTypeCrudTest extends TestCase
     {
         parent::setUp();
 
+        Mail::fake();
+
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
+        Role::create(['name' => 'client', 'guard_name' => 'web']);
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
     }
@@ -33,12 +38,13 @@ class EventTypeCrudTest extends TestCase
             ->assertSee('Event Type')
             ->assertSee('Priestly Anniversary')
             ->assertSee('Social Gathering')
-            ->assertSee('Wedding');
+            ->assertSee('Wedding')
+            ->assertSee('Owner Email');
     }
 
     public function test_can_create_wedding_with_bride_and_groom(): void
     {
-        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
             'event_type' => EventType::Wedding->value,
             'bride_name' => 'Amina',
             'groom_name' => 'Juma',
@@ -46,7 +52,7 @@ class EventTypeCrudTest extends TestCase
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Dar es Salaam',
             'rsvp_enabled' => '1',
-        ]);
+        ]));
 
         $event = Event::first();
         $response->assertRedirect(route('admin.events.show', $event));
@@ -56,18 +62,21 @@ class EventTypeCrudTest extends TestCase
         $this->assertSame('Juma', $event->groom_name);
         $this->assertNull($event->person_name);
         $this->assertSame('Amina & Juma', $event->display_name);
+        $this->assertSame($this->admin->id, $event->created_by);
+        $this->assertNotSame($this->admin->id, $event->user_id);
+        Mail::assertSent(EventOwnerInviteMail::class);
     }
 
     public function test_can_create_priestly_anniversary_with_person_name(): void
     {
-        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
             'event_type' => EventType::PriestlyAnniversary->value,
             'person_name' => 'Fr. John Doe',
             'title' => '10 Years of Priestly Service',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'St. Joseph Cathedral',
             'rsvp_enabled' => '1',
-        ]);
+        ]));
 
         $event = Event::first();
         $response->assertRedirect(route('admin.events.show', $event));
@@ -81,13 +90,13 @@ class EventTypeCrudTest extends TestCase
 
     public function test_can_create_social_gathering_without_a_celebrated_person(): void
     {
-        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
             'event_type' => EventType::SocialGathering->value,
             'title' => 'Community Hangout',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'City Park',
             'rsvp_enabled' => '1',
-        ]);
+        ]));
 
         $event = Event::first();
         $response->assertRedirect(route('admin.events.show', $event));
@@ -109,14 +118,14 @@ class EventTypeCrudTest extends TestCase
 
     public function test_can_create_social_gathering_with_optional_group_name(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), [
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
             'event_type' => EventType::SocialGathering->value,
             'person_name' => 'The Book Club',
             'title' => 'Monthly Meetup',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Library',
             'rsvp_enabled' => '1',
-        ])->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors();
 
         $event = Event::first();
         $this->assertSame('The Book Club', $event->person_name);
@@ -125,18 +134,19 @@ class EventTypeCrudTest extends TestCase
 
     public function test_non_wedding_requires_person_name(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), [
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
             'event_type' => EventType::SendOff->value,
             'title' => 'Farewell Celebration',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Hotel',
-        ])->assertSessionHasErrors(['person_name']);
+        ]))->assertSessionHasErrors(['person_name']);
     }
 
     public function test_can_update_event_type_and_people_fields(): void
     {
         $event = Event::create([
             'user_id' => $this->admin->id,
+            'created_by' => $this->admin->id,
             'event_type' => EventType::Wedding,
             'bride_name' => 'Jane',
             'groom_name' => 'John',
@@ -154,6 +164,8 @@ class EventTypeCrudTest extends TestCase
             'venue' => 'Church Hall',
             'status' => EventStatus::Draft->value,
             'rsvp_enabled' => '1',
+            'owner_name' => $this->admin->name,
+            'owner_email' => $this->admin->email,
         ])->assertRedirect(route('admin.events.show', $event->fresh()));
 
         $event->refresh();
@@ -161,5 +173,18 @@ class EventTypeCrudTest extends TestCase
         $this->assertSame('Mama Grace', $event->person_name);
         $this->assertNull($event->bride_name);
         $this->assertNull($event->groom_name);
+        $this->assertSame($this->admin->id, $event->user_id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    protected function ownerPayload(array $payload): array
+    {
+        return array_merge([
+            'owner_name' => 'Amina Owner',
+            'owner_email' => 'amina.owner@example.com',
+        ], $payload);
     }
 }

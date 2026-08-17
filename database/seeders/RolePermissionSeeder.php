@@ -97,7 +97,7 @@ class RolePermissionSeeder extends Seeder
         // Moderator (staff) has same permissions as admin
         $moderatorRole->syncPermissions(Permission::all());
 
-        // Organizers can enter the admin events area; per-event access is EventStaffRole.
+        // Legacy role; event access is now via ownership / event_staff on the client dashboard.
         $organizerRole->syncPermissions(['view events']);
 
         // User role has no admin permissions (default)

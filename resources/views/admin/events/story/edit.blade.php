@@ -1,10 +1,10 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'story'])
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Story Page</h1>
 
-        <form method="POST" action="{{ route('admin.events.story.update', $event) }}" class="bg-white rounded-lg shadow border p-6 space-y-6">
+        <form method="POST" action="{{ event_route('story.update', $event) }}" class="bg-white rounded-lg shadow border p-6 space-y-6">
             @csrf @method('PUT')
 
             <div>
@@ -38,4 +38,4 @@
             <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg">Save Story</button>
         </form>
     </div>
-</x-admin-layout>
+</x-event-workspace-layout>

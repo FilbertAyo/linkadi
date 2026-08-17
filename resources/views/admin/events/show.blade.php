@@ -1,6 +1,8 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'overview'])
+
+        @include('admin.events.partials.invite-credentials')
 
         <div class="mb-6 flex justify-between items-start">
             <div>
@@ -142,6 +144,7 @@
                     <div class="flex justify-between"><dt class="text-gray-500">{{ $event->event_type?->personLabel() ?? 'Name' }}</dt><dd class="text-gray-900">{{ $event->person_name }}</dd></div>
                     @endif
                     <div class="flex justify-between"><dt class="text-gray-500">Venue</dt><dd class="text-gray-900">{{ $event->venue }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Owner</dt><dd class="text-gray-900">{{ $event->owner?->name ?? '—' }}{{ $event->owner?->email ? ' · '.$event->owner->email : '' }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Organizer</dt><dd class="text-gray-900">{{ $event->organizer_name ?? '—' }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Staff</dt><dd class="text-gray-900">{{ number_format($stats['staff_count']) }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Gift Registry</dt><dd class="text-gray-900">{{ number_format($stats['gifts_purchased']) }} / {{ number_format($stats['gifts_count']) }} reserved</dd></div>
@@ -262,4 +265,4 @@
             }
         })();
     </script>
-</x-admin-layout>
+</x-event-workspace-layout>

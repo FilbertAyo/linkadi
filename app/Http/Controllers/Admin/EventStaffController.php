@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventStaff;
 use App\Models\User;
+use App\Services\EventAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class EventStaffController extends Controller
 {
+    public function __construct(protected EventAccessService $eventAccess) {}
+
     public function index(Event $event)
     {
         $this->authorize('manageStaff', $event);
@@ -42,10 +45,15 @@ class EventStaffController extends Controller
 
         if (! empty($validated['user_id'])) {
             $user = User::findOrFail($validated['user_id']);
+            if ($user->isPlatformStaff()) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'Platform staff cannot be assigned as event staff.',
+                ]);
+            }
             $password = null;
             $created = false;
         } else {
-            [$user, $password, $created] = $this->findOrCreateOrganizer(
+            [$user, $password, $created] = $this->eventAccess->findOrCreateClient(
                 $validated['name'],
                 $validated['email'],
             );
@@ -55,10 +63,6 @@ class EventStaffController extends Controller
             throw ValidationException::withMessages([
                 empty($validated['user_id']) ? 'email' : 'user_id' => 'This user is already assigned to this event.',
             ]);
-        }
-
-        if (! $user->canAccessAdminPanel()) {
-            $user->assignRole('organizer');
         }
 
         $staff = $event->staff()->create([
@@ -148,30 +152,6 @@ class EventStaffController extends Controller
     }
 
     /**
-     * @return array{0: User, 1: ?string, 2: bool}
-     */
-    protected function findOrCreateOrganizer(string $name, string $email): array
-    {
-        $existing = User::where('email', $email)->first();
-
-        if ($existing) {
-            return [$existing, null, false];
-        }
-
-        $password = Str::password(12);
-
-        $user = User::withoutEvents(fn () => User::create([
-            'name' => $name,
-            'email' => $email,
-            'password' => $password,
-        ]));
-
-        $user->assignRole('organizer');
-
-        return [$user, $password, true];
-    }
-
-    /**
      * @return array{sent: bool, error: ?string}
      */
     protected function sendInviteEmail(User $user, Event $event, EventStaffRole $role, ?string $password): array
@@ -203,7 +183,7 @@ class EventStaffController extends Controller
     protected function redirectWithFlash(Event $event, User $user, ?string $password, bool $created, array $emailResult)
     {
         $baseMessage = $created
-            ? 'Organizer account created'
+            ? 'Staff account created'
             : 'Staff member assigned';
 
         if ($emailResult['sent']) {

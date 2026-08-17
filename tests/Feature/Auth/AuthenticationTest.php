@@ -64,7 +64,8 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSeeVolt('layout.navigation');
+            ->assertSee('Welcome back')
+            ->assertSee('My Events');
     }
 
     public function test_users_can_logout(): void

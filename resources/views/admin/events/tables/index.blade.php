@@ -1,10 +1,10 @@
-<x-admin-layout>
+<x-event-workspace-layout>
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'tables'])
 
         <h1 class="text-2xl font-bold text-gray-900 mb-6">Table & Seating Management</h1>
 
-        <form method="POST" action="{{ route('admin.events.tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 flex gap-4 items-end">
+        <form method="POST" action="{{ event_route('tables.store', $event) }}" class="bg-white rounded-lg shadow border p-6 mb-8 flex gap-4 items-end">
             @csrf
             <div class="flex-1">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Table Name</label>
@@ -29,7 +29,7 @@
                         <li>{{ $guest->full_name }}</li>
                     @endforeach
                 </ul>
-                <form method="POST" action="{{ route('admin.events.tables.destroy', [$event, $table]) }}" onsubmit="return confirm('Delete table?')">
+                <form method="POST" action="{{ event_route('tables.destroy', [$event, $table]) }}" onsubmit="return confirm('Delete table?')">
                     @csrf @method('DELETE')
                     <button type="submit" class="text-red-600 text-xs">Delete Table</button>
                 </form>
@@ -42,7 +42,7 @@
             <h2 class="font-semibold mb-4">Assign Unassigned Guests</h2>
             <div class="grid sm:grid-cols-2 gap-x-4 gap-y-2">
                 @foreach($unassignedGuests as $guest)
-                <form method="POST" action="{{ route('admin.events.tables.assign', $event) }}" class="flex gap-2 items-center min-w-0">
+                <form method="POST" action="{{ event_route('tables.assign', $event) }}" class="flex gap-2 items-center min-w-0">
                     @csrf
                     <input type="hidden" name="guest_id" value="{{ $guest->id }}">
                     <span class="text-sm w-36 shrink-0 truncate" title="{{ $guest->full_name }}">{{ $guest->full_name }}</span>
@@ -59,4 +59,4 @@
         </div>
         @endif
     </div>
-</x-admin-layout>
+</x-event-workspace-layout>

@@ -147,6 +147,16 @@ class User extends Authenticatable
         return $this->hasMany(EventStaff::class);
     }
 
+    public function ownedEvents(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
+    public function createdEvents(): HasMany
+    {
+        return $this->hasMany(Event::class, 'created_by');
+    }
+
     public function isPlatformStaff(): bool
     {
         return $this->hasAnyRole(['admin', 'moderator']);
@@ -154,7 +164,7 @@ class User extends Authenticatable
 
     public function canAccessAdminPanel(): bool
     {
-        return $this->hasAnyRole(['admin', 'moderator', 'organizer']);
+        return $this->isPlatformStaff();
     }
 
     public function isOrganizerOnly(): bool

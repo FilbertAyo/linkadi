@@ -1,6 +1,6 @@
 @extends('emails.layout')
 
-@section('title', 'Event organizer access')
+@section('title', 'Event staff access')
 @section('header_title', 'Event access on Linkadi')
 
 @push('styles')
@@ -18,9 +18,9 @@
 @section('content')
     <h2>Hi {{ $user->name }},</h2>
 
-    <p>You have been given access to manage <strong>{{ $event->title }}</strong> as <strong>{{ $role->label() }}</strong>.</p>
+    <p>You have been given access to <strong>{{ $event->title }}</strong> as <strong>{{ $role->label() }}</strong>.</p>
 
-    <p>You will only be able to see and work on this event. Other events and admin areas are not available to your account.</p>
+    <p>Sign in to your Linkadi account to open this event from My Events. The same account can also be used for NFC cards and profiles.</p>
 
     @if($password)
         <div class="credentials-box">

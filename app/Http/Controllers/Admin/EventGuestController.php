@@ -93,7 +93,7 @@ class EventGuestController extends Controller
 
         AuditLog::log('event.guest.created', $guest, [], $guest->toArray(), "Guest {$guest->full_name} added.");
 
-        return redirect()->route('admin.events.guests.index', $event)
+        return \App\Support\EventWorkspace::redirect('guests.index', $event)
             ->with('success', 'Guest added successfully with QR invitation.');
     }
 
@@ -132,7 +132,7 @@ class EventGuestController extends Controller
 
         AuditLog::log('event.guest.updated', $guest, $old, $guest->fresh()->toArray(), "Guest {$guest->full_name} updated.");
 
-        return redirect()->route('admin.events.guests.index', $event)
+        return \App\Support\EventWorkspace::redirect('guests.index', $event)
             ->with('success', 'Guest updated successfully.');
     }
 
@@ -143,7 +143,7 @@ class EventGuestController extends Controller
 
         $deletionService->deleteGuests($event, [$guest->id], auth()->user());
 
-        return redirect()->route('admin.events.guests.index', $event)
+        return \App\Support\EventWorkspace::redirect('guests.index', $event)
             ->with('success', 'Guest deleted successfully.');
     }
 
@@ -167,7 +167,7 @@ class EventGuestController extends Controller
 
         $count = $deletionService->deleteGuests($event, $guestIds, $request->user());
 
-        return redirect()->route('admin.events.guests.index', $event)
+        return \App\Support\EventWorkspace::redirect('guests.index', $event)
             ->with('success', "{$count} guest(s) deleted successfully.");
     }
 
