@@ -190,23 +190,5 @@
         </div>
     </section>
 
-    {{-- CTA --}}
-    <section class="section-muted py-20 md:py-32">
-        <div class="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <h2 class="text-3xl font-bold leading-tight text-gray-900 dark:text-white md:text-5xl">
-                Ready to plan your event?
-            </h2>
-            <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-                Get in touch and let us create a memorable digital experience for your wedding or celebration.
-            </p>
-            <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <a href="{{ route('contact') }}" class="landing-btn-primary px-10 py-3.5 text-base shadow-lg shadow-brand-600/30">
-                    Contact Us
-                </a>
-                <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="landing-btn-secondary px-8 py-3.5 text-base">
-                    WhatsApp
-                </a>
-            </div>
-        </div>
-    </section>
+ 
 @endsection
