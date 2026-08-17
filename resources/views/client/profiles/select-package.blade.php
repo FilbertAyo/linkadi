@@ -45,14 +45,6 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($packages as $package)
                     <div class="bg-white rounded-lg shadow-sm border-2 border-gray-200 hover:border-brand-500 hover:shadow-lg transition-all p-6">
-                        @if($package->image)
-                            <img src="{{ $package->image_url }}" alt="{{ $package->name }}" class="w-full h-40 object-cover rounded-lg mb-4">
-                        @else
-                            <div class="w-full h-40 bg-brand-100 rounded-lg mb-4 flex items-center justify-center">
-                                <span class="text-3xl font-bold text-brand-600">{{ substr($package->name, 0, 2) }}</span>
-                            </div>
-                        @endif
-
                         <h3 class="text-xl font-semibold text-gray-900 mb-2">{{ $package->name }}</h3>
                         
                         @if($package->description)

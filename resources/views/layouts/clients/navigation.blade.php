@@ -15,7 +15,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
                     </button>
-                    <span class="text-sm font-medium text-gray-900 p-2">{{ ucfirst(strtolower(explode(' ', trim(Auth::user()->name))[0])) }}</span>
+                    <span class="inline-flex items-center text-sm font-medium text-red-800 bg-red-100 px-3 py-1.5 rounded-md">{{ ucfirst(strtolower(explode(' ', trim(Auth::user()->name))[0])) }}</span>
                     @else
                         <a href="{{ route('login') }}" class="text-gray-800 hover:bg-gray-50 focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-4 lg:px-5 py-2 lg:py-2.5 sm:mr-2 focus:outline-none">Log in</a>
                         <a href="{{ route('register') }}" class="text-white bg-brand-600 hover:bg-brand-700 focus:ring-4 focus:ring-brand-200 font-medium rounded-lg text-sm px-4 lg:px-5 py-2 lg:py-2.5 sm:mr-2 lg:mr-0">Get started</a>

@@ -94,16 +94,6 @@
                 <div class="text-center py-8">
                     <p class="text-gray-500 mb-4">You don't have any profiles yet.</p> <a href="{{ route('profile.builder.create') }}" class="inline-block px-6 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-700"> Create Your First Profile </a>
                 </div> @endif
-            </div> <!-- Packages Section -->
-            <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 border border-gray-200">
-                <div class="mb-6">
-                    <h3 class="text-xl font-bold text-gray-900">Available Packages</h3>
-                </div> @if($packages->isEmpty()) <div class="text-center py-8">
-                    <p class="text-gray-500">No packages available at the moment.</p>
-                </div> @else <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"> @foreach($packages as $package) <div class="flex flex-col p-6 border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow"> <h4 class="text-lg font-semibold text-gray-900 mb-2">{{ $package->name }}</h4> @if($package->description) <p class="text-sm text-gray-600 mb-4 line-clamp-2">{{ Str::limit($package->description, 80) }}</p> @endif <div class="mb-4"> @if($package->type === 'classic') @if($package->pricingTiers->isNotEmpty()) <span class="text-2xl font-bold text-gray-900">From TZS {{ number_format($package->pricingTiers->first()->price_per_unit, 2) }}</span> <span class="text-gray-500">/card</span> @endif @else <span class="text-2xl font-bold text-gray-900">TZS {{ number_format($package->base_price ?? 0, 2) }}</span> @endif </div> @if($package->features && count($package->features) > 0) <ul class="mb-4 space-y-2"> @foreach(array_slice($package->features, 0, 3) as $feature) <li class="flex items-center text-sm text-gray-600"> <svg class="w-4 h-4 mr-2 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                                </svg> {{ $feature }} </li> @endforeach </ul> @endif <div class="mt-auto pt-4"> <a href="{{ route('dashboard.cards.checkout', $package->slug) }}" class="block w-full text-center px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"> Order Now </a> </div>
-                    </div> @endforeach </div> @endif
             </div>
         </div>
 </x-client-layout>

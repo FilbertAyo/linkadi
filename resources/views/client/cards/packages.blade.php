@@ -31,7 +31,7 @@
             </svg>
             <h3 class="mt-2 text-sm font-medium text-gray-900">No packages available</h3>
             <p class="mt-1 text-sm text-gray-500"> NFC card packages are currently unavailable. Please check back later. </p>
-        </div> @else <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2"> @foreach($packages as $package) <div class="relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow"> <!-- Package Image --> @if($package->image) <div class="aspect-w-16 aspect-h-9 bg-gray-200"> <img src="{{ $package->image_url }}" alt="{{ $package->name }}" class="h-48 w-full object-cover"> </div> @endif <!-- Package Content -->
+        </div> @else <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2"> @foreach($packages as $package) <div class="relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow">
                 <div class="flex flex-1 flex-col p-6">
                     <div class="flex-1">
                         <h3 class="text-xl font-semibold text-gray-900"> {{ $package->name }} </h3> @if($package->description) <p class="mt-2 text-sm text-gray-500"> {{ $package->description }} </p> @endif <!-- Pricing -->

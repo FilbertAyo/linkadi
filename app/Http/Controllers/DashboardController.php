@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Package;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -25,11 +24,6 @@ class DashboardController extends Controller
             return redirect()->route('admin.events.index');
         }
 
-        $packages = Package::active()
-            ->ordered()
-            ->with('pricingTiers')
-            ->get();
-
         // Get profiles expiring soon (within 30 days)
         $expiringProfiles = $user->profiles()
             ->where('status', 'published')
@@ -46,6 +40,6 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('dashboard', compact('packages', 'expiringProfiles', 'pendingOrders'));
+        return view('dashboard', compact('expiringProfiles', 'pendingOrders'));
     }
 }
