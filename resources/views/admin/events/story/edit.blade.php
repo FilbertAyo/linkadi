@@ -2,9 +2,9 @@
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'story'])
 
-        <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Story Page</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Event Story Page</h1>
 
-        <form method="POST" action="{{ event_route('story.update', $event) }}" class="bg-white rounded-lg shadow border p-6 space-y-6">
+        <form method="POST" action="{{ event_route('story.update', $event) }}" class="landing-card p-6 space-y-6">
             @csrf @method('PUT')
 
             <div>

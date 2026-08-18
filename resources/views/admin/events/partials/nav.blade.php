@@ -1,35 +1,41 @@
 @props(['event', 'active' => 'overview'])
 
-<nav class="flex flex-wrap gap-2 mb-6 border-b border-gray-200 pb-4">
+@php
+    $tabClass = fn (bool $active) => $active
+        ? 'admin-tab admin-tab-active'
+        : 'admin-tab';
+@endphp
+
+<nav class="mb-6 flex flex-wrap gap-2 border-b border-gray-200 dark:border-neutral-800">
     @can('view', $event)
-        <a href="{{ event_route('show', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'overview' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Overview</a>
+        <a href="{{ event_route('show', $event) }}" class="{{ $tabClass($active === 'overview') }}">Overview</a>
     @endcan
     @can('manageGuests', $event)
-        <a href="{{ event_route('guests.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'guests' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Guests</a>
-        <a href="{{ event_route('qr.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'qr' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">QR Codes</a>
-        <a href="{{ event_route('whatsapp.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'whatsapp' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">WhatsApp</a>
+        <a href="{{ event_route('guests.index', $event) }}" class="{{ $tabClass($active === 'guests') }}">Guests</a>
+        <a href="{{ event_route('qr.index', $event) }}" class="{{ $tabClass($active === 'qr') }}">QR Codes</a>
+        <a href="{{ event_route('whatsapp.index', $event) }}" class="{{ $tabClass($active === 'whatsapp') }}">WhatsApp</a>
     @endcan
     @can('importGuests', $event)
-        <a href="{{ event_route('import.show', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'import' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Import</a>
+        <a href="{{ event_route('import.show', $event) }}" class="{{ $tabClass($active === 'import') }}">Import</a>
     @endcan
     @can('scan', $event)
         @if($event->isScannable())
-            <a href="{{ event_route('scanner.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'scanner' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Scanner</a>
+            <a href="{{ event_route('scanner.index', $event) }}" class="{{ $tabClass($active === 'scanner') }}">Scanner</a>
         @endif
     @endcan
     @can('viewReports', $event)
-        <a href="{{ event_route('reports.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'reports' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Reports</a>
+        <a href="{{ event_route('reports.index', $event) }}" class="{{ $tabClass($active === 'reports') }}">Reports</a>
     @endcan
     @can('manageSettings', $event)
-        <a href="{{ event_route('tables.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'tables' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Tables</a>
-        <a href="{{ event_route('story.edit', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'story' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Story</a>
-        <a href="{{ event_route('gift-registry.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'gift-registry' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Gifts</a>
+        <a href="{{ event_route('tables.index', $event) }}" class="{{ $tabClass($active === 'tables') }}">Tables</a>
+        <a href="{{ event_route('story.edit', $event) }}" class="{{ $tabClass($active === 'story') }}">Story</a>
+        <a href="{{ event_route('gift-registry.index', $event) }}" class="{{ $tabClass($active === 'gift-registry') }}">Gifts</a>
     @endcan
     @can('manageStaff', $event)
-        <a href="{{ event_route('staff.index', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'staff' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Staff</a>
+        <a href="{{ event_route('staff.index', $event) }}" class="{{ $tabClass($active === 'staff') }}">Staff</a>
     @endcan
     @can('update', $event)
-        <a href="{{ event_route('edit', $event) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $active === 'settings' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Settings</a>
+        <a href="{{ event_route('edit', $event) }}" class="{{ $tabClass($active === 'settings') }}">Settings</a>
     @endcan
 </nav>
 
@@ -39,7 +45,7 @@
            aria-label="Open scanner"
            title="Open scanner"
            style="bottom: max(1.25rem, env(safe-area-inset-bottom)); right: max(1.25rem, env(safe-area-inset-right));"
-           class="scanner-fab fixed z-50 inline-flex items-center gap-2 rounded-full bg-brand-600 text-white shadow-xl ring-4 ring-white/70 transition hover:scale-105 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 active:scale-95
+           class="scanner-fab fixed z-50 inline-flex items-center gap-2 rounded-full bg-brand-600 text-white shadow-xl ring-4 ring-white/70 transition hover:scale-105 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 active:scale-95 dark:ring-neutral-900/70
                   px-5 py-3 text-sm font-semibold sm:px-6 sm:py-3.5 sm:text-base">
             <span class="tracking-wide">Scan</span>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true">

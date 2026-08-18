@@ -1,63 +1,63 @@
 <x-admin-layout>
     <div class="pt-6">
         <div class="mb-6">
-            <h1 class="text-3xl font-bold text-gray-900">Profile Management</h1>
-            <p class="text-gray-600 mt-2">Manage client profiles (admin profiles excluded)</p>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Profile Management</h1>
+            <p class="text-gray-600 dark:text-gray-400 mt-2">Manage client profiles (admin profiles excluded)</p>
         </div>
 
         <!-- Search and Filter -->
-        <div class="bg-white shadow rounded-lg p-4 mb-6 border border-gray-200">
+        <div class="landing-card p-4 mb-6">
             <form method="GET" action="{{ route('admin.profiles.index') }}" class="flex gap-4">
                 <div class="flex-1">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by title, slug, email..." class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by title, slug, email..." class="admin-input">
                 </div>
                 <div class="w-48">
-                    <select name="visibility" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900">
+                    <select name="visibility" class="admin-input">
                         <option value="">All Profiles</option>
                         <option value="public" {{ request('visibility') === 'public' ? 'selected' : '' }}>Public</option>
                         <option value="private" {{ request('visibility') === 'private' ? 'selected' : '' }}>Private</option>
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Filter</button>
+                <button type="submit" class="landing-btn-secondary px-4 py-2">Filter</button>
                 @if(request()->hasAny(['search', 'visibility']))
-                    <a href="{{ route('admin.profiles.index') }}" class="px-4 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500">Clear</a>
+                    <a href="{{ route('admin.profiles.index') }}" class="landing-btn-secondary px-4 py-2">Clear</a>
                 @endif
             </form>
         </div>
 
         <!-- Profiles Table -->
-        <div class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
+        <div class="landing-card overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="min-w-full border border-gray-300 divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+                <table class="min-w-full border border-gray-200 dark:border-neutral-700 divide-y divide-gray-200 dark:divide-neutral-800">
+                    <thead class="bg-gray-50 dark:bg-neutral-900">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Profile</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Type</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">User</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Visibility</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Links</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Created</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Profile</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Type</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">User</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Visibility</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Links</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 dark:border-neutral-700">Created</th>
                             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
+                    <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                         @forelse($profiles as $profile)
-                            <tr class="hover:bg-gray-50">
-                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-300">
-                                    <div class="text-sm font-medium text-gray-900">{{ $profile->display_name }}</div>
-                                    <div class="text-sm text-gray-500">{{ $profile->slug }}</div>
+                            <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900">
+                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
+                                    <div class="text-sm font-medium text-gray-900 dark:text-white">{{ $profile->display_name }}</div>
+                                    <div class="text-sm text-gray-500 dark:text-gray-400">{{ $profile->slug }}</div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
                                     <span class="px-2 py-1 text-xs font-medium rounded-full {{ $profile->isBusiness() ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800' }}">
                                         {{ $profile->isBusiness() ? '🏢 Business' : '👤 Individual' }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
                                     <div class="text-sm text-gray-900">{{ $profile->user->name }}</div>
-                                    <div class="text-sm text-gray-500">{{ $profile->user->email }}</div>
+                                    <div class="text-sm text-gray-500 dark:text-gray-400">{{ $profile->user->email }}</div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
                                     <span class="px-2 py-1 text-xs font-medium rounded-full bg-{{ $profile->status_badge_color }}-100 text-{{ $profile->status_badge_color }}-800">
                                         {{ $profile->status_display }}
                                     </span>
@@ -67,22 +67,22 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
                                     <span class="px-2 py-1 text-xs font-medium rounded-full {{ $profile->is_public ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">
                                         {{ $profile->is_public ? '🌐 Public' : '🔒 Private' }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-neutral-700">
                                     {{ $profile->socialLinks->count() }}
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-300">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-neutral-700">
                                     {{ $profile->created_at->format('M d, Y') }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                     <div class="flex justify-end gap-2">
-                                        <a href="{{ route('admin.profiles.show', $profile) }}" class="text-indigo-600 hover:text-indigo-900">View</a>
+                                        <a href="{{ route('admin.profiles.show', $profile) }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">View</a>
                                         @can('update', $profile)
-                                            <a href="{{ route('admin.profiles.edit', $profile) }}" class="text-blue-600 hover:text-blue-900">Edit</a>
+                                            <a href="{{ route('admin.profiles.edit', $profile) }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">Edit</a>
                                         @endcan
                                         <!-- @can('delete', $profile)
                                             <form method="POST" action="{{ route('admin.profiles.destroy', $profile) }}" class="inline" onsubmit="return confirm('Are you sure you want to delete this profile? This action cannot be undone.');">
@@ -111,7 +111,7 @@
                 </table>
             </div>
             @if($profiles->hasPages())
-                <div class="px-6 py-4 border-t border-gray-200">
+                <div class="px-6 py-4 border-t border-gray-200 dark:border-neutral-800">
                     {{ $profiles->links() }}
                 </div>
             @endif

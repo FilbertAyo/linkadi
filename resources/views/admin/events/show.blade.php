@@ -6,38 +6,38 @@
 
         <div class="mb-6 flex justify-between items-start">
             <div>
-                <h1 class="text-3xl font-bold text-gray-900">{{ $event->title }}</h1>
-                <p class="text-gray-600 mt-1">{{ $event->display_name }} · {{ $event->event_date->format('l, M d, Y h:i A') }}</p>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ $event->title }}</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $event->display_name }} · {{ $event->event_date->format('l, M d, Y h:i A') }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
-                    <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type?->label() ?? 'Event' }}</span>
+                    <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:text-gray-300">{{ $event->event_type?->label() ?? 'Event' }}</span>
                     <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
                 </div>
             </div>
             @if(in_array($event->status->value, ['published', 'active', 'completed']))
             <a href="{{ route('event.story', $event) }}" target="_blank" class="text-sm text-brand-600 hover:text-brand-800">View Public Page</a>
             @else
-            <span class="text-sm text-gray-400">Publish event to enable public page</span>
+            <span class="text-sm text-gray-400 dark:text-gray-500">Publish event to enable public page</span>
             @endif
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">Total Guests</p>
-                <p class="text-2xl font-bold text-gray-900">{{ number_format($stats['total_guests']) }}</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Total Guests</p>
+                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['total_guests']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ number_format($stats['expected_heads']) }} expected headcount</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">Invites Sent</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Invites Sent</p>
                 <p class="text-2xl font-bold text-brand-600">{{ number_format($stats['invites_sent']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ $stats['invite_rate'] }}% received · {{ number_format($stats['invites_pending']) }} pending</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">RSVP Attending</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">RSVP Attending</p>
                 <p class="text-2xl font-bold text-blue-600">{{ number_format($stats['rsvp_attending']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ $stats['rsvp_rate'] }}% responded</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">Arrived</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Arrived</p>
                 <p class="text-2xl font-bold text-green-600">{{ number_format($stats['totalArrived']) }} <span class="text-sm text-gray-400 font-normal">/ {{ number_format($stats['expectedHeads'] ?? $stats['expected_heads'] ?? 0) }}</span></p>
                 <p class="text-xs text-gray-400 mt-1">
                     {{ $stats['arrival_rate'] }}% arrival rate
@@ -46,94 +46,94 @@
                     @endif
                 </p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">Contributions</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Contributions</p>
                 <p class="text-2xl font-bold text-brand-600">TZS {{ number_format($stats['totalContributions'], 0) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ number_format($stats['contributor_count']) }} contributor(s)</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">With Phone</p>
-                <p class="text-2xl font-bold text-gray-900">{{ number_format($stats['with_phone']) }}</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">With Phone</p>
+                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['with_phone']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ number_format($stats['without_phone']) }} without phone</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">Seated Guests</p>
-                <p class="text-2xl font-bold text-gray-900">{{ number_format($stats['seated_guests']) }}</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Seated Guests</p>
+                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['seated_guests']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ number_format($stats['unseated_guests']) }} unassigned</p>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
-                <p class="text-sm text-gray-500">QR Codes</p>
-                <p class="text-2xl font-bold text-gray-900">{{ number_format($stats['with_qr']) }}</p>
+            <div class="landing-card p-4 border-gray-200 dark:border-neutral-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">QR Codes</p>
+                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['with_qr']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ number_format($stats['vip_guests']) }} VIP guest(s)</p>
             </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">Not Attending</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Not Attending</p>
                 <p class="text-lg font-semibold text-red-600">{{ number_format($stats['rsvp_not_attending']) }}</p>
             </div>
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">RSVP Maybe</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">RSVP Maybe</p>
                 <p class="text-lg font-semibold text-amber-600">{{ number_format($stats['rsvp_maybe']) }}</p>
             </div>
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">RSVP Pending</p>
-                <p class="text-lg font-semibold text-gray-700">{{ number_format($stats['rsvp_pending']) }}</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">RSVP Pending</p>
+                <p class="text-lg font-semibold text-gray-700 dark:text-gray-300">{{ number_format($stats['rsvp_pending']) }}</p>
             </div>
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">Single / Double</p>
-                <p class="text-lg font-semibold text-gray-900">{{ number_format($stats['single_guests']) }} / {{ number_format($stats['double_guests']) }}</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Single / Double</p>
+                <p class="text-lg font-semibold text-gray-900 dark:text-white">{{ number_format($stats['single_guests']) }} / {{ number_format($stats['double_guests']) }}</p>
             </div>
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">Avg Contribution</p>
-                <p class="text-lg font-semibold text-gray-900">TZS {{ number_format($stats['average_contribution'], 0) }}</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Avg Contribution</p>
+                <p class="text-lg font-semibold text-gray-900 dark:text-white">TZS {{ number_format($stats['average_contribution'], 0) }}</p>
             </div>
-            <div class="bg-white p-4 rounded-lg border border-gray-200">
-                <p class="text-xs text-gray-500">Tables / Capacity</p>
-                <p class="text-lg font-semibold text-gray-900">{{ number_format($stats['tables_count']) }} / {{ number_format($stats['table_capacity']) }}</p>
+            <div class="landing-card p-4">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Tables / Capacity</p>
+                <p class="text-lg font-semibold text-gray-900 dark:text-white">{{ number_format($stats['tables_count']) }} / {{ number_format($stats['table_capacity']) }}</p>
             </div>
         </div>
 
         <div class="grid md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">RSVP Status</h2>
                 <div class="h-56"><canvas id="rsvpChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">Attendance</h2>
                 <div class="h-56"><canvas id="attendanceChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">Invites Received</h2>
                 <div class="h-56"><canvas id="invitesChart"></canvas></div>
             </div>
         </div>
 
         <div class="grid md:grid-cols-2 gap-6 mb-8">
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-1">Check-ins</h2>
                 <p class="text-xs text-gray-400 mb-4">Last 14 days</p>
                 <div class="h-64"><canvas id="checkInsChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-1">Contributions</h2>
                 <p class="text-xs text-gray-400 mb-4">Last 14 days (TZS)</p>
                 <div class="h-64"><canvas id="contributionsChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-1">Invites Sent</h2>
                 <p class="text-xs text-gray-400 mb-4">Last 14 days</p>
                 <div class="h-64"><canvas id="invitesTrendChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">Guest Category</h2>
                 <div class="h-64"><canvas id="categoryChart"></canvas></div>
             </div>
         </div>
 
         <div class="grid md:grid-cols-2 gap-6 mb-8">
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">Event Details</h2>
                 <dl class="space-y-2 text-sm">
                     <div class="flex justify-between"><dt class="text-gray-500">Type</dt><dd class="text-gray-900">{{ $event->event_type?->label() ?? 'Event' }}</dd></div>
@@ -155,11 +155,11 @@
                 </dl>
             </div>
             @if($event->poster_url)
-            <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+            <div class="landing-card overflow-hidden">
                 <img src="{{ $event->poster_url }}" alt="Event poster" class="w-full h-64 object-cover">
             </div>
             @elseif(! empty($stats['charts']['vip']['data']))
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6">
+            <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">VIP Categories</h2>
                 <div class="h-64"><canvas id="vipChart"></canvas></div>
             </div>
@@ -167,7 +167,7 @@
         </div>
 
         @if($event->poster_url && ! empty($stats['charts']['vip']['data']))
-        <div class="bg-white rounded-lg shadow border border-gray-200 p-6 mb-8">
+        <div class="landing-card p-6 mb-8">
             <h2 class="font-semibold text-gray-900 mb-4">VIP Categories</h2>
             <div class="h-64 max-w-xl mx-auto"><canvas id="vipChart"></canvas></div>
         </div>

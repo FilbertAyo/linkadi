@@ -2,15 +2,15 @@
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'staff'])
 
-        <h1 class="text-2xl font-bold text-gray-900 mb-6">Event Staff</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Event Staff</h1>
 
         @include('admin.events.partials.invite-credentials')
 
         <div class="mb-8">
-            <form method="POST" action="{{ event_route('staff.store', $event) }}" class="bg-white rounded-lg shadow border p-6 space-y-4">
+            <form method="POST" action="{{ event_route('staff.store', $event) }}" class="landing-card p-6 space-y-4">
                 @csrf
-                <h2 class="text-lg font-semibold text-gray-900">Invite staff</h2>
-                <p class="text-sm text-gray-600">Creates or reuses a client account, assigns them to this event, and emails their login details.</p>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Invite staff</h2>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Creates or reuses a client account, assigns them to this event, and emails their login details.</p>
                 <div class="grid md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
@@ -39,9 +39,9 @@
             </form>
         </div>
 
-        <div class="bg-white rounded-lg shadow border overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+        <div class="landing-card overflow-hidden">
+            <table class="admin-table dark:divide-neutral-800">
+                <thead class="bg-gray-50 dark:bg-neutral-900">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
@@ -49,7 +49,7 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                     @forelse($staff as $member)
                     <tr>
                         <td class="px-4 py-3 text-sm">{{ $member->user->name }}</td>

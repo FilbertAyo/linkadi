@@ -3,17 +3,17 @@
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'scanner'])
 
         <div class="grid grid-cols-3 gap-2 mb-4 max-w-lg mx-auto">
-            <div class="bg-white p-3 rounded-lg shadow border text-center">
+            <div class="landing-card p-3 text-center">
                 <p class="text-[11px] text-gray-500 uppercase tracking-wide">Arrived</p>
                 <p class="text-2xl font-bold text-green-600" x-text="stats.totalArrived">{{ $stats['totalArrived'] }}</p>
             </div>
-            <div class="bg-white p-3 rounded-lg shadow border text-center">
+            <div class="landing-card p-3 text-center">
                 <p class="text-[11px] text-gray-500 uppercase tracking-wide">Pending</p>
-                <p class="text-2xl font-bold text-gray-700" x-text="stats.totalPending">{{ $stats['totalPending'] }}</p>
+                <p class="text-2xl font-bold text-gray-700 dark:text-gray-300" x-text="stats.totalPending">{{ $stats['totalPending'] }}</p>
             </div>
-            <div class="bg-white p-3 rounded-lg shadow border text-center">
+            <div class="landing-card p-3 text-center">
                 <p class="text-[11px] text-gray-500 uppercase tracking-wide">Invited</p>
-                <p class="text-2xl font-bold text-gray-900"
+                <p class="text-2xl font-bold text-gray-900 dark:text-white"
                    x-text="stats.expectedHeads ?? stats.totalInvited">{{ $stats['expectedHeads'] ?? $stats['totalInvited'] }}</p>
             </div>
         </div>
@@ -75,18 +75,18 @@
                     <template x-for="guest in searchResults" :key="guest.uuid">
                         <li>
                             <button type="button" @click="selectGuest(guest)"
-                                    class="w-full text-left px-4 py-3 hover:bg-gray-50 active:bg-gray-100">
+                                    class="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-neutral-900 active:bg-gray-100">
                                 <p class="font-semibold text-gray-900 break-words" x-text="guest.full_name"></p>
                                 <p class="text-xs mt-0.5">
                                     <span class="font-medium" x-text="guestLabel(guest)"></span>
-                                    <span class="text-gray-400"> — </span>
+                                    <span class="text-gray-400 dark:text-gray-500"> — </span>
                                     <span :class="guestStatusClass(guest)" x-text="guestStatusLabel(guest)"></span>
                                 </p>
                                 <p class="text-[11px] text-gray-400 font-mono mt-0.5" x-text="guest.guest_code"></p>
                             </button>
                         </li>
                     </template>
-                    <li x-show="searchResults.length === 0" class="px-4 py-3 text-sm text-gray-500">No matching guests</li>
+                    <li x-show="searchResults.length === 0" class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">No matching guests</li>
                 </ul>
             </div>
         </div>
@@ -134,11 +134,11 @@
 
                 <template x-if="result?.guest">
                     <div class="p-6 text-center space-y-2">
-                        <p class="text-2xl font-bold text-gray-900 break-words" x-text="result.guest.name"></p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white break-words" x-text="result.guest.name"></p>
                         <p class="text-xs text-gray-400 font-mono" x-text="result.guest.guest_code"></p>
                         <div class="flex justify-center gap-2 flex-wrap mt-2">
                             <template x-if="result.guest.category">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700"
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:text-gray-300"
                                       x-text="result.guest.category"></span>
                             </template>
                             <template x-if="result.guest.vip_category">
@@ -147,14 +147,14 @@
                             </template>
                         </div>
                         <template x-if="result.checked_in_at">
-                            <p class="text-xs text-gray-500 pt-2">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 pt-2">
                                 Checked in <span x-text="formatTime(result.checked_in_at)"></span>
                             </p>
                         </template>
                     </div>
                 </template>
 
-                <div class="p-4 bg-gray-50 border-t">
+                <div class="p-4 bg-gray-50 dark:bg-neutral-900 border-t">
                     <button @click="nextScan()"
                             class="w-full py-4 rounded-xl text-lg font-semibold shadow-sm active:scale-95 transition bg-gray-200 text-gray-800 hover:bg-gray-300">
                         Next Scan
@@ -181,11 +181,11 @@
                             : 'How many guests arrived?'"></p>
                 </div>
                 <div class="p-6 text-center">
-                    <p class="text-2xl font-bold text-gray-900 break-words" x-text="promptGuest?.name || promptGuest?.full_name"></p>
+                    <p class="text-2xl font-bold text-gray-900 dark:text-white break-words" x-text="promptGuest?.name || promptGuest?.full_name"></p>
                     <p class="text-xs text-gray-400 font-mono mt-1" x-text="promptGuest?.guest_code"></p>
                     <div class="flex justify-center gap-2 flex-wrap mt-2">
                         <template x-if="promptGuest?.category">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700"
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:text-gray-300"
                                   x-text="promptGuest.category"></span>
                         </template>
                         <template x-if="promptGuest?.vip_category">
@@ -194,7 +194,7 @@
                         </template>
                     </div>
                 </div>
-                <div class="p-4 bg-gray-50 border-t grid gap-2"
+                <div class="p-4 bg-gray-50 dark:bg-neutral-900 border-t grid gap-2"
                      :class="promptRemaining >= 2 ? 'grid-cols-2' : 'grid-cols-1'">
                     <template x-if="promptRemaining >= 1">
                         <button type="button" @click="choosePromptArrival(1)" :disabled="processing"
@@ -225,16 +225,16 @@
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
                 <div class="p-6 text-center">
                     <p class="text-xs uppercase tracking-wide text-gray-400 font-medium">Check in this guest?</p>
-                    <p class="text-2xl font-bold text-gray-900 break-words mt-2" x-text="confirmGuest?.full_name"></p>
+                    <p class="text-2xl font-bold text-gray-900 dark:text-white break-words mt-2" x-text="confirmGuest?.full_name"></p>
                     <p class="text-xs text-gray-400 font-mono mt-1" x-text="confirmGuest?.guest_code"></p>
                     <p class="text-sm mt-3">
                         <span class="font-medium" x-text="confirmGuest ? guestLabel(confirmGuest) : ''"></span>
-                        <span class="text-gray-400"> — </span>
+                        <span class="text-gray-400 dark:text-gray-500"> — </span>
                         <span :class="confirmGuest ? guestStatusClass(confirmGuest) : ''"
                               x-text="confirmGuest ? guestStatusLabel(confirmGuest) : ''"></span>
                     </p>
                 </div>
-                <div class="p-4 bg-gray-50 border-t grid grid-cols-2 gap-2">
+                <div class="p-4 bg-gray-50 dark:bg-neutral-900 border-t grid grid-cols-2 gap-2">
                     <button type="button" @click="cancelConfirm()"
                             class="py-3 rounded-xl text-sm font-semibold bg-gray-200 text-gray-800">
                         Cancel

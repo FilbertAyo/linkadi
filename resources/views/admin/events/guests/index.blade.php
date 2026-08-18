@@ -3,18 +3,18 @@
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'guests'])
 
         <div class="mb-6 flex justify-between items-center flex-wrap gap-3">
-            <h1 class="text-2xl font-bold text-gray-900">Guests</h1>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Guests</h1>
             <div class="flex gap-2">
                 <button type="button" x-show="selected.length > 0" x-cloak
                         @click="submitBulkDelete()"
                         class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">
                     Delete Selected (<span x-text="selected.length"></span>)
                 </button>
-                <a href="{{ event_route('guests.create', $event) }}" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Add Guest</a>
+                <a href="{{ event_route('guests.create', $event) }}" class="landing-btn-primary px-4 py-2">Add Guest</a>
             </div>
         </div>
 
-        <div class="bg-white shadow rounded-lg p-4 mb-6 border border-gray-200">
+        <div class="landing-card p-4 mb-6">
             <form method="GET" class="flex flex-wrap gap-3">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search guests..." class="flex-1 min-w-[180px] px-4 py-2 border rounded-lg">
                 <select name="checked_in" class="px-4 py-2 border rounded-lg text-sm">
@@ -34,11 +34,11 @@
                     <option value="sent" {{ request('invite') === 'sent' ? 'selected' : '' }}>Invite sent</option>
                     <option value="not_sent" {{ request('invite') === 'not_sent' ? 'selected' : '' }}>Not sent</option>
                 </select>
-                <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg text-sm">Filter</button>
+                <button type="submit" class="landing-btn-secondary px-4 py-2 text-sm">Filter</button>
             </form>
         </div>
 
-        <div class="bg-white shadow rounded-lg border border-gray-200 overflow-x-auto">
+        <div class="landing-card overflow-x-auto">
             <form id="bulk-delete-form" method="POST" action="{{ event_route('guests.bulk-destroy', $event) }}">
                 @csrf
                 @method('DELETE')
@@ -46,11 +46,11 @@
                     <input type="hidden" name="guest_ids[]" :value="id">
                 </template>
             </form>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+            <table class="admin-table dark:divide-neutral-800">
+                <thead class="bg-gray-50 dark:bg-neutral-900">
                     <tr>
                         <th class="px-4 py-3 w-10">
-                            <input type="checkbox" class="rounded border-gray-300"
+                            <input type="checkbox" class="rounded border-gray-200 dark:border-neutral-700"
                                    :checked="allSelected" @change="toggleAll($event.target.checked)"
                                    @if($guests->isEmpty()) disabled @endif>
                         </th>
@@ -66,11 +66,11 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                     @forelse($guests as $guest)
-                    <tr class="hover:bg-gray-50">
+                    <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900">
                         <td class="px-4 py-3">
-                            <input type="checkbox" class="rounded border-gray-300"
+                            <input type="checkbox" class="rounded border-gray-200 dark:border-neutral-700"
                                    value="{{ $guest->id }}"
                                    :checked="selected.includes('{{ $guest->id }}')"
                                    @change="toggleGuest('{{ $guest->id }}', $event.target.checked)">
@@ -84,17 +84,17 @@
                             @if($guest->latestWhatsAppInvitation)
                                 <span class="text-green-600 font-medium">Sent</span>
                                 @if($guest->latestWhatsAppInvitation->sent_at)
-                                    <p class="text-xs text-gray-400">{{ $guest->latestWhatsAppInvitation->sent_at->diffForHumans() }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ $guest->latestWhatsAppInvitation->sent_at->diffForHumans() }}</p>
                                 @endif
                             @else
-                                <span class="text-gray-400">Not sent</span>
+                                <span class="text-gray-400 dark:text-gray-500">Not sent</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-sm">
                             @if($guest->rsvp)
                                 <span class="px-2 py-0.5 text-xs rounded-full {{ $guest->rsvp->status->badgeColor() }}">{{ $guest->rsvp->status->label() }}</span>
                             @else
-                                <span class="text-gray-400">Pending</span>
+                                <span class="text-gray-400 dark:text-gray-500">Pending</span>
                             @endif
                         </td>
                       
@@ -107,7 +107,7 @@
                             @elseif($status === \App\Models\Guest::CHECKIN_STATUS_PARTIAL)
                                 <span class="text-amber-600 font-medium">Partial ({{ $guest->arrived_count }}/{{ $guest->party_size }})</span>
                             @else
-                                <span class="text-gray-400">Pending{{ $guest->party_size > 1 ? " (0/{$guest->party_size})" : '' }}</span>
+                                <span class="text-gray-400 dark:text-gray-500">Pending{{ $guest->party_size > 1 ? " (0/{$guest->party_size})" : '' }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right text-sm space-x-2">

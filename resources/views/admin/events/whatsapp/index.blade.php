@@ -10,22 +10,22 @@
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'whatsapp'])
 
         <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">WhatsApp Send Preview</h1>
-            <p class="text-sm text-gray-500 mt-1">Preview and send invitations one guest at a time via WhatsApp</p>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">WhatsApp Send Preview</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Preview and send invitations one guest at a time via WhatsApp</p>
         </div>
 
         <div class="flex flex-row gap-4 mb-6">
             <div class="bg-white rounded-lg border p-4 text-center flex-1">
                 <p class="text-2xl font-bold">{{ $stats['total'] }}</p>
-                <p class="text-xs text-gray-500">Total Guests</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Total Guests</p>
             </div>
             <div class="bg-white rounded-lg border p-4 text-center flex-1">
                 <p class="text-2xl font-bold text-green-600">{{ $stats['with_phone'] }}</p>
-                <p class="text-xs text-gray-500">With Phone</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">With Phone</p>
             </div>
             <div class="bg-white rounded-lg border p-4 text-center flex-1">
                 <p class="text-2xl font-bold text-brand-600">{{ $stats['sent'] }}</p>
-                <p class="text-xs text-gray-500">Sent via WhatsApp</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Sent via WhatsApp</p>
             </div>
         </div>
    
@@ -69,14 +69,14 @@
                     <div class="divide-y divide-gray-100 max-h-[560px] overflow-y-auto">
                         @forelse($guests as $guest)
                         <div x-data="{ revoked: false, revoking: false }"
-                             class="relative w-full px-4 py-3 hover:bg-gray-50 transition-colors"
+                             class="relative w-full px-4 py-3 hover:bg-gray-50 dark:hover:bg-neutral-900 transition-colors"
                              :class="selectedGuestId === '{{ $guest->uuid }}' ? 'bg-brand-50 border-l-4 border-brand-600' : ''">
                             <div class="flex justify-between items-start gap-3">
                                 <button type="button"
                                     @click="selectGuest('{{ $guest->uuid }}', '{{ addslashes($guest->full_name) }}', '{{ $guest->phone ?? '' }}', {{ $guest->qrCode ? 'true' : 'false' }}, {{ $guest->invitations->isNotEmpty() ? 'true' : 'false' }})"
                                     class="flex-1 text-left min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 truncate">{{ $guest->full_name }}</p>
-                                    <p class="text-xs text-gray-500">{{ $guest->guest_code }}</p>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $guest->full_name }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $guest->guest_code }}</p>
                                 </button>
                                 <div class="text-right shrink-0">
                                     @if($guest->phone)
@@ -86,14 +86,14 @@
                                     @endif
                                     @if($guest->invitations->isNotEmpty())
                                         <div x-show="!revoked" class="mt-0.5 flex items-center justify-end gap-2">
-                                            <p class="text-xs text-gray-400">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
+                                            <p class="text-xs text-gray-400 dark:text-gray-500">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
                                             <button type="button"
                                                 x-show="!revoking"
                                                 @click.stop="revoking = true; revokeGuestSent('{{ $guest->uuid }}', () => { revoked = true }).finally(() => revoking = false)"
                                                 class="text-xs text-red-600 hover:underline">
                                                 Undo
                                             </button>
-                                            <span x-show="revoking" x-cloak class="text-xs text-gray-400">Undoing…</span>
+                                            <span x-show="revoking" x-cloak class="text-xs text-gray-400 dark:text-gray-500">Undoing…</span>
                                         </div>
                                         <p x-show="revoked" x-cloak class="text-xs text-gray-400 mt-0.5">Not sent</p>
                                     @endif
@@ -162,7 +162,7 @@
                     </div>
 
                     {{-- Actions --}}
-                    <div class="border-t p-4 bg-gray-50 space-y-3">
+                    <div class="border-t p-4 bg-gray-50 dark:bg-neutral-900 space-y-3">
                         <div x-show="previewUrl" class="bg-white border rounded-lg px-3 py-2">
                             <p class="text-xs text-gray-400 mb-0.5">Invitation link in message</p>
                             <p class="text-sm font-mono text-brand-600 break-all" x-text="previewUrl"></p>
@@ -193,7 +193,7 @@
                             <button type="button"
                                 @click="copyMessage()"
                                 :disabled="!previewMessage"
-                                class="px-4 py-3 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-40">
+                                class="px-4 py-3 border border-gray-200 dark:border-neutral-700 rounded-lg text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-40">
                                 Copy Message
                             </button>
                         </div>

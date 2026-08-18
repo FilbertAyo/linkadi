@@ -2,13 +2,13 @@
     <div class="pt-6">
         <div class="mb-6 flex justify-between items-center">
             <div>
-                <h1 class="text-3xl font-bold text-gray-900">Profile Details</h1>
-                <p class="text-gray-600 mt-2">View profile information and activity</p>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Profile Details</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">View profile information and activity</p>
             </div>
 
             <div class="flex gap-2 flex-wrap">
                 @can('update', $profile)
-                    <a href="{{ route('admin.profiles.edit', $profile) }}" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                    <a href="{{ route('admin.profiles.edit', $profile) }}" class="landing-btn-primary px-4 py-2">
                         Edit Profile
                     </a>
                 @endcan
@@ -40,7 +40,7 @@
                     </form>
                 @endif
 
-                <a href="{{ route('admin.profiles.index') }}" class="px-4 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500">
+                <a href="{{ route('admin.profiles.index') }}" class="landing-btn-secondary px-4 py-2">
                     Back to List
                 </a>
             </div>
@@ -49,8 +49,8 @@
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <!-- Profile Information -->
             <div class="lg:col-span-2 space-y-6">
-                <div class="bg-white shadow rounded-lg border border-gray-200 p-6">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4">Profile Information</h2>
+                <div class="landing-card p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Profile Information</h2>
 
                     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
@@ -77,7 +77,7 @@
                             <dt class="text-sm font-medium text-gray-500">Website</dt>
                             <dd class="mt-1 text-sm text-gray-900">
                                 @if($profile->website)
-                                    <a href="{{ $profile->website }}" target="_blank" class="text-indigo-600 hover:text-indigo-900">
+                                    <a href="{{ $profile->website }}" target="_blank" class="text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
                                         {{ $profile->website }}
                                     </a>
                                 @else
@@ -96,7 +96,7 @@
                         <div>
                             <dt class="text-sm font-medium text-gray-500">Public URL</dt>
                             <dd class="mt-1 text-sm text-gray-900">
-                                <a href="{{ $profile->public_url }}" target="_blank" class="text-indigo-600 hover:text-indigo-900">
+                                <a href="{{ $profile->public_url }}" target="_blank" class="text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
                                     {{ $profile->public_url }}
                                 </a>
                             </dd>
@@ -112,17 +112,17 @@
                 </div>
 
                 @if($profile->socialLinks->count() > 0)
-                    <div class="bg-white shadow rounded-lg border border-gray-200 p-6">
-                        <h2 class="text-xl font-bold text-gray-900 mb-4">
+                    <div class="landing-card p-6">
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">
                             Social Links ({{ $profile->socialLinks->count() }})
                         </h2>
 
                         <div class="space-y-2">
                             @foreach($profile->socialLinks as $link)
-                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-neutral-900 rounded-lg">
                                     <div>
-                                        <p class="text-sm font-medium text-gray-900">{{ $link->platform }}</p>
-                                        <p class="text-sm text-gray-500">{{ $link->url }}</p>
+                                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $link->platform }}</p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ $link->url }}</p>
                                     </div>
                                 </div>
                             @endforeach
@@ -137,8 +137,8 @@
                     'profileUrl' => url(route('admin.profiles.show', $profile))
                 ])
 
-                <div class="bg-white shadow rounded-lg border border-gray-200 p-6">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4">User Information</h2>
+                <div class="landing-card p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">User Information</h2>
                     <dl class="space-y-3">
                         <div>
                             <dt class="text-sm font-medium text-gray-500">Name</dt>
@@ -155,20 +155,20 @@
                     </dl>
                 </div>
 
-                <div class="bg-white shadow rounded-lg border border-gray-200 p-6">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4">Recent Activity</h2>
+                <div class="landing-card p-6">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Recent Activity</h2>
 
                     <div class="space-y-4">
                         @forelse($auditLogs as $log)
                             <div class="border-l-4 border-indigo-500 pl-4">
-                                <p class="text-sm font-medium text-gray-900">{{ $log->action }}</p>
-                                <p class="text-xs text-gray-500">{{ $log->created_at->diffForHumans() }}</p>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $log->action }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $log->created_at->diffForHumans() }}</p>
                                 @if($log->description)
-                                    <p class="text-xs text-gray-600 mt-1">{{ $log->description }}</p>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ $log->description }}</p>
                                 @endif
                             </div>
                         @empty
-                            <p class="text-sm text-gray-500">No activity recorded</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">No activity recorded</p>
                         @endforelse
                     </div>
                 </div>

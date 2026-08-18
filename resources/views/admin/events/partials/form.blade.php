@@ -25,7 +25,7 @@
     method="POST"
     action="{{ $isEdit ? event_route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
-    class="bg-white shadow rounded-lg border border-gray-200 p-6 space-y-6"
+    class="landing-card p-6 space-y-6"
     x-data="eventForm(@js($selectedType), @js($typeMeta))"
 >
     @csrf
@@ -33,22 +33,22 @@
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Event Type *</label>
-        <select name="event_type" x-model="eventType" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <select name="event_type" x-model="eventType" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
             @foreach(EventType::cases() as $type)
                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
             @endforeach
         </select>
-        <p class="mt-1 text-xs text-gray-500">Weddings ask for bride &amp; groom. Most other types ask for one person. Social gatherings can skip that — they are for a group.</p>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Weddings ask for bride &amp; groom. Most other types ask for one person. Social gatherings can skip that — they are for a group.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="requiresCouple" x-cloak>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Bride Name *</label>
-            <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Groom Name *</label>
-            <input type="text" name="groom_name" value="{{ old('groom_name', $event?->groom_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="text" name="groom_name" value="{{ old('groom_name', $event?->groom_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
     </div>
 
@@ -57,58 +57,58 @@
             <span x-text="personLabel"></span>
             <span x-show="requiresPerson"> *</span>
         </label>
-        <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="requiresPerson" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-        <p class="mt-1 text-xs text-gray-500" x-show="personHint" x-text="personHint"></p>
+        <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="requiresPerson" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="personHint" x-text="personHint"></p>
     </div>
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Event Title *</label>
-        <input type="text" name="title" value="{{ old('title', $event?->title ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <input type="text" name="title" value="{{ old('title', $event?->title ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
     </div>
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-        <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
+        <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Event Date *</label>
-            <input type="datetime-local" name="event_date" value="{{ old('event_date', $event?->event_date?->format('Y-m-d\TH:i') ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="datetime-local" name="event_date" value="{{ old('event_date', $event?->event_date?->format('Y-m-d\TH:i') ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Contribution Deadline</label>
-            <input type="date" name="contribution_deadline" value="{{ old('contribution_deadline', $event?->contribution_deadline?->format('Y-m-d') ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="date" name="contribution_deadline" value="{{ old('contribution_deadline', $event?->contribution_deadline?->format('Y-m-d') ?? '') }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
     </div>
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Venue *</label>
-        <input type="text" name="venue" value="{{ old('venue', $event?->venue ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <input type="text" name="venue" value="{{ old('venue', $event?->venue ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
     </div>
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Location Map URL</label>
-        <input type="url" name="location_map_url" value="{{ old('location_map_url', $event?->location_map_url ?? '') }}" placeholder="https://maps.google.com/..." class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <input type="url" name="location_map_url" value="{{ old('location_map_url', $event?->location_map_url ?? '') }}" placeholder="https://maps.google.com/..." class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
     </div>
 
     @if(auth()->user()?->isPlatformStaff())
     <div class="rounded-lg border border-brand-100 bg-brand-50/40 p-4 space-y-4">
         <div>
-            <h2 class="text-sm font-semibold text-gray-900">Event owner</h2>
-            <p class="text-xs text-gray-600 mt-1">This person receives a client account and manages the event from their dashboard.</p>
+            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Event owner</h2>
+            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">This person receives a client account and manages the event from their dashboard.</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
-                <input type="text" name="owner_name" value="{{ old('owner_name', $event?->owner?->name ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <input type="text" name="owner_name" value="{{ old('owner_name', $event?->owner?->name ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
                 @error('owner_name')
                     <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                 @enderror
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Owner Email *</label>
-                <input type="email" name="owner_email" value="{{ old('owner_email', $event?->owner?->email ?? '') }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <input type="email" name="owner_email" value="{{ old('owner_email', $event?->owner?->email ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
                 @error('owner_email')
                     <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                 @enderror
@@ -120,11 +120,11 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Organizer Name</label>
-            <input type="text" name="organizer_name" value="{{ old('organizer_name', $event?->organizer_name ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="text" name="organizer_name" value="{{ old('organizer_name', $event?->organizer_name ?? '') }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Contact Numbers</label>
-            <textarea name="contact_phones" rows="2" placeholder="One per line or comma-separated" class="w-full px-4 py-2 border border-gray-300 rounded-lg">{{ old('contact_phones', $isEdit ? implode("\n", $event->contact_phones ?? []) : '') }}</textarea>
+            <textarea name="contact_phones" rows="2" placeholder="One per line or comma-separated" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('contact_phones', $isEdit ? implode("\n", $event->contact_phones ?? []) : '') }}</textarea>
         </div>
     </div>
 
@@ -139,7 +139,7 @@
     @if($isEdit)
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-        <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+        <select name="status" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
             @foreach(App\Enums\EventStatus::cases() as $status)
                 <option value="{{ $status->value }}" {{ old('status', $event->status->value) === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
             @endforeach
@@ -149,7 +149,7 @@
 
     <div class="flex items-center gap-2">
         <input type="checkbox" name="rsvp_enabled" value="1" id="rsvp_enabled" {{ old('rsvp_enabled', $event?->settings['rsvp_enabled'] ?? true) ? 'checked' : '' }}>
-        <label for="rsvp_enabled" class="text-sm text-gray-700">Enable RSVP on invitations</label>
+        <label for="rsvp_enabled" class="text-sm text-gray-700 dark:text-gray-300">Enable RSVP on invitations</label>
     </div>
 
     <div class="flex gap-3">

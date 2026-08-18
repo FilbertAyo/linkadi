@@ -1,8 +1,8 @@
 @props(['profileUrl'])
 
-<div class="bg-white shadow rounded-lg border border-gray-200 p-6 mb-6" x-data="nfcWriteCard()" data-profile-url="{{ $profileUrl }}">
-    <h2 class="text-xl font-bold text-gray-900 mb-2">Write to NFC Card</h2>
-    <p class="text-sm text-gray-600 mb-3">Write this profile URL to an empty NFC card. When the card is tapped, it will open this profile.</p>
+<div class="landing-card p-6 mb-6" x-data="nfcWriteCard()" data-profile-url="{{ $profileUrl }}">
+    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Write to NFC Card</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">Write this profile URL to an empty NFC card. When the card is tapped, it will open this profile.</p>
     <div class="flex flex-wrap items-center gap-3 mb-4">
         <code class="text-xs bg-gray-100 text-gray-800 px-2 py-1.5 rounded break-all">{{ $profileUrl }}</code>
     </div>
@@ -24,7 +24,7 @@
         </button>
     </div>
     <p id="nfc-status" class="mt-3 text-sm" x-show="statusMessage" x-text="statusMessage" :class="statusSuccess ? 'text-green-600' : 'text-red-600'"></p>
-    <p class="mt-2 text-xs text-gray-500">Works on Chrome for Android (HTTPS or localhost). Hold your phone back to the NFC card when prompted.</p>
+    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Works on Chrome for Android (HTTPS or localhost). Hold your phone back to the NFC card when prompted.</p>
 </div>
 
 <script>

@@ -2,9 +2,9 @@
     <div class="pt-6">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'import'])
 
-        <h1 class="text-2xl font-bold text-gray-900 mb-6">Import Guests</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Import Guests</h1>
 
-        <div class="bg-white shadow rounded-lg border p-6 mb-8">
+        <div class="landing-card p-6 mb-8">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="font-semibold">Upload Excel File</h2>
                 <a href="{{ event_route('import.template', $event) }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">
@@ -14,7 +14,7 @@
                     Download Excel Template
                 </a>
             </div>
-            <p class="text-sm text-gray-600 mb-4">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 <span class="font-medium text-gray-900">Required fields:</span> Full Name, Amount Contributed<br>
                 <span class="font-medium text-gray-900">Optional fields:</span> Phone Number, Payment Date, Guest Category (Single/Double), Notes
             </p>
@@ -27,16 +27,16 @@
                         <option value="skip">Skip duplicates</option>
                         <option value="merge">Merge/update duplicates</option>
                     </select>
-                    <p class="mt-1 text-xs text-gray-500">Duplicates are matched by phone number, or by name when phone is missing.</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Duplicates are matched by phone number, or by name when phone is missing.</p>
                 </div>
                 <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg">Start Import</button>
             </form>
         </div>
 
-        <div class="bg-white shadow rounded-lg border overflow-hidden">
+        <div class="landing-card overflow-hidden">
             <h2 class="font-semibold p-4 border-b">Import History</h2>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+            <table class="admin-table dark:divide-neutral-800">
+                <thead class="bg-gray-50 dark:bg-neutral-900">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -46,7 +46,7 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Report</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                     @forelse($imports as $import)
                     <tr>
                         <td class="px-4 py-3 text-sm">{{ $import->created_at->format('M d, Y H:i') }}</td>
@@ -84,9 +84,9 @@
         </div>
 
         @if($guestCount > 0 || $imports->total() > 0)
-        <div class="mt-8 bg-white shadow rounded-lg border border-red-200 p-6" x-data="{ confirmText: '' }">
+        <div class="mt-8 landing-card border-red-200 dark:border-red-900/50 p-6" x-data="{ confirmText: '' }">
             <h2 class="font-semibold text-red-800 mb-2">Delete All Imported Data</h2>
-            <p class="text-sm text-gray-600 mb-4">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 Permanently removes all <strong>{{ number_format($guestCount) }}</strong> guest(s), import history, and QR image files for this event. This cannot be undone.
             </p>
             <form method="POST" action="{{ event_route('import.destroy-all', $event) }}"

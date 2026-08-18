@@ -4,25 +4,25 @@
 
         <div class="mb-6 flex justify-between items-center flex-wrap gap-3">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">QR Codes & Invitations</h1>
-                <p class="text-sm text-gray-500 mt-1">Short links like <code class="bg-gray-100 px-1 rounded">/g/ABC23XYZ</code> — easy to share on WhatsApp</p>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">QR Codes & Invitations</h1>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Short links like <code class="bg-gray-100 px-1 rounded">/g/ABC23XYZ</code> — easy to share on WhatsApp</p>
             </div>
             <div class="flex gap-2">
                 <form method="POST" action="{{ event_route('qr.generate-all', $event) }}">
                     @csrf
-                    <button type="submit" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">Generate Missing QR</button>
+                    <button type="submit" class="landing-btn-primary px-4 py-2">Generate Missing QR</button>
                 </form>
                 <form method="POST" action="{{ event_route('qr.generate-all', $event) }}" onsubmit="return confirm('Regenerate ALL will invalidate existing printed QR codes. Continue?')">
                     @csrf
                     <input type="hidden" name="regenerate" value="1">
-                    <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Regenerate All</button>
+                    <button type="submit" class="landing-btn-secondary px-4 py-2">Regenerate All</button>
                 </form>
             </div>
         </div>
 
-        <div class="bg-white shadow rounded-lg border overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+        <div class="landing-card overflow-x-auto">
+            <table class="admin-table dark:divide-neutral-800">
+                <thead class="bg-gray-50 dark:bg-neutral-900">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Guest</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invite Link</th>
@@ -30,12 +30,12 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                     @foreach($guests as $guest)
-                    <tr class="hover:bg-gray-50">
+                    <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900">
                         <td class="px-4 py-3">
                             <div class="text-sm font-medium">{{ $guest->full_name }}</div>
-                            <div class="text-xs text-gray-500">{{ $guest->guest_code }}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $guest->guest_code }}</div>
                         </td>
                         <td class="px-4 py-3">
                             @if($guest->qrCode?->invite_code)
@@ -61,7 +61,7 @@
                                 @endif
                                 <form method="POST" action="{{ event_route('qr.generate', [$event, $guest]) }}" class="inline" onsubmit="return confirm('Regenerate QR? Old codes will stop working.')">
                                     @csrf
-                                    <button type="submit" class="text-gray-500 hover:text-gray-700">{{ $guest->qrCode ? 'Regenerate' : 'Generate' }}</button>
+                                    <button type="submit" class="text-gray-500 hover:text-gray-700 dark:text-gray-300">{{ $guest->qrCode ? 'Regenerate' : 'Generate' }}</button>
                                 </form>
                             </div>
                         </td>
@@ -76,11 +76,11 @@
         <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" @keydown.escape.window="open = false">
             <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto" @click.outside="open = false">
                 <h3 class="text-lg font-bold text-gray-900 mb-1">Share Invitation</h3>
-                <p class="text-sm text-gray-500 mb-4" x-text="guestName"></p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4" x-text="guestName"></p>
 
                 {{-- WhatsApp preview bubble --}}
                 <div class="mb-4">
-                    <p class="text-xs text-gray-500 mb-2">WhatsApp preview</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">WhatsApp preview</p>
                     <div class="bg-[#ECE5DD] rounded-xl p-3">
                         <div class="flex justify-end">
                             <div class="max-w-[90%] bg-[#DCF8C6] rounded-lg rounded-tr-none px-3 py-2 shadow-sm">
@@ -91,8 +91,8 @@
                     </div>
                 </div>
 
-                <div class="bg-gray-50 rounded-lg p-3 mb-4">
-                    <p class="text-xs text-gray-500 mb-1">Short link</p>
+                <div class="bg-gray-50 dark:bg-neutral-900 rounded-lg p-3 mb-4">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Short link</p>
                     <p class="text-sm font-mono break-all text-brand-600" x-text="data.invitation_url"></p>
                 </div>
 
@@ -100,7 +100,7 @@
                     <button @click="copyLink()" class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm hover:bg-brand-700">Copy Link</button>
                     <button @click="openWhatsApp()" x-show="data.whatsapp" class="px-4 py-2 bg-[#25D366] text-white rounded-lg text-sm hover:bg-[#20BD5A]">Open WhatsApp</button>
                     <a x-bind:href="data.sms" x-show="data.sms" @click="markSent('sms')" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm text-center hover:bg-blue-700">SMS</a>
-                    <a x-bind:href="data.mailto" @click="markSent('email')" class="px-4 py-2 bg-gray-600 text-white rounded-lg text-sm text-center hover:bg-gray-700">Email</a>
+                    <a x-bind:href="data.mailto" @click="markSent('email')" class="landing-btn-secondary px-4 py-2 text-sm text-center hover:bg-gray-700">Email</a>
                 </div>
 
                 <p x-show="copied" class="text-green-600 text-sm text-center mb-2">Link copied!</p>
