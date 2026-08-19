@@ -145,7 +145,7 @@
                                     <div>
                                         <label for="phone_number" class="block text-sm font-medium text-gray-700">Phone number <span class="text-red-500">*</span></label>
                                         <input type="tel" name="phone_number" id="phone_number" value="{{ old('phone_number', Auth::user()->phone ?? '') }}"
-                                            placeholder="0755237692" pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
+                                            pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
                                             class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
                                             required>
                                         <p class="text-xs text-gray-500 mt-1">10 digits, starting with 06 or 07 (e.g. 0755237692 or 0655123456)</p>
@@ -182,7 +182,7 @@
                                         <div>
                                             <label for="retry_phone_number" class="block text-sm font-medium text-gray-700">Phone number <span class="text-red-500">*</span></label>
                                             <input type="tel" name="phone_number" id="retry_phone_number" value="{{ old('phone_number', Auth::user()->phone ?? '') }}"
-                                                placeholder="0755237692" pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
+                                                pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
                                                 class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
                                                 required>
                                         </div>

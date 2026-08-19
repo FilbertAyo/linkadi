@@ -137,13 +137,15 @@ class OrderController extends Controller
             $email = $validated['buyer_email'] ?? Auth::user()->email ?? '';
             $name = $validated['buyer_name'] ?? Auth::user()->name ?? '';
             $result = $zenopayService->initiatePayment($order, $validated['phone_number'], $email, $name, $retry);
+            $keepInputs = $request->only('phone_number', 'buyer_email', 'buyer_name');
             if ($result['success']) {
                 return redirect()->route('dashboard.orders.payment', $order)
-                    ->with('success', $result['message']);
+                    ->with('success', $result['message'])
+                    ->withInput($keepInputs);
             }
             return redirect()->back()
                 ->with('error', $result['message'])
-                ->withInput($request->only('phone_number', 'buyer_email', 'buyer_name'));
+                ->withInput($keepInputs);
         }
 
         // Legacy/mock: other mobile money methods (mpesa, tigo_pesa, etc.)
