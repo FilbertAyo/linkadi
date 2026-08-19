@@ -76,88 +76,81 @@ class ZenoPayService
             'webhook_url' => $webhookUrl,
         ];
 
-        // Send the USSD prompt exactly once per user submission.
-        // We do NOT retry on API-level failures because ZenoPay may already have queued
-        // the STK push, and a second request would send a duplicate prompt to the phone.
-        // Only network exceptions (never reached ZenoPay) are retried, once.
-        $attempt = 0;
-        $maxNetworkRetries = 1;
+        // One HTTP call only. A timeout after the request left our server can still
+        // mean ZenoPay queued the USSD, so we never retry automatically.
+        try {
+            $response = Http::timeout(25)
+                ->withHeaders([
+                    'Content-Type' => 'application/json',
+                    'x-api-key' => $apiKey,
+                ])
+                ->post($apiUrl, $payload);
 
-        while (true) {
-            $attempt++;
+            $data = $response->json() ?? [];
+            $zeno = $data['zenopay_response'] ?? [];
+            $resultcode = $data['resultcode'] ?? $zeno['resultcode'] ?? null;
+            $result = $data['result'] ?? $zeno['result'] ?? null;
+            $status = $data['status'] ?? $zeno['status'] ?? null;
+            $ok = $response->successful() && (
+                $resultcode === '000' ||
+                (is_string($result) && strtoupper($result) === 'SUCCESS') ||
+                (is_string($status) && strtolower($status) === 'success')
+            );
 
-            try {
-                $response = Http::timeout(25)
-                    ->withHeaders([
-                        'Content-Type' => 'application/json',
-                        'x-api-key' => $apiKey,
-                    ])
-                    ->post($apiUrl, $payload);
+            if ($ok) {
+                $this->markPromptSent($order, $orderId);
 
-                $data = $response->json() ?? [];
-                $zeno = $data['zenopay_response'] ?? [];
-                $resultcode = $data['resultcode'] ?? $zeno['resultcode'] ?? null;
-                $result = $data['result'] ?? $zeno['result'] ?? null;
-                $status = $data['status'] ?? $zeno['status'] ?? null;
-                $ok = $response->successful() && (
-                    $resultcode === '000' ||
-                    (is_string($result) && strtoupper($result) === 'SUCCESS') ||
-                    (is_string($status) && strtolower($status) === 'success')
-                );
-
-                if ($ok) {
-                    $order->update([
-                        'zenopay_order_id' => $orderId,
-                        'payment_method' => 'zenopay',
-                        'payment_status' => 'pending',
-                    ]);
-
-                    Log::info('ZenoPay payment initiated', [
-                        'order_id' => $order->id,
-                        'zenopay_order_id' => $orderId,
-                        'amount' => $amount,
-                        'attempt' => $attempt,
-                    ]);
-
-                    $msg = $data['message'] ?? $zeno['message'] ?? 'Payment prompt sent. Check your phone.';
-                    return [
-                        'success' => true,
-                        'message' => $msg,
-                        'order_id' => $orderId,
-                    ];
-                }
-
-                $message = $data['message'] ?? $zeno['message'] ?? $data['msg'] ?? 'Payment initiation failed.';
-                Log::warning('ZenoPay initiation failed (no retry to avoid duplicate USSD)', [
+                Log::info('ZenoPay payment initiated', [
                     'order_id' => $order->id,
                     'zenopay_order_id' => $orderId,
-                    'attempt' => $attempt,
-                    'http_status' => $response->status(),
-                    'full_response' => $data,
+                    'amount' => $amount,
                 ]);
 
+                $msg = $data['message'] ?? $zeno['message'] ?? 'Payment prompt sent. Check your phone.';
                 return [
-                    'success' => false,
-                    'message' => is_string($message) && strlen($message) > 0 ? $message : 'Payment prompt could not be sent. Please try again in a moment.',
+                    'success' => true,
+                    'message' => $msg,
+                    'order_id' => $orderId,
                 ];
-            } catch (\Exception $e) {
-                Log::error('ZenoPay API network error', [
-                    'order_id' => $order->id,
-                    'zenopay_order_id' => $orderId,
-                    'attempt' => $attempt,
-                    'error' => $e->getMessage(),
-                ]);
-
-                if ($attempt > $maxNetworkRetries) {
-                    return [
-                        'success' => false,
-                        'message' => 'Unable to reach payment provider. Please try again in a moment.',
-                    ];
-                }
-
-                sleep(2);
             }
+
+            $message = $data['message'] ?? $zeno['message'] ?? $data['msg'] ?? 'Payment initiation failed.';
+            Log::warning('ZenoPay initiation failed (no retry to avoid duplicate USSD)', [
+                'order_id' => $order->id,
+                'zenopay_order_id' => $orderId,
+                'http_status' => $response->status(),
+                'full_response' => $data,
+            ]);
+
+            return [
+                'success' => false,
+                'message' => is_string($message) && strlen($message) > 0 ? $message : 'Payment prompt could not be sent. Please try again in a moment.',
+            ];
+        } catch (\Exception $e) {
+            // Assume the prompt may already be on the phone. Saving the id blocks a second push.
+            $this->markPromptSent($order, $orderId);
+
+            Log::error('ZenoPay API error after request was sent; not retrying', [
+                'order_id' => $order->id,
+                'zenopay_order_id' => $orderId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => true,
+                'message' => 'Payment prompt sent. Check your phone. If nothing arrives, wait a few seconds then use Resend.',
+                'order_id' => $orderId,
+            ];
         }
+    }
+
+    protected function markPromptSent(Order $order, string $orderId): void
+    {
+        $order->update([
+            'zenopay_order_id' => $orderId,
+            'payment_method' => 'zenopay',
+            'payment_status' => 'pending',
+        ]);
     }
 
     /**

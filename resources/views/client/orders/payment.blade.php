@@ -22,7 +22,9 @@
                 $isRenewal = $order->profile_id !== null;
                 $renewalProfile = $isRenewal ? \App\Models\Profile::find($order->profile_id) : null;
                 $durationDays = ($order->package->subscription_duration_days ?? 365) * $subscriptionYears;
-                $zenopayPending = $order->payment_status === 'pending' && !empty($order->zenopay_order_id);
+        $zenopayPending = $order->payment_status === 'pending'
+            && !empty($order->zenopay_order_id)
+            && session('zenopay_waiting_'.$order->id);
             @endphp
 
             @if($isRenewal && $renewalProfile)
@@ -257,32 +259,38 @@
                 var statusUrl    = "{{ route('dashboard.orders.payment-status', $order) }}";
                 var orderShowUrl = "{{ route('dashboard.orders.show', $order) }}";
                 var cancelUrl    = "{{ route('dashboard.orders.cancel-payment', $order) }}";
+                var csrfToken    = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
                 var skipCancelOnUnload = false;
                 var cancelSent = false;
 
-                // Cancel our pending payment session when the user navigates away or closes the tab.
-                // ZenoPay cannot recall a USSD push that is already on the phone (that's the operator's
-                // timeout), but this stops our system from staying "pending" and blocking future retries.
                 function cancelIfNavigating() {
                     if (skipCancelOnUnload || cancelSent) return;
                     cancelSent = true;
-                    var url = cancelUrl + (cancelUrl.indexOf('?') === -1 ? '?' : '&') + 'beacon=1&source=unload';
                     try {
+                        var body = new FormData();
+                        body.append('_token', csrfToken);
+                        body.append('beacon', '1');
+                        body.append('source', 'unload');
                         if (navigator.sendBeacon) {
-                            navigator.sendBeacon(url);
+                            navigator.sendBeacon(cancelUrl, body);
                         } else {
-                            fetch(url, { method: 'GET', keepalive: true, credentials: 'same-origin' });
+                            fetch(cancelUrl, { method: 'POST', body: body, keepalive: true, credentials: 'same-origin' });
                         }
-                    } catch (e) {
-                        new Image().src = url + '&t=' + Date.now();
-                    }
+                    } catch (e) {}
                 }
+
                 window.addEventListener('pagehide', cancelIfNavigating);
                 window.addEventListener('beforeunload', cancelIfNavigating);
 
-                // Don't cancel when the user is intentionally resending, cancelling explicitly,
-                // or when we're redirecting after a successful payment.
+                document.querySelectorAll('a[href]').forEach(function(a) {
+                    if (a.id === 'cancelPaymentLink') return;
+                    a.addEventListener('click', function() {
+                        if (a.target === '_blank' || (a.getAttribute('href') || '').indexOf('#') === 0) return;
+                        cancelIfNavigating();
+                    });
+                });
+
                 document.querySelectorAll('form').forEach(function(f) {
                     f.addEventListener('submit', function() { skipCancelOnUnload = true; });
                 });
@@ -291,9 +299,8 @@
                     cancelLink.addEventListener('click', function() { skipCancelOnUnload = true; });
                 }
 
-                // Silent background poll: auto-redirects when payment lands. No UI updates.
-                var interval = 4000;
-                var maxAttempts = 45;
+                var interval = 5000;
+                var maxAttempts = 36;
                 var attempts = 0;
                 function check() {
                     if (attempts >= maxAttempts) return;
@@ -316,7 +323,7 @@
                     })
                     .catch(function() { setTimeout(check, interval); });
                 }
-                setTimeout(check, 3000);
+                setTimeout(check, 5000);
             })();
         </script>
     @endif

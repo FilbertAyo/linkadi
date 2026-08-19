@@ -123,15 +123,21 @@ class OrderController extends Controller
                 'phone_number.size' => 'Phone must be exactly 10 digits (e.g. 0755237692).',
             ]);
             $retry = (bool) ($validated['retry'] ?? false);
+            $waiting = (bool) $request->session()->get('zenopay_waiting_'.$order->id);
 
-            if ($order->payment_status === 'pending' && !empty($order->zenopay_order_id) && !$retry) {
+            if ($waiting && !empty($order->zenopay_order_id) && !$retry) {
                 return redirect()->route('dashboard.orders.payment', $order)
                     ->with('info', 'Payment is already in progress. If your phone did not receive a prompt, use "Resend prompt".');
             }
 
-            if ($retry && $order->updated_at && $order->updated_at->gt(now()->subSeconds(20))) {
+            // Clicking Pay again after leaving/cancelling is an explicit new prompt.
+            if (!$retry && !$waiting && !empty($order->zenopay_order_id)) {
+                $retry = true;
+            }
+
+            if ($retry && $order->updated_at && $order->updated_at->gt(now()->subSeconds(5))) {
                 return redirect()->route('dashboard.orders.payment', $order)
-                    ->with('info', 'Please wait a few seconds before retrying another prompt.');
+                    ->with('info', 'Please wait a few seconds before sending another prompt.');
             }
 
             $email = $validated['buyer_email'] ?? Auth::user()->email ?? '';
@@ -139,6 +145,8 @@ class OrderController extends Controller
             $result = $zenopayService->initiatePayment($order, $validated['phone_number'], $email, $name, $retry);
             $keepInputs = $request->only('phone_number', 'buyer_email', 'buyer_name');
             if ($result['success']) {
+                $request->session()->put('zenopay_waiting_'.$order->id, true);
+
                 return redirect()->route('dashboard.orders.payment', $order)
                     ->with('success', $result['message'])
                     ->withInput($keepInputs);
@@ -244,20 +252,18 @@ class OrderController extends Controller
             abort(403, 'Unauthorized access to this order.');
         }
 
-        if (!empty($order->zenopay_order_id) && $order->payment_status !== 'paid') {
-            $order->update([
-                'zenopay_order_id' => null,
-            ]);
+        // End this browser's waiting session only. Keep zenopay_order_id so a late
+        // webhook can still mark the order paid. We never call ZenoPay again from here.
+        $request->session()->forget('zenopay_waiting_'.$order->id);
 
-            Log::info('User cancelled ZenoPay STK session (order kept pending)', [
-                'order_id' => $order->id,
-                'user_id' => Auth::id(),
-                'source' => $request->query('source', 'link'),
-            ]);
-        }
+        Log::info('User left or cancelled ZenoPay waiting session (order kept pending)', [
+            'order_id' => $order->id,
+            'user_id' => Auth::id(),
+            'source' => $request->input('source', $request->query('source', 'link')),
+        ]);
 
-        if ($request->expectsJson() || $request->ajax() || $request->query('beacon')) {
-            return response()->json(['success' => true]);
+        if ($request->expectsJson() || $request->ajax() || $request->boolean('beacon')) {
+            return response()->noContent();
         }
 
         return redirect()->route('dashboard.orders.payment', $order)
