@@ -28,6 +28,43 @@
             </div>
         </div>
 
+        @if($stats['my_event_payments_total'] > 0)
+        <div class="landing-card overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-neutral-800">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Event Payments to You</h2>
+                    <p class="text-xs text-gray-400">Amounts paid to you from event billing</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-gray-500">Total</p>
+                    <p class="text-lg font-bold text-emerald-600 dark:text-emerald-400">TZS {{ number_format($stats['my_event_payments_total'], 0) }}</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-50 dark:bg-neutral-900 border-b border-gray-100 dark:border-neutral-800">
+                        <tr>
+                            <th class="px-4 py-2 font-medium text-xs text-gray-500">Date</th>
+                            <th class="px-4 py-2 font-medium text-xs text-gray-500">Event</th>
+                            <th class="px-4 py-2 font-medium text-xs text-gray-500">Description</th>
+                            <th class="px-4 py-2 font-medium text-xs text-gray-500 text-right">Amount (TZS)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50 dark:divide-neutral-800/50">
+                        @foreach($stats['my_event_payments']->take(10) as $payment)
+                        <tr>
+                            <td class="px-4 py-2 text-gray-500 whitespace-nowrap">{{ $payment->expense_date->format('M d, Y') }}</td>
+                            <td class="px-4 py-2 text-gray-700 dark:text-gray-300">{{ $payment->event?->title ?? '—' }}</td>
+                            <td class="px-4 py-2 text-gray-600 dark:text-gray-400">{{ $payment->description }}</td>
+                            <td class="px-4 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">{{ number_format($payment->amount, 0) }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
+
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div class="landing-card p-3">
                 <p class="text-xs text-gray-500 dark:text-gray-400">Total Users</p>

@@ -52,6 +52,13 @@ class DashboardController extends Controller
             ->fromSub($myPerOrderTotals, 'order_totals')
             ->count();
 
+        // Event payments received by the current logged-in staff member.
+        $myEventPayments = EventExpense::with('event')
+            ->where('staff_id', $userId)
+            ->orderByDesc('expense_date')
+            ->get();
+        $myEventPaymentsTotal = (float) $myEventPayments->sum('amount');
+
         // Transport / delivery expenses entered when marking orders delivered (admin order page).
         $totalDeliveryExpenses = (float) InventoryDeliveryExpense::query()->sum('amount');
 
@@ -137,6 +144,8 @@ class DashboardController extends Controller
             'trend_expenses' => $trendExpenses,
             'total_event_charges_paid' => (float) EventCharge::where('payment_status', 'paid')->sum('amount'),
             'total_event_expenses' => (float) EventExpense::sum('amount'),
+            'my_event_payments' => $myEventPayments,
+            'my_event_payments_total' => $myEventPaymentsTotal,
         ];
 
         return view('admin.dashboard', compact('stats'));

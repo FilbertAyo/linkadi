@@ -57,7 +57,9 @@ class EventBillingController extends Controller
         $totalExpenses = (float) $expenses->sum('amount');
         $netProfit = $totalChargedPaid - $totalExpenses;
 
-        $staffList = $event->staff()->with('user')->get();
+        $staffList = \App\Models\User::role(['admin', 'moderator'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
 
         return view('admin.event-billing.show', compact(
             'event', 'charges', 'expenses',
@@ -70,19 +72,28 @@ class EventBillingController extends Controller
     {
         $this->authorize('update', $event);
 
-        $validated = $request->validate([
-            'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'min:0'],
+        $request->validate([
             'category' => ['required', 'string', 'max:100'],
+            'custom_description' => ['nullable', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0'],
             'charge_date' => ['required', 'date'],
             'payment_status' => ['required', 'in:pending,paid'],
-            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $validated['event_id'] = $event->id;
-        $validated['created_by'] = $request->user()->id;
+        $category = $request->category;
+        $description = $category === 'other' && filled($request->custom_description)
+            ? $request->custom_description
+            : ucwords(str_replace('_', ' ', $category));
 
-        EventCharge::create($validated);
+        EventCharge::create([
+            'event_id' => $event->id,
+            'created_by' => $request->user()->id,
+            'description' => $description,
+            'category' => $category,
+            'amount' => $request->amount,
+            'charge_date' => $request->charge_date,
+            'payment_status' => $request->payment_status,
+        ]);
 
         return redirect()->route('admin.event-billing.show', $event)
             ->with('success', 'Charge recorded successfully.');
@@ -114,19 +125,31 @@ class EventBillingController extends Controller
     {
         $this->authorize('update', $event);
 
-        $validated = $request->validate([
-            'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'min:0'],
+        $request->validate([
             'category' => ['required', 'string', 'max:100'],
+            'custom_description' => ['nullable', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0'],
             'expense_date' => ['required', 'date'],
             'staff_id' => ['nullable', 'exists:users,id'],
-            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $validated['event_id'] = $event->id;
-        $validated['created_by'] = $request->user()->id;
+        $category = $request->category;
+        $description = $category === 'other' && filled($request->custom_description)
+            ? $request->custom_description
+            : ucwords(str_replace('_', ' ', $category));
 
-        EventExpense::create($validated);
+        // Only set staff_id for staff_payment category
+        $staffId = $category === 'staff_payment' ? $request->staff_id : null;
+
+        EventExpense::create([
+            'event_id' => $event->id,
+            'created_by' => $request->user()->id,
+            'description' => $description,
+            'category' => $category,
+            'amount' => $request->amount,
+            'expense_date' => $request->expense_date,
+            'staff_id' => $staffId,
+        ]);
 
         return redirect()->route('admin.event-billing.show', $event)
             ->with('success', 'Expense recorded successfully.');

@@ -56,7 +56,7 @@
                             <thead class="border-b border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-900">
                                 <tr>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Date</th>
-                                    <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Description</th>
+                                    <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Category</th>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-right">Amount</th>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Status</th>
                                     <th class="px-4 py-2"></th>
@@ -66,11 +66,7 @@
                                 @foreach($charges as $charge)
                                 <tr>
                                     <td class="px-4 py-2 text-gray-500 whitespace-nowrap">{{ $charge->charge_date->format('M d, Y') }}</td>
-                                    <td class="px-4 py-2 text-gray-900 dark:text-white">
-                                        {{ $charge->description }}
-                                        <span class="ml-1 text-xs text-gray-400 capitalize">({{ str_replace('_', ' ', $charge->category) }})</span>
-                                        @if($charge->notes)<p class="text-xs text-gray-400">{{ $charge->notes }}</p>@endif
-                                    </td>
+                                    <td class="px-4 py-2 text-gray-900 dark:text-white capitalize">{{ str_replace('_', ' ', $charge->category) }}</td>
                                     <td class="px-4 py-2 text-right font-semibold text-gray-900 dark:text-white whitespace-nowrap">TZS {{ number_format($charge->amount, 0) }}</td>
                                     <td class="px-4 py-2">
                                         @if($charge->payment_status === 'paid')
@@ -103,37 +99,39 @@
                     @endif
 
                     {{-- Add charge form --}}
-                    <div class="border-t border-gray-100 dark:border-neutral-800 px-5 py-4">
+                    <div class="border-t border-gray-100 dark:border-neutral-800 px-5 py-4" x-data="{ cat: 'service_fee' }">
                         <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Add Charge</h3>
                         <form method="POST" action="{{ route('admin.event-billing.charges.store', $event) }}" class="space-y-3">
                             @csrf
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="col-span-2">
-                                    <input type="text" name="description" required placeholder="Description e.g. Event management fee" class="admin-input w-full text-sm">
+                                    <select name="category" x-model="cat" class="admin-input w-full text-sm">
+                                        <option value="service_fee">Service Fee</option>
+                                        <option value="setup">Setup Fee</option>
+                                        <option value="coordination">Coordination Fee</option>
+                                        <option value="platform_fee">Platform Fee</option>
+                                        <option value="sms">SMS / Communication</option>
+                                        <option value="printing">Printing</option>
+                                        <option value="photography">Photography / Video</option>
+                                        <option value="transport">Transport</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                {{-- "Other" custom label --}}
+                                <div class="col-span-2" x-show="cat === 'other'" x-cloak>
+                                    <input type="text" name="custom_description" placeholder="Specify charge…" class="admin-input w-full text-sm">
                                 </div>
                                 <div>
                                     <input type="number" name="amount" required min="0" step="0.01" placeholder="Amount (TZS)" class="admin-input w-full text-sm">
                                 </div>
                                 <div>
-                                    <select name="category" class="admin-input w-full text-sm">
-                                        <option value="service_fee">Service Fee</option>
-                                        <option value="setup">Setup</option>
-                                        <option value="coordination">Coordination</option>
-                                        <option value="platform_fee">Platform Fee</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </div>
-                                <div>
                                     <input type="date" name="charge_date" required value="{{ now()->format('Y-m-d') }}" class="admin-input w-full text-sm">
                                 </div>
-                                <div>
+                                <div class="col-span-2">
                                     <select name="payment_status" class="admin-input w-full text-sm">
-                                        <option value="pending">Pending</option>
+                                        <option value="pending">Pending (not yet paid)</option>
                                         <option value="paid">Paid</option>
                                     </select>
-                                </div>
-                                <div class="col-span-2">
-                                    <input type="text" name="notes" placeholder="Notes (optional)" class="admin-input w-full text-sm">
                                 </div>
                             </div>
                             <button type="submit" class="landing-btn-primary px-4 py-2 text-sm">Add Charge</button>
@@ -156,7 +154,7 @@
                             <thead class="border-b border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-900">
                                 <tr>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Date</th>
-                                    <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Description</th>
+                                    <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Category</th>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400">Staff</th>
                                     <th class="px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-right">Amount</th>
                                     <th class="px-4 py-2"></th>
@@ -166,12 +164,15 @@
                                 @foreach($expenses as $expense)
                                 <tr>
                                     <td class="px-4 py-2 text-gray-500 whitespace-nowrap">{{ $expense->expense_date->format('M d, Y') }}</td>
-                                    <td class="px-4 py-2 text-gray-900 dark:text-white">
-                                        {{ $expense->description }}
-                                        <span class="ml-1 text-xs text-gray-400 capitalize">({{ str_replace('_', ' ', $expense->category) }})</span>
-                                        @if($expense->notes)<p class="text-xs text-gray-400">{{ $expense->notes }}</p>@endif
+                                    <td class="px-4 py-2 text-gray-900 dark:text-white capitalize">{{ str_replace('_', ' ', $expense->category) }}</td>
+                                    <td class="px-4 py-2 text-gray-500 dark:text-gray-400">
+                                        @if($expense->staff)
+                                            <span class="font-medium text-gray-700 dark:text-gray-300">{{ $expense->staff->name }}</span>
+                                            <p class="text-xs text-gray-400">{{ $expense->staff->email }}</p>
+                                        @else
+                                            —
+                                        @endif
                                     </td>
-                                    <td class="px-4 py-2 text-gray-500 dark:text-gray-400">{{ $expense->staff?->name ?? '—' }}</td>
                                     <td class="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-400 whitespace-nowrap">TZS {{ number_format($expense->amount, 0) }}</td>
                                     <td class="px-4 py-2 text-right">
                                         <form method="POST" action="{{ route('admin.event-billing.expenses.destroy', [$event, $expense]) }}" onsubmit="return confirm('Delete this expense?')">
@@ -189,42 +190,46 @@
                     @endif
 
                     {{-- Add expense form --}}
-                    <div class="border-t border-gray-100 dark:border-neutral-800 px-5 py-4">
+                    <div class="border-t border-gray-100 dark:border-neutral-800 px-5 py-4" x-data="{ cat: 'staff_payment' }">
                         <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Add Expense / Staff Payment</h3>
                         <form method="POST" action="{{ route('admin.event-billing.expenses.store', $event) }}" class="space-y-3">
                             @csrf
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="col-span-2">
-                                    <input type="text" name="description" required placeholder="Description e.g. DJ payment" class="admin-input w-full text-sm">
-                                </div>
-                                <div>
-                                    <input type="number" name="amount" required min="0" step="0.01" placeholder="Amount (TZS)" class="admin-input w-full text-sm">
-                                </div>
-                                <div>
-                                    <select name="category" class="admin-input w-full text-sm">
+                                    <select name="category" x-model="cat" class="admin-input w-full text-sm">
                                         <option value="staff_payment">Staff Payment</option>
+                                        <option value="sms">SMS / Communication</option>
                                         <option value="venue">Venue</option>
                                         <option value="catering">Catering</option>
                                         <option value="decoration">Decoration</option>
                                         <option value="entertainment">Entertainment</option>
                                         <option value="transport">Transport</option>
                                         <option value="equipment">Equipment</option>
-                                        <option value="general">General</option>
+                                        <option value="printing">Printing</option>
+                                        <option value="other">Other</option>
                                     </select>
+                                </div>
+                                {{-- "Other" free-text label --}}
+                                <div class="col-span-2" x-show="cat === 'other'" x-cloak>
+                                    <input type="text" name="custom_description" placeholder="Specify expense…" class="admin-input w-full text-sm">
+                                </div>
+                                <div>
+                                    <input type="number" name="amount" required min="0" step="0.01" placeholder="Amount (TZS)" class="admin-input w-full text-sm">
                                 </div>
                                 <div>
                                     <input type="date" name="expense_date" required value="{{ now()->format('Y-m-d') }}" class="admin-input w-full text-sm">
                                 </div>
-                                <div>
+                                {{-- Staff picker — only visible for Staff Payment --}}
+                                <div class="col-span-2" x-show="cat === 'staff_payment'" x-cloak>
+                                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                                        Paid to (appears on their dashboard)
+                                    </label>
                                     <select name="staff_id" class="admin-input w-full text-sm">
-                                        <option value="">— Paid to (optional) —</option>
+                                        <option value="">— Select staff member —</option>
                                         @foreach($staffList as $member)
-                                            <option value="{{ $member->user_id }}">{{ $member->user->name }} ({{ $member->role->label() }})</option>
+                                            <option value="{{ $member->id }}">{{ $member->name }} — {{ $member->email }}</option>
                                         @endforeach
                                     </select>
-                                </div>
-                                <div class="col-span-2">
-                                    <input type="text" name="notes" placeholder="Notes (optional)" class="admin-input w-full text-sm">
                                 </div>
                             </div>
                             <button type="submit" class="landing-btn-primary px-4 py-2 text-sm">Add Expense</button>
