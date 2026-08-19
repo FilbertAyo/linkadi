@@ -18,20 +18,24 @@
             </div>
         </div>
 
-        <div class="landing-card p-6">
-            <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-xl font-bold text-gray-900 dark:text-white">Collections vs Delivery Expenses</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Last 6 months</p>
+        @if(($stats['total_event_income'] ?? 0) > 0 || ($stats['total_event_expenses'] ?? 0) > 0)
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
+            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
+                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">Total Event Income (TZS)</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($stats['total_event_income'] ?? 0) }} TZS</p>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ $stats['total_events_with_finance'] ?? 0 }} event(s)</p>
             </div>
-            <div class="h-72">
-                <canvas
-                    id="financeTrendChart"
-                    data-labels='@json($stats['trend_labels'] ?? [])'
-                    data-collections='@json($stats['trend_collections'] ?? [])'
-                    data-expenses='@json($stats['trend_expenses'] ?? [])'
-                ></canvas>
+            <div class="landing-card border-red-200 p-6 dark:border-red-900/50">
+                <p class="text-sm font-medium text-red-800 dark:text-red-400">Total Event Expenses (TZS)</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums text-red-700 dark:text-red-300">{{ number_format($stats['total_event_expenses'] ?? 0) }} TZS</p>
+            </div>
+            <div class="landing-card border-blue-200 p-6 dark:border-blue-900/50">
+                <p class="text-sm font-medium text-blue-800 dark:text-blue-400">Event Net Profit (TZS)</p>
+                @php $netProfit = ($stats['total_event_income'] ?? 0) - ($stats['total_event_expenses'] ?? 0); @endphp
+                <p class="mt-1 text-2xl font-semibold tabular-nums {{ $netProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300' }}">{{ number_format($netProfit) }} TZS</p>
             </div>
         </div>
+        @endif
 
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <div class="landing-card p-4">
@@ -75,6 +79,21 @@
             <div class="landing-card p-4">
                 <p class="text-sm text-gray-500 dark:text-gray-400">Paid Transactions</p>
                 <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ number_format($stats['paid_transactions']) }}</p>
+            </div>
+        </div>
+
+        <div class="landing-card p-6">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-900 dark:text-white">Collections vs Delivery Expenses</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Last 6 months</p>
+            </div>
+            <div class="h-72">
+                <canvas
+                    id="financeTrendChart"
+                    data-labels='@json($stats['trend_labels'] ?? [])'
+                    data-collections='@json($stats['trend_collections'] ?? [])'
+                    data-expenses='@json($stats['trend_expenses'] ?? [])'
+                ></canvas>
             </div>
         </div>
 

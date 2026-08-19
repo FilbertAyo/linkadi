@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventExpense;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -39,6 +40,12 @@ class DashboardController extends Controller
 
         $userEvents = Event::forUser($user)->latest()->take(5)->get();
 
-        return view('dashboard', compact('expiringProfiles', 'pendingOrders', 'userEvents'));
+        $staffPayments = EventExpense::with('event')
+            ->where('staff_id', $user->id)
+            ->orderByDesc('expense_date')
+            ->get();
+        $totalStaffEarnings = (float) $staffPayments->sum('amount');
+
+        return view('dashboard', compact('expiringProfiles', 'pendingOrders', 'userEvents', 'staffPayments', 'totalStaffEarnings'));
     }
 }

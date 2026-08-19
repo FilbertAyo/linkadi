@@ -27,13 +27,6 @@
             <div class="hidden items-center gap-3 sm:flex">
                 <span class="text-sm font-medium text-gray-900 dark:text-white">{{ Auth::user()->name }}</span>
             </div>
-
-            <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
-                @csrf
-                <button type="submit" class="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
-                    Logout
-                </button>
-            </form>
         </div>
     </nav>
 </header>

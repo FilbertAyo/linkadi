@@ -70,6 +70,11 @@ class EventPolicy
         return $this->isAssigned($user, $event, [EventStaffRole::Manager, EventStaffRole::Viewer]);
     }
 
+    public function manageFinance(User $user, Event $event): bool
+    {
+        return $this->hasManagerAccess($user, $event);
+    }
+
     public function manageSettings(User $user, Event $event): bool
     {
         return $this->hasManagerAccess($user, $event);

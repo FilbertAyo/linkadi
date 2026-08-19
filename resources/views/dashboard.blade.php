@@ -71,6 +71,45 @@
                     </div>
                 </div>
             @endif <!-- Profiles Section -->
+            @if($totalStaffEarnings > 0)
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 border border-emerald-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Your Event Payments</h3>
+                            <p class="text-base font-normal text-gray-500">Payments you've received from events.</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-500">Total Earned</p>
+                            <p class="text-2xl font-bold text-emerald-600">TZS {{ number_format($totalStaffEarnings, 0) }}</p>
+                        </div>
+                    </div>
+                    @if($staffPayments->isNotEmpty())
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-gray-200">
+                                <tr>
+                                    <th class="pb-2 font-medium text-gray-500">Date</th>
+                                    <th class="pb-2 font-medium text-gray-500">Event</th>
+                                    <th class="pb-2 font-medium text-gray-500">Description</th>
+                                    <th class="pb-2 font-medium text-gray-500 text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @foreach($staffPayments->take(10) as $payment)
+                                <tr>
+                                    <td class="py-2 text-gray-600 whitespace-nowrap">{{ $payment->expense_date->format('M d, Y') }}</td>
+                                    <td class="py-2 text-gray-900">{{ $payment->event?->title ?? '—' }}</td>
+                                    <td class="py-2 text-gray-600">{{ $payment->description }}</td>
+                                    <td class="py-2 text-right font-semibold text-emerald-600 whitespace-nowrap">TZS {{ number_format($payment->amount, 0) }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @endif
+                </div>
+            @endif
+
             @if($userEvents->isNotEmpty())
                 <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 border border-gray-200">
                     <div class="flex items-center justify-between mb-4">

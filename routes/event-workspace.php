@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\EventStaffController;
 use App\Http\Controllers\Admin\EventStoryAdminController;
 use App\Http\Controllers\Admin\EventTableController;
 use App\Http\Controllers\Admin\EventWhatsAppController;
+use App\Http\Controllers\Admin\EventFinanceController;
 use App\Http\Controllers\Admin\GiftRegistryController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,4 +75,8 @@ Route::prefix('{event}')->group(function () {
     Route::get('gift-registry', [GiftRegistryController::class, 'index'])->name('gift-registry.index');
     Route::post('gift-registry', [GiftRegistryController::class, 'store'])->name('gift-registry.store');
     Route::delete('gift-registry/{item}', [GiftRegistryController::class, 'destroy'])->name('gift-registry.destroy');
+
+    Route::get('finance', [EventFinanceController::class, 'index'])->name('finance.index');
+    Route::post('finance', [EventFinanceController::class, 'store'])->name('finance.store');
+    Route::delete('finance/{expense}', [EventFinanceController::class, 'destroy'])->name('finance.destroy');
 });
