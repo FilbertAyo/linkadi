@@ -9,12 +9,6 @@
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="mb-4 rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
         <div class="space-y-6">
             <!-- General settings card -->
             <div class="landing-card p-6">

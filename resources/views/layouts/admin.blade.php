@@ -29,8 +29,6 @@
     @stack('styles')
 </head>
 <body class="landing-bg min-h-full antialiased font-sans">
-    <x-flash-messages />
-
     @include('layouts.admin.navigation')
 
     <div id="sidebarBackdrop" class="fixed inset-0 top-14 z-20 hidden bg-gray-900/50 lg:hidden" aria-hidden="true"></div>
@@ -40,6 +38,7 @@
             @include('layouts.admin.aside')
 
             <main id="main-content" class="flex-1 min-w-0 space-y-8">
+                <x-admin-flash-messages />
                 {{ $slot }}
             </main>
         </div>

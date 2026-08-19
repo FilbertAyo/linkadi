@@ -6,10 +6,6 @@
             <p class="text-gray-600 dark:text-gray-400 mt-1">Enter the card number (or QR code) and optional customer and payment details. The card will be marked as sold and removed from your stock.</p>
         </div>
 
-        @if(session('error'))
-            <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">{{ session('error') }}</div>
-        @endif
-
         <div class="landing-card p-6 max-w-lg">
             <form method="POST" action="{{ route('admin.sales.store') }}">
                 @csrf

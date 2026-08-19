@@ -9,12 +9,6 @@
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="mb-4 rounded-md bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
         <div class="landing-card p-6">
             <form method="POST" action="{{ route('admin.settings.legal.update') }}" class="space-y-8">
                 @csrf
