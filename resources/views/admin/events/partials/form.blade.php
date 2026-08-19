@@ -23,7 +23,7 @@
 
 <form
     method="POST"
-    action="{{ $isEdit ? event_route('update', $event) : route('admin.events.store') }}"
+    action="{{ $isEdit ? \App\Support\EventWorkspace::route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
     class="landing-card p-6 space-y-6"
     x-data="eventForm(@js($selectedType), @js($typeMeta))"
@@ -154,7 +154,7 @@
 
     <div class="flex gap-3">
         <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">{{ $isEdit ? 'Update Event' : 'Create Event' }}</button>
-        <a href="{{ $isEdit ? event_route('show', $event) : route('admin.events.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</a>
+        <a href="{{ $isEdit ? \App\Support\EventWorkspace::route('show', $event) : route('admin.events.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Cancel</a>
     </div>
 </form>
 

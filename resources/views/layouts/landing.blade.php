@@ -5,12 +5,18 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Linkadi - Digital Identity & NFC Business Cards')</title>
-
-    <meta name="description" content="@yield('meta_description', 'Linkadi is a digital identity and NFC business card platform. Create your digital profile once, share it with a tap using NFC cards or QR codes.')">
-    <meta name="robots" content="index, follow">
-    <meta name="language" content="English">
-    <meta name="author" content="Linkadi">
+    @php
+        $seoTitle = trim($__env->yieldContent('title')) ?: config('seo.title');
+        $seoDescription = trim($__env->yieldContent('meta_description')) ?: config('seo.description');
+        $seoCanonical = trim($__env->yieldContent('canonical')) ?: url()->current();
+        $seoImage = trim($__env->yieldContent('og_image')) ?: asset(config('seo.og_image'));
+    @endphp
+    <x-seo
+        :title="$seoTitle"
+        :description="$seoDescription"
+        :canonical="$seoCanonical"
+        :image="$seoImage"
+    />
 
     @stack('meta')
 

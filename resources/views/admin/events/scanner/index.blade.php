@@ -402,10 +402,10 @@
             promptRemaining: 0,
             syncing: false,
             rosterLoading: false,
-            verifyUrl: @json(event_route('scanner.verify', $event)),
-            statsUrl: @json(event_route('scanner.stats', $event)),
-            rosterUrl: @json(event_route('scanner.roster', $event)),
-            syncUrl: @json(event_route('scanner.sync', $event)),
+            verifyUrl: @json(\App\Support\EventWorkspace::route('scanner.verify', $event)),
+            statsUrl: @json(\App\Support\EventWorkspace::route('scanner.stats', $event)),
+            rosterUrl: @json(\App\Support\EventWorkspace::route('scanner.roster', $event)),
+            syncUrl: @json(\App\Support\EventWorkspace::route('scanner.sync', $event)),
             eventId: @json($event->id),
 
             async init() {

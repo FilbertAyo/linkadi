@@ -29,7 +29,7 @@
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type?->label() ?? 'Event' }}</span>
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
                         </div>
-                        <a href="{{ event_route('show', $event) }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Open event</a>
+                        <a href="{{ \App\Support\EventWorkspace::route('show', $event) }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Open event</a>
                     </div>
                 </div>
             @empty

@@ -4,6 +4,15 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
+foreach ([
+    __DIR__.'/../app/Helpers/ResponseHelper.php',
+    __DIR__.'/../app/Helpers/EventWorkspaceHelper.php',
+] as $helper) {
+    if (is_file($helper)) {
+        require_once $helper;
+    }
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',

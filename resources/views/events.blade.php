@@ -1,16 +1,9 @@
 @extends('layouts.landing')
 
-@section('title', 'Event Online Cards - Linkadi')
-
-@section('meta_description', 'Linkadi creates and manages beautiful online event cards for weddings, celebrations, and corporate events. We handle everything — you just enjoy your special day.')
-
-@push('meta')
-    <meta property="og:title" content="Event Online Cards - Linkadi">
-    <meta property="og:site_name" content="Linkadi">
-    <meta property="og:url" content="{{ url('/events') }}">
-    <meta property="og:description" content="Fully managed online event cards for weddings and celebrations. Digital invitations, RSVP, guest management, and more.">
-    <meta property="og:type" content="website">
-@endpush
+@section('title')
+Event Online Cards | Linkadi
+@endsection
+@section('meta_description', 'Linkadi creates fully managed online event cards for weddings and celebrations in Tanzania — digital invitations, RSVP, and guest management.')
 
 @section('content')
     {{-- Hero (index.astro Hero style — centered) --}}

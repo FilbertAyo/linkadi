@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'Linkadi') }} - Admin</title>
+    <meta name="robots" content="noindex, nofollow">
+    <x-favicons />
 
     <script>
         (function () {

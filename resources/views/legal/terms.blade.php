@@ -1,6 +1,8 @@
 @extends('layouts.landing')
 
-@section('title', 'Terms of Service - Linkadi')
+@section('title')
+Terms of Service | Linkadi
+@endsection
 
 @section('meta_description', 'Linkadi Terms of Service. Rules and guidelines for using our digital identity and NFC card platform.')
 

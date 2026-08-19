@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $event->title }} — Invitation</title>
     <meta name="description" content="You are invited to {{ $event->title }}">
+    <meta name="robots" content="noindex, nofollow">
+    <x-favicons />
     @vite(['resources/css/app.css'])
     <style>
         .rsvp-option input {

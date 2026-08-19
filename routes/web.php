@@ -6,8 +6,12 @@ use App\Http\Controllers\Client\SubscriptionController;
 use App\Http\Controllers\EventsController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PublicProfileController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
 Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
 Route::get('/events', [EventsController::class, 'index'])->name('events');

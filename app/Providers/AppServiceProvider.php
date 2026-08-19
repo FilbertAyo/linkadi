@@ -20,7 +20,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        foreach ([
+            app_path('Helpers/ResponseHelper.php'),
+            app_path('Helpers/EventWorkspaceHelper.php'),
+        ] as $helper) {
+            if (is_file($helper)) {
+                require_once $helper;
+            }
+        }
     }
 
     /**

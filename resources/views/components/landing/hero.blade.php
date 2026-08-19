@@ -25,7 +25,7 @@
                     Smart Cards
                 </span>
                 <h1 class="text-4xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-white md:text-5xl lg:text-6xl">
-                    Your digital identity.<br>One tap away.
+                    Linkadi — your digital identity.<br>One tap away.
                 </h1>
                 <p class="mt-6 max-w-xl text-lg text-gray-600 dark:text-gray-400 md:text-xl">
                     Linkadi is a digital identity platform powered by NFC technology. Create your profile once, share it with a simple tap. Your card stores only a URL , your profile lives online and updates in real-time.

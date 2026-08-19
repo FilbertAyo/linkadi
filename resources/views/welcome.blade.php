@@ -1,16 +1,10 @@
 @extends('layouts.landing')
 
-@section('title', 'Linkadi - Digital Identity & NFC Business Cards')
-
-@section('meta_description', 'Linkadi is a digital identity and NFC business card platform. Create your digital profile once, share it with a tap using NFC cards or QR codes.')
-
-@push('meta')
-    <meta property="og:title" content="Linkadi - Digital Identity & NFC Business Cards">
-    <meta property="og:site_name" content="Linkadi">
-    <meta property="og:url" content="{{ url('/') }}">
-    <meta property="og:description" content="Create your digital identity once, share it forever with NFC cards or QR codes. Update your profile anytime without reprogramming your card.">
-    <meta property="og:type" content="website">
-@endpush
+@section('title')
+Linkadi | NFC Business Cards & Digital Profiles
+@endsection
+@section('meta_description', 'Linkadi is a digital identity and NFC business card platform in Tanzania. Create your profile once, share it with a tap or QR code, and update it anytime.')
+@section('canonical', url('/'))
 
 @section('content')
     <x-landing.hero />

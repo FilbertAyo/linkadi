@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'Linkadi') }}</title>
+    <meta name="robots" content="noindex, nofollow">
+    <x-favicons />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

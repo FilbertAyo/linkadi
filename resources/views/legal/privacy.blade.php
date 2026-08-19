@@ -1,6 +1,8 @@
 @extends('layouts.landing')
 
-@section('title', 'Privacy Policy - Linkadi')
+@section('title')
+Privacy Policy | Linkadi
+@endsection
 
 @section('meta_description', 'Linkadi Privacy Policy. How we collect, use, and protect your personal information.')
 

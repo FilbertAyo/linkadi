@@ -8,40 +8,40 @@
 
 <nav class="mb-6 flex flex-wrap gap-2 border-b border-gray-200 dark:border-neutral-800">
     @can('view', $event)
-        <a href="{{ event_route('show', $event) }}" class="{{ $tabClass($active === 'overview') }}">Overview</a>
+        <a href="{{ \App\Support\EventWorkspace::route('show', $event) }}" class="{{ $tabClass($active === 'overview') }}">Overview</a>
     @endcan
     @can('manageGuests', $event)
-        <a href="{{ event_route('guests.index', $event) }}" class="{{ $tabClass($active === 'guests') }}">Guests</a>
-        <a href="{{ event_route('qr.index', $event) }}" class="{{ $tabClass($active === 'qr') }}">QR Codes</a>
-        <a href="{{ event_route('whatsapp.index', $event) }}" class="{{ $tabClass($active === 'whatsapp') }}">WhatsApp</a>
+        <a href="{{ \App\Support\EventWorkspace::route('guests.index', $event) }}" class="{{ $tabClass($active === 'guests') }}">Guests</a>
+        <a href="{{ \App\Support\EventWorkspace::route('qr.index', $event) }}" class="{{ $tabClass($active === 'qr') }}">QR Codes</a>
+        <a href="{{ \App\Support\EventWorkspace::route('whatsapp.index', $event) }}" class="{{ $tabClass($active === 'whatsapp') }}">WhatsApp</a>
     @endcan
     @can('importGuests', $event)
-        <a href="{{ event_route('import.show', $event) }}" class="{{ $tabClass($active === 'import') }}">Import</a>
+        <a href="{{ \App\Support\EventWorkspace::route('import.show', $event) }}" class="{{ $tabClass($active === 'import') }}">Import</a>
     @endcan
     @can('scan', $event)
         @if($event->isScannable())
-            <a href="{{ event_route('scanner.index', $event) }}" class="{{ $tabClass($active === 'scanner') }}">Scanner</a>
+            <a href="{{ \App\Support\EventWorkspace::route('scanner.index', $event) }}" class="{{ $tabClass($active === 'scanner') }}">Scanner</a>
         @endif
     @endcan
     @can('viewReports', $event)
-        <a href="{{ event_route('reports.index', $event) }}" class="{{ $tabClass($active === 'reports') }}">Reports</a>
+        <a href="{{ \App\Support\EventWorkspace::route('reports.index', $event) }}" class="{{ $tabClass($active === 'reports') }}">Reports</a>
     @endcan
     @can('manageSettings', $event)
-        <a href="{{ event_route('tables.index', $event) }}" class="{{ $tabClass($active === 'tables') }}">Tables</a>
-        <a href="{{ event_route('story.edit', $event) }}" class="{{ $tabClass($active === 'story') }}">Story</a>
-        <a href="{{ event_route('gift-registry.index', $event) }}" class="{{ $tabClass($active === 'gift-registry') }}">Gifts</a>
+        <a href="{{ \App\Support\EventWorkspace::route('tables.index', $event) }}" class="{{ $tabClass($active === 'tables') }}">Tables</a>
+        <a href="{{ \App\Support\EventWorkspace::route('story.edit', $event) }}" class="{{ $tabClass($active === 'story') }}">Story</a>
+        <a href="{{ \App\Support\EventWorkspace::route('gift-registry.index', $event) }}" class="{{ $tabClass($active === 'gift-registry') }}">Gifts</a>
     @endcan
     @can('manageStaff', $event)
-        <a href="{{ event_route('staff.index', $event) }}" class="{{ $tabClass($active === 'staff') }}">Staff</a>
+        <a href="{{ \App\Support\EventWorkspace::route('staff.index', $event) }}" class="{{ $tabClass($active === 'staff') }}">Staff</a>
     @endcan
     @can('update', $event)
-        <a href="{{ event_route('edit', $event) }}" class="{{ $tabClass($active === 'settings') }}">Settings</a>
+        <a href="{{ \App\Support\EventWorkspace::route('edit', $event) }}" class="{{ $tabClass($active === 'settings') }}">Settings</a>
     @endcan
 </nav>
 
 @can('scan', $event)
     @if($event->isScannable() && $active !== 'scanner')
-        <a href="{{ event_route('scanner.index', $event) }}"
+        <a href="{{ \App\Support\EventWorkspace::route('scanner.index', $event) }}"
            aria-label="Open scanner"
            title="Open scanner"
            style="bottom: max(1.25rem, env(safe-area-inset-bottom)); right: max(1.25rem, env(safe-area-inset-right));"

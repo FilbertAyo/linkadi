@@ -7,7 +7,7 @@
         @include('admin.events.partials.invite-credentials')
 
         <div class="mb-8">
-            <form method="POST" action="{{ event_route('staff.store', $event) }}" class="landing-card p-6 space-y-4">
+            <form method="POST" action="{{ \App\Support\EventWorkspace::route('staff.store', $event) }}" class="landing-card p-6 space-y-4">
                 @csrf
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Invite staff</h2>
                 <p class="text-sm text-gray-600 dark:text-gray-400">Creates or reuses a client account, assigns them to this event, and emails their login details.</p>
@@ -57,15 +57,15 @@
                         <td class="px-4 py-3 text-sm">{{ $member->role->label() }}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-3">
-                                <form method="POST" action="{{ event_route('staff.resend', [$event, $member]) }}" class="inline">
+                                <form method="POST" action="{{ \App\Support\EventWorkspace::route('staff.resend', [$event, $member]) }}" class="inline">
                                     @csrf
                                     <button type="submit" class="text-brand-600 text-sm hover:underline">Resend invite</button>
                                 </form>
-                                <form method="POST" action="{{ event_route('staff.reset-password', [$event, $member]) }}" class="inline" onsubmit="return confirm('Generate a new temporary password for {{ $member->user->email }} and email it? Their existing password will stop working.')">
+                                <form method="POST" action="{{ \App\Support\EventWorkspace::route('staff.reset-password', [$event, $member]) }}" class="inline" onsubmit="return confirm('Generate a new temporary password for {{ $member->user->email }} and email it? Their existing password will stop working.')">
                                     @csrf
                                     <button type="submit" class="text-amber-700 text-sm hover:underline">Reset password</button>
                                 </form>
-                                <form method="POST" action="{{ event_route('staff.destroy', [$event, $member]) }}" class="inline" onsubmit="return confirm('Remove staff member?')">
+                                <form method="POST" action="{{ \App\Support\EventWorkspace::route('staff.destroy', [$event, $member]) }}" class="inline" onsubmit="return confirm('Remove staff member?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="text-red-600 text-sm hover:underline">Remove</button>
                                 </form>

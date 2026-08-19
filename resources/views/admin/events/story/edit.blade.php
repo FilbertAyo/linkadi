@@ -4,7 +4,7 @@
 
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Event Story Page</h1>
 
-        <form method="POST" action="{{ event_route('story.update', $event) }}" class="landing-card p-6 space-y-6">
+        <form method="POST" action="{{ \App\Support\EventWorkspace::route('story.update', $event) }}" class="landing-card p-6 space-y-6">
             @csrf @method('PUT')
 
             <div>

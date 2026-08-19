@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $event->title }}</title>
+    <title>{{ $event->title }} | Linkadi</title>
     <meta name="description" content="{{ $event->description ?: $event->title }}">
+    <x-favicons />
     @vite(['resources/css/app.css'])
 </head>
 <body class="bg-gray-50 min-h-screen">

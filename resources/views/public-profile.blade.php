@@ -30,30 +30,25 @@
         }
     @endphp
     
-    <title>{{ $displayName }} - {{ config('app.name', 'Linkadi') }}</title>
-    <meta name="description" content="{{ $description ? \Illuminate\Support\Str::limit($description, 160) : 'View ' . $displayName . '\'s digital profile on Linkadi.' }}">
-    
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="profile">
-    <meta property="og:url" content="{{ url('/p/' . $profile->slug) }}">
-    <meta property="og:title" content="{{ $displayName }} - {{ config('app.name', 'Linkadi') }}">
-    <meta property="og:description" content="{{ $description ? \Illuminate\Support\Str::limit($description, 200) : 'View ' . $displayName . '\'s digital profile' }}">
-    @if($profile->profile_image)
-        <meta property="og:image" content="{{ asset('storage/' . $profile->profile_image) }}">
-    @elseif($profile->company_logo)
-        <meta property="og:image" content="{{ asset('storage/' . $profile->company_logo) }}">
-    @endif
-    
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="{{ url('/p/' . $profile->slug) }}">
-    <meta property="twitter:title" content="{{ $displayName }} - {{ config('app.name', 'Linkadi') }}">
-    <meta property="twitter:description" content="{{ $description ? Str::limit($description, 200) : 'View ' . $displayName . '\'s digital profile' }}">
-    @if($profile->profile_image)
-        <meta property="twitter:image" content="{{ asset('storage/' . $profile->profile_image) }}">
-    @elseif($profile->company_logo)
-        <meta property="twitter:image" content="{{ asset('storage/' . $profile->company_logo) }}">
-    @endif
+    @php
+        $seoTitle = $displayName.' - '.config('app.name', 'Linkadi');
+        $seoDescription = $description
+            ? \Illuminate\Support\Str::limit($description, 160)
+            : 'View '.$displayName.'\'s digital profile on Linkadi.';
+        $seoImage = $profile->profile_image
+            ? asset('storage/'.$profile->profile_image)
+            : ($profile->company_logo
+                ? asset('storage/'.$profile->company_logo)
+                : asset(config('seo.og_image')));
+        $seoCanonical = url('/p/'.$profile->slug);
+    @endphp
+    <x-seo
+        :title="$seoTitle"
+        :description="$seoDescription"
+        :canonical="$seoCanonical"
+        :image="$seoImage"
+        type="profile"
+    />
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
