@@ -62,6 +62,7 @@ fi
 print_message "Step 2: Installing/updating Composer dependencies..."
 if command_exists composer; then
     composer install --no-dev --optimize-autoloader --no-interaction
+    composer dump-autoload --optimize --no-dev
     print_message "✓ Composer dependencies installed"
 else
     print_warning "Composer not found, skipping dependency installation"
