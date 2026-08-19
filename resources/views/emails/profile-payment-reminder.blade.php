@@ -1,16 +1,14 @@
 @extends('emails.layout')
 
 @section('title', 'Payment Reminder')
-@section('header_title', 'Payment Reminder - Linkadi')
+@section('header_title', 'Your Linkadi profile payment is pending')
 
 @section('content')
     <h2>Hi {{ $profile->user?->name ?? 'there' }},</h2>
 
-    <p>This is a friendly reminder that your Linkadi profile payment is pending.</p>
+    <p>This is a reminder that your Linkadi profile payment is still pending.</p>
 
-    <div class="divider"></div>
-
-    <table class="info-table">
+    <table class="info-table" role="presentation">
         <tr>
             <th>Profile</th>
             <td>{{ $profile->profile_name ?? $profile->title ?? $profile->company ?? 'N/A' }}</td>
@@ -21,28 +19,26 @@
         </tr>
     </table>
 
-    <p style="margin-top: 20px;">
-        Please log in to your account and complete the payment to keep your profile active.
-    </p>
+    <p>Complete payment from your account to keep your profile active.</p>
 
-    <p style="text-align: center;">
-        <a href="{{ config('app.url') }}/dashboard" class="cta-button">Go to Dashboard</a>
+    <p class="cta-wrap" style="text-align: center;">
         @if($profile->order)
-            <a href="{{ route('dashboard.orders.payment', $profile->order) }}" class="cta-button" style="margin-left: 8px;">Pay Now</a>
+            <a href="{{ route('dashboard.orders.payment', $profile->order) }}" class="cta-button">Pay now</a>
+            &nbsp;
+            <a href="{{ config('app.url') }}/dashboard" class="cta-button-outline">Go to dashboard</a>
+        @else
+            <a href="{{ config('app.url') }}/dashboard" class="cta-button">Go to dashboard</a>
         @endif
     </p>
 
-    <p style="margin-top: 30px;">
+    <p class="signoff">
         Best regards,<br>
         <strong>The Linkadi Team</strong>
     </p>
 @endsection
 
 @section('footer')
-    <p><strong>Linkadi</strong></p>
-    <p>{{ config('app.url') }}</p>
-    <p style="margin-top: 15px;">
-        <small>This is an automated reminder email.</small>
-    </p>
+    <p><strong style="color: #111111;">Linkadi</strong></p>
+    <p>{{ parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.url') }}</p>
+    <p>This is an automated reminder email.</p>
 @endsection
-

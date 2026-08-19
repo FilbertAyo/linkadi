@@ -3,95 +3,193 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>@yield('title', 'Linkadi')</title>
     <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
         body {
+            margin: 0;
+            padding: 0;
+            width: 100% !important;
+            height: 100% !important;
+            background-color: #f5f5f5;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            color: #333333;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
+            color: #111111;
         }
-        .email-container {
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #ffffff;
-            padding: 0;
-        }
-        .email-header {
-            background: #8e1616;
-            padding: 32px 20px;
-            text-align: center;
-            color: #ffffff;
-        }
-        .email-header h1 {
-            margin: 0;
-            font-size: 26px;
-            font-weight: 600;
-        }
-        .email-body {
-            padding: 30px 24px;
-        }
-        .email-body h2 {
-            color: #333333;
+        a { color: #8e1616; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .email-body h1, .email-body h2 {
+            color: #111111;
             font-size: 22px;
-            margin-bottom: 16px;
+            font-weight: 600;
+            line-height: 1.3;
+            margin: 0 0 16px 0;
+            letter-spacing: -0.02em;
         }
         .email-body p {
-            margin-bottom: 14px;
-            font-size: 16px;
-            line-height: 1.8;
+            margin: 0 0 16px 0;
+            font-size: 15px;
+            line-height: 1.7;
+            color: #333333;
         }
+        .email-body p:last-child { margin-bottom: 0; }
         .cta-button {
             display: inline-block;
-            background: #8e1616;
-            color: #ffffff;
-            text-decoration: none;
-            padding: 14px 30px;
-            border-radius: 5px;
+            background-color: #8e1616;
+            color: #ffffff !important;
+            text-decoration: none !important;
+            padding: 12px 24px;
+            border-radius: 8px;
             font-weight: 600;
-            margin: 16px 0;
-            font-size: 16px;
-        }
-        .email-footer {
-            background-color: #f8f9fa;
-            padding: 24px;
-            text-align: center;
-            border-top: 1px solid #e9ecef;
-        }
-        .email-footer p {
-            margin: 5px 0;
             font-size: 14px;
-            color: #6c757d;
+            line-height: 1.4;
+            letter-spacing: 0.01em;
         }
-        .divider {
-            height: 1px;
-            background-color: #e9ecef;
+        .cta-button-outline {
+            display: inline-block;
+            background-color: #ffffff;
+            color: #8e1616 !important;
+            text-decoration: none !important;
+            padding: 11px 23px;
+            border-radius: 8px;
+            border: 1px solid #8e1616;
+            font-weight: 600;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .cta-wrap { margin: 28px 0; }
+        .panel {
+            background-color: #fafafa;
+            border: 1px solid #eeeeee;
+            border-radius: 8px;
+            padding: 20px 22px;
             margin: 24px 0;
+        }
+        .panel-accent {
+            background-color: #fafafa;
+            border: 1px solid #eeeeee;
+            border-left: 3px solid #8e1616;
+            border-radius: 8px;
+            padding: 20px 22px;
+            margin: 24px 0;
+        }
+        .panel p, .panel-accent p {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #333333;
+        }
+        .panel p:last-child, .panel-accent p:last-child { margin-bottom: 0; }
+        .panel ul {
+            margin: 12px 0 0 0;
+            padding-left: 18px;
+        }
+        .panel li {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333333;
+        }
+        .panel li:last-child { margin-bottom: 0; }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 14px;
+        }
+        .info-table th {
+            text-align: left;
+            padding: 12px 0;
+            color: #737373;
+            font-weight: 500;
+            width: 140px;
+            vertical-align: top;
+            border-bottom: 1px solid #eeeeee;
+        }
+        .info-table td {
+            padding: 12px 0;
+            color: #111111;
+            border-bottom: 1px solid #eeeeee;
+        }
+        .info-table tr:last-child th,
+        .info-table tr:last-child td { border-bottom: none; }
+        .info-table .total-row th,
+        .info-table .total-row td {
+            font-weight: 600;
+            color: #111111;
+            font-size: 15px;
+        }
+        .fallback-link {
+            word-break: break-all;
+            color: #8e1616;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .muted { color: #737373 !important; font-size: 13px !important; }
+        .signoff { margin-top: 32px !important; }
+        .email-footer p {
+            margin: 0 0 6px 0;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #737373;
+        }
+        .email-footer a { color: #737373; text-decoration: underline; }
+
+        @media only screen and (max-width: 620px) {
+            .email-wrapper { padding: 16px 12px !important; }
+            .email-card { width: 100% !important; }
+            .email-pad { padding-left: 24px !important; padding-right: 24px !important; }
+            .email-footer-pad { padding-left: 24px !important; padding-right: 24px !important; }
         }
 
         @stack('styles')
     </style>
 </head>
 <body>
-    <div class="email-container">
-        <div class="email-header">
-            <h1>@yield('header_title', 'Linkadi')</h1>
-        </div>
-
-        <div class="email-body">
-            @yield('content')
-        </div>
-
-        <div class="email-footer">
-            @hasSection('footer')
-                @yield('footer')
-            @else
-                <p><strong>Linkadi</strong></p>
-                <p>{{ config('app.url') }}</p>
-            @endif
-        </div>
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
+        @hasSection('preheader')
+            @yield('preheader')
+        @else
+            @yield('header_title', 'Linkadi')
+        @endif
     </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f5f5">
+        <tr>
+            <td class="email-wrapper" align="center" style="padding: 40px 16px;">
+                <table role="presentation" class="email-card" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width: 560px; max-width: 560px; background-color: #ffffff; border-radius: 12px; overflow: hidden;">
+                    <tr>
+                        <td bgcolor="#8e1616" style="height: 4px; line-height: 4px; font-size: 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td class="email-pad" style="padding: 32px 40px 0 40px;">
+                            <a href="{{ config('app.url') }}" target="_blank" rel="noopener noreferrer">
+                                <img src="{{ asset('images/logo-dark.png') }}" alt="Linkadi" height="28" style="display: block; height: 28px; width: auto;">
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="email-body email-pad" style="padding: 28px 40px 40px 40px;">
+                            @yield('content')
+                        </td>
+                    </tr>
+                </table>
+
+                <table role="presentation" class="email-card" width="560" cellpadding="0" cellspacing="0" border="0" style="width: 560px; max-width: 560px;">
+                    <tr>
+                        <td class="email-footer email-footer-pad" align="center" style="padding: 28px 40px 8px 40px;">
+                            @hasSection('footer')
+                                @yield('footer')
+                            @else
+                                <p><strong style="color: #111111;">Linkadi</strong></p>
+                                <p>{{ parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.url') }}</p>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

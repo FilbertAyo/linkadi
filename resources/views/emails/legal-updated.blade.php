@@ -1,7 +1,7 @@
 @extends('emails.layout')
 
 @section('title', 'Legal Terms Updated')
-@section('header_title', 'Important Policy Update')
+@section('header_title', 'Important policy update')
 
 @section('content')
     <h2>Hi {{ $user->name }},</h2>
@@ -10,25 +10,22 @@
 
     <p>Please review the updated documents to stay informed about how we provide our services and handle your data.</p>
 
-    <p style="text-align: center;">
-        <a href="{{ route('privacy') }}" class="cta-button" style="margin-right: 8px;">View Privacy Policy</a>
-        <a href="{{ route('terms') }}" class="cta-button">View Terms of Service</a>
+    <p class="cta-wrap" style="text-align: center;">
+        <a href="{{ route('privacy') }}" class="cta-button">View Privacy Policy</a>
+        &nbsp;
+        <a href="{{ route('terms') }}" class="cta-button-outline">View Terms of Service</a>
     </p>
 
-    <div class="divider"></div>
+    <p class="muted">If you have questions about these changes, reply to this email and we will be happy to help.</p>
 
-    <p>If you have any questions about these changes, contact our support team and we will be happy to help.</p>
-
-    <p style="margin-top: 30px;">
+    <p class="signoff">
         Best regards,<br>
         <strong>The Linkadi Team</strong>
     </p>
 @endsection
 
 @section('footer')
-    <p><strong>Linkadi</strong></p>
-    <p>{{ config('app.url') }}</p>
-    <p style="margin-top: 15px;">
-        <small>This email was sent because our legal documents were updated.</small>
-    </p>
+    <p><strong style="color: #111111;">Linkadi</strong></p>
+    <p>{{ parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.url') }}</p>
+    <p>This email was sent because our legal documents were updated.</p>
 @endsection
