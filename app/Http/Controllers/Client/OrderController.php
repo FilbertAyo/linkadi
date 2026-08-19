@@ -233,9 +233,10 @@ class OrderController extends Controller
     }
     
     /**
-     * Cancel an in-progress ZenoPay payment (from a link click or a page-unload beacon).
-     * Idempotent: only acts while payment_status is 'pending'. A late webhook can still
-     * mark the order as paid if the customer completes the STK push on their phone.
+     * Cancel only the current ZenoPay STK session (not the order itself).
+     * Clears zenopay_order_id so the payment page shows a fresh form; the order stays
+     * 'pending' so the user can retry immediately. A late webhook can still flip the
+     * order to 'paid' if the customer completes the STK push on their phone.
      */
     public function cancelPayment(Order $order, Request $request)
     {
@@ -243,13 +244,12 @@ class OrderController extends Controller
             abort(403, 'Unauthorized access to this order.');
         }
 
-        if ($order->payment_status === 'pending') {
+        if (!empty($order->zenopay_order_id) && $order->payment_status !== 'paid') {
             $order->update([
-                'payment_status' => 'cancelled',
                 'zenopay_order_id' => null,
             ]);
 
-            Log::info('User cancelled pending payment', [
+            Log::info('User cancelled ZenoPay STK session (order kept pending)', [
                 'order_id' => $order->id,
                 'user_id' => Auth::id(),
                 'source' => $request->query('source', 'link'),
@@ -261,7 +261,7 @@ class OrderController extends Controller
         }
 
         return redirect()->route('dashboard.orders.payment', $order)
-            ->with('info', 'Payment cancelled. You can start a new payment anytime.');
+            ->with('info', 'Payment prompt cancelled. You can start a new payment anytime.');
     }
 
     /**
