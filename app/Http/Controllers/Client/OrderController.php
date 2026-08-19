@@ -114,12 +114,12 @@ class OrderController extends Controller
         if ($paymentMethod === 'zenopay') {
             $validated = $request->validate([
                 'payment_method' => ['required', 'in:zenopay'],
-                'phone_number' => ['required', 'regex:/^07[0-9]{8}$/', 'size:10'],
+                'phone_number' => ['required', 'regex:/^0[67][0-9]{8}$/', 'size:10'],
                 'buyer_email' => ['nullable', 'email'],
                 'buyer_name' => ['nullable', 'string', 'max:255'],
                 'retry' => ['nullable', 'boolean'],
             ], [
-                'phone_number.regex' => 'Phone must be 10 digits starting with 07 (e.g. 0755237692).',
+                'phone_number.regex' => 'Phone must be 10 digits starting with 06 or 07 (e.g. 0755237692 or 0655123456).',
                 'phone_number.size' => 'Phone must be exactly 10 digits (e.g. 0755237692).',
             ]);
             $retry = (bool) ($validated['retry'] ?? false);
@@ -149,7 +149,7 @@ class OrderController extends Controller
         // Legacy/mock: other mobile money methods (mpesa, tigo_pesa, etc.)
         $validated = $request->validate([
             'payment_method' => ['required', 'in:mpesa,tigo_pesa,airtel_money,halopesa'],
-            'phone_number' => ['required', 'regex:/^0[67]\d{8}$/'],
+            'phone_number' => ['required', 'regex:/^0[67][0-9]{8}$/'],
         ]);
         
         // For now, simulate successful payment (mock data)
@@ -230,6 +230,38 @@ class OrderController extends Controller
             ->with('success', $successMessage);
     }
     
+    /**
+     * Cancel an in-progress ZenoPay payment so the user can restart cleanly.
+     * Clears zenopay_order_id and marks payment as cancelled if it was still pending.
+     * A late webhook can still flip the order to paid if the customer completes on their phone.
+     */
+    public function cancelPayment(Order $order, Request $request)
+    {
+        if ($order->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized access to this order.');
+        }
+
+        if ($order->payment_status === 'pending') {
+            $order->update([
+                'payment_status' => 'cancelled',
+                'zenopay_order_id' => null,
+            ]);
+
+            Log::info('User cancelled pending payment', [
+                'order_id' => $order->id,
+                'user_id' => Auth::id(),
+            ]);
+        }
+
+        $message = 'Payment cancelled. You can start a new payment below.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $message]);
+        }
+
+        return redirect()->route('dashboard.orders.payment', $order)->with('success', $message);
+    }
+
     /**
      * Return payment status as JSON (for polling).
      * Only reads from DB – does not call ZenoPay, so the phone prompt is never triggered by polling.

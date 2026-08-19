@@ -52,17 +52,17 @@ class ZenoPayService
             ];
         }
 
-        // Enforce 07XXXXXXXX only (10 digits)
+        // Accept Tanzanian numbers: 0[67]XXXXXXXX (10 digits) or 255[67]XXXXXXXX / +255...
         $phone = preg_replace('/\s+/', '', $phone);
         if (str_starts_with($phone, '255') && strlen($phone) >= 12) {
             $phone = '0' . substr($phone, 3, 9);
         } elseif (str_starts_with($phone, '+255') && strlen($phone) >= 13) {
             $phone = '0' . substr($phone, 4, 9);
         }
-        if (!preg_match('/^07[0-9]{8}$/', $phone)) {
+        if (!preg_match('/^0[67][0-9]{8}$/', $phone)) {
             return [
                 'success' => false,
-                'message' => 'Phone must be 10 digits starting with 07 (e.g. 0755237692).',
+                'message' => 'Phone must be 10 digits starting with 06 or 07 (e.g. 0755237692 or 0655123456).',
             ];
         }
 
@@ -76,10 +76,14 @@ class ZenoPayService
             'webhook_url' => $webhookUrl,
         ];
 
+        // Send the USSD prompt exactly once per user submission.
+        // We do NOT retry on API-level failures because ZenoPay may already have queued
+        // the STK push, and a second request would send a duplicate prompt to the phone.
+        // Only network exceptions (never reached ZenoPay) are retried, once.
         $attempt = 0;
-        $maxAttempts = 2;
+        $maxNetworkRetries = 1;
 
-        while ($attempt < $maxAttempts) {
+        while (true) {
             $attempt++;
 
             try {
@@ -115,7 +119,7 @@ class ZenoPayService
                         'attempt' => $attempt,
                     ]);
 
-                    $msg = $data['message'] ?? $zeno['message'] ?? 'Payment initiated. Check your phone for the prompt.';
+                    $msg = $data['message'] ?? $zeno['message'] ?? 'Payment prompt sent. Check your phone.';
                     return [
                         'success' => true,
                         'message' => $msg,
@@ -124,7 +128,7 @@ class ZenoPayService
                 }
 
                 $message = $data['message'] ?? $zeno['message'] ?? $data['msg'] ?? 'Payment initiation failed.';
-                Log::warning('ZenoPay initiation failed', [
+                Log::warning('ZenoPay initiation failed (no retry to avoid duplicate USSD)', [
                     'order_id' => $order->id,
                     'zenopay_order_id' => $orderId,
                     'attempt' => $attempt,
@@ -132,37 +136,28 @@ class ZenoPayService
                     'full_response' => $data,
                 ]);
 
-                if ($attempt >= $maxAttempts) {
-                    return [
-                        'success' => false,
-                        'message' => is_string($message) && strlen($message) > 0 ? $message : 'Payment prompt could not be sent. Please try again in a moment.',
-                    ];
-                }
-
-                sleep(3);
+                return [
+                    'success' => false,
+                    'message' => is_string($message) && strlen($message) > 0 ? $message : 'Payment prompt could not be sent. Please try again in a moment.',
+                ];
             } catch (\Exception $e) {
-                Log::error('ZenoPay API error', [
+                Log::error('ZenoPay API network error', [
                     'order_id' => $order->id,
                     'zenopay_order_id' => $orderId,
                     'attempt' => $attempt,
                     'error' => $e->getMessage(),
                 ]);
 
-                if ($attempt >= $maxAttempts) {
+                if ($attempt > $maxNetworkRetries) {
                     return [
                         'success' => false,
                         'message' => 'Unable to reach payment provider. Please try again in a moment.',
                     ];
                 }
 
-                sleep(3);
+                sleep(2);
             }
         }
-
-        return [
-            'success' => false,
-            'message' => 'Payment prompt could not be sent. Please try again.',
-        ];
     }
 
     /**

@@ -125,21 +125,19 @@
             <h3 class="text-lg font-medium text-gray-900 mb-4">Select Payment Method</h3>
 
             @if($zenopayPending)
-                <!-- Waiting for payment (Phase 8: polling) -->
-                <div id="zenopayWaiting" class="border-2 border-brand-500 rounded-lg p-6 bg-brand-50 mb-4">
-                    <div class="flex items-start gap-3">
-                        <div class="flex-shrink-0">
-                            <svg class="h-10 w-10 text-brand-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        </div>
-                        <div class="flex-1">
-                            <h4 class="text-base font-semibold text-gray-900">Waiting for payment</h4>
-                            <p class="text-sm text-gray-600 mt-1">Complete the payment prompt on your phone (M-Pesa, Tigo Pesa, or Airtel Money). This page updates automatically when payment is received.</p>
-                            <p id="zenopayPollMessage" class="text-xs text-gray-500 mt-2">Checking status…</p>
-                            <p class="text-xs text-gray-500 mt-2">No prompt on your phone? Use the resend form below.</p>
-                        </div>
+                <div id="zenopayWaiting" class="border-2 border-brand-500 rounded-lg p-4 bg-brand-50 mb-4">
+                    <div class="flex items-center gap-3">
+                        <svg class="h-6 w-6 text-brand-600 animate-spin flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p id="zenopayPollMessage" class="text-sm text-gray-700 flex-1">Waiting for payment…</p>
+                        <form action="{{ route('dashboard.orders.cancel-payment', $order) }}" method="POST" class="flex-shrink-0">
+                            @csrf
+                            <button type="submit" class="text-xs font-medium text-gray-500 hover:text-red-600 underline">
+                                Cancel
+                            </button>
+                        </form>
                     </div>
                 </div>
             @endif
@@ -165,10 +163,10 @@
                                     <div>
                                         <label for="phone_number" class="block text-sm font-medium text-gray-700">Phone number <span class="text-red-500">*</span></label>
                                         <input type="tel" name="phone_number" id="phone_number" value="{{ old('phone_number', Auth::user()->phone ?? '') }}"
-                                            placeholder="0755237692" pattern="07[0-9]{8}" maxlength="10"
+                                            placeholder="0755237692" pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
                                             class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
                                             required>
-                                        <p class="text-xs text-gray-500 mt-1">10 digits only, starting with 07 (e.g. 0755237692)</p>
+                                        <p class="text-xs text-gray-500 mt-1">10 digits, starting with 06 or 07 (e.g. 0755237692 or 0655123456)</p>
                                         @error('phone_number')
                                             <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                                         @enderror
@@ -192,7 +190,7 @@
                             @else
                                 <div class="mt-4 border border-gray-200 rounded-lg p-4 bg-white space-y-3">
                                     <p class="text-sm text-gray-700">
-                                        Payment is already initiated for this order. If your phone did not receive the prompt, resend it below.
+                                        Didn't get a prompt on your phone? Resend it below, or cancel above to try a different number.
                                     </p>
                                     <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="space-y-3">
                                         @csrf
@@ -201,7 +199,7 @@
                                         <div>
                                             <label for="retry_phone_number" class="block text-sm font-medium text-gray-700">Phone number <span class="text-red-500">*</span></label>
                                             <input type="tel" name="phone_number" id="retry_phone_number" value="{{ old('phone_number', Auth::user()->phone ?? '') }}"
-                                                placeholder="0755237692" pattern="07[0-9]{8}" maxlength="10"
+                                                placeholder="0755237692" pattern="0[67][0-9]{8}" maxlength="10" inputmode="numeric"
                                                 class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
                                                 required>
                                         </div>
@@ -276,10 +274,16 @@
                 var statusUrl = "{{ route('dashboard.orders.payment-status', $order) }}";
                 var orderShowUrl = "{{ route('dashboard.orders.show', $order) }}";
                 var interval = 3000;
+                var maxAttempts = 40; // ~2 minutes then stop
+                var attempts = 0;
                 var el = document.getElementById('zenopayPollMessage');
                 function check() {
                     if (!el) return;
-                    el.textContent = 'Checking status…';
+                    if (attempts >= maxAttempts) {
+                        el.textContent = 'Still waiting… If you already paid, refresh this page. Otherwise, cancel and try again.';
+                        return;
+                    }
+                    attempts++;
                     fetch(statusUrl, {
                         method: 'GET',
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -287,7 +291,7 @@
                     .then(function(r) { return r.json(); })
                     .then(function(data) {
                         if (data.status === 'paid') {
-                            el.textContent = 'Payment received! Redirecting…';
+                            el.textContent = 'Payment received. Redirecting…';
                             window.location.href = orderShowUrl + '?paid=1';
                             return;
                         }
@@ -295,11 +299,9 @@
                             el.textContent = 'Payment was not completed. You can try again below.';
                             return;
                         }
-                        el.textContent = 'Still waiting. Next check in ' + (interval / 1000) + 's…';
                         setTimeout(check, interval);
                     })
                     .catch(function() {
-                        el.textContent = 'Could not check status. Retrying…';
                         setTimeout(check, interval);
                     });
                 }
