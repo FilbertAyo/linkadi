@@ -124,24 +124,6 @@
         <div class="bg-white shadow-sm rounded-lg border border-gray-200 p-6">
             <h3 class="text-lg font-medium text-gray-900 mb-4">Select Payment Method</h3>
 
-            @if($zenopayPending)
-                <div id="zenopayWaiting" class="border-2 border-brand-500 rounded-lg p-4 bg-brand-50 mb-4">
-                    <div class="flex items-center gap-3">
-                        <svg class="h-6 w-6 text-brand-600 animate-spin flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <p id="zenopayPollMessage" class="text-sm text-gray-700 flex-1">Waiting for payment…</p>
-                        <form action="{{ route('dashboard.orders.cancel-payment', $order) }}" method="POST" class="flex-shrink-0">
-                            @csrf
-                            <button type="submit" class="text-xs font-medium text-gray-500 hover:text-red-600 underline">
-                                Cancel
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @endif
-
             <div class="space-y-4">
                 <!-- Online Payment (ZenoPay) -->
                 <div class="border-2 border-gray-200 rounded-lg p-6 {{ $zenopayPending ? 'opacity-75' : '' }}">
@@ -190,7 +172,7 @@
                             @else
                                 <div class="mt-4 border border-gray-200 rounded-lg p-4 bg-white space-y-3">
                                     <p class="text-sm text-gray-700">
-                                        Didn't get a prompt on your phone? Resend it below, or cancel above to try a different number.
+                                        A payment prompt was sent to your phone. Complete it to finish your order. Didn't get a prompt? Resend it below.
                                     </p>
                                     <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="space-y-3">
                                         @csrf
@@ -270,19 +252,16 @@
 
     @if($zenopayPending)
         <script>
+            // Silent background poll: auto-redirects when payment lands.
+            // No UI updates and no re-triggering of USSD prompts.
             (function() {
                 var statusUrl = "{{ route('dashboard.orders.payment-status', $order) }}";
                 var orderShowUrl = "{{ route('dashboard.orders.show', $order) }}";
-                var interval = 3000;
-                var maxAttempts = 40; // ~2 minutes then stop
+                var interval = 4000;
+                var maxAttempts = 45; // ~3 minutes, then stop silently
                 var attempts = 0;
-                var el = document.getElementById('zenopayPollMessage');
                 function check() {
-                    if (!el) return;
-                    if (attempts >= maxAttempts) {
-                        el.textContent = 'Still waiting… If you already paid, refresh this page. Otherwise, cancel and try again.';
-                        return;
-                    }
+                    if (attempts >= maxAttempts) return;
                     attempts++;
                     fetch(statusUrl, {
                         method: 'GET',
@@ -291,12 +270,10 @@
                     .then(function(r) { return r.json(); })
                     .then(function(data) {
                         if (data.status === 'paid') {
-                            el.textContent = 'Payment received. Redirecting…';
                             window.location.href = orderShowUrl + '?paid=1';
                             return;
                         }
                         if (data.status === 'failed' || data.status === 'cancelled') {
-                            el.textContent = 'Payment was not completed. You can try again below.';
                             return;
                         }
                         setTimeout(check, interval);
@@ -305,7 +282,7 @@
                         setTimeout(check, interval);
                     });
                 }
-                setTimeout(check, 2000);
+                setTimeout(check, 3000);
             })();
         </script>
     @endif
