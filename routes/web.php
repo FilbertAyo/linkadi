@@ -81,6 +81,8 @@ Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(func
             ->name('payment-status');
         Route::post('/{order}/process-payment', [OrderController::class, 'processPayment'])
             ->name('process-payment');
+        Route::get('/{order}/cancel-payment', [OrderController::class, 'cancelPayment'])
+            ->name('cancel-payment');
     });
 
     // Subscriptions

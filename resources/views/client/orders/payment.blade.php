@@ -172,7 +172,8 @@
                             @else
                                 <div class="mt-4 border border-gray-200 rounded-lg p-4 bg-white space-y-3">
                                     <p class="text-sm text-gray-700">
-                                        A payment prompt was sent to your phone. Complete it to finish your order. Didn't get a prompt? Resend it below.
+                                        A payment prompt was sent to your phone. Complete it to finish your order. Didn't get a prompt? Resend it below, or
+                                        <a id="cancelPaymentLink" href="{{ route('dashboard.orders.cancel-payment', $order) }}" class="text-red-600 hover:text-red-700 underline font-medium">cancel this payment</a>.
                                     </p>
                                     <form action="{{ route('dashboard.orders.process-payment', $order) }}" method="POST" class="space-y-3">
                                         @csrf
@@ -252,13 +253,47 @@
 
     @if($zenopayPending)
         <script>
-            // Silent background poll: auto-redirects when payment lands.
-            // No UI updates and no re-triggering of USSD prompts.
             (function() {
-                var statusUrl = "{{ route('dashboard.orders.payment-status', $order) }}";
+                var statusUrl    = "{{ route('dashboard.orders.payment-status', $order) }}";
                 var orderShowUrl = "{{ route('dashboard.orders.show', $order) }}";
+                var cancelUrl    = "{{ route('dashboard.orders.cancel-payment', $order) }}";
+
+                var skipCancelOnUnload = false;
+                var cancelSent = false;
+
+                // Cancel our pending payment session when the user navigates away or closes the tab.
+                // ZenoPay cannot recall a USSD push that is already on the phone (that's the operator's
+                // timeout), but this stops our system from staying "pending" and blocking future retries.
+                function cancelIfNavigating() {
+                    if (skipCancelOnUnload || cancelSent) return;
+                    cancelSent = true;
+                    var url = cancelUrl + (cancelUrl.indexOf('?') === -1 ? '?' : '&') + 'beacon=1&source=unload';
+                    try {
+                        if (navigator.sendBeacon) {
+                            navigator.sendBeacon(url);
+                        } else {
+                            fetch(url, { method: 'GET', keepalive: true, credentials: 'same-origin' });
+                        }
+                    } catch (e) {
+                        new Image().src = url + '&t=' + Date.now();
+                    }
+                }
+                window.addEventListener('pagehide', cancelIfNavigating);
+                window.addEventListener('beforeunload', cancelIfNavigating);
+
+                // Don't cancel when the user is intentionally resending, cancelling explicitly,
+                // or when we're redirecting after a successful payment.
+                document.querySelectorAll('form').forEach(function(f) {
+                    f.addEventListener('submit', function() { skipCancelOnUnload = true; });
+                });
+                var cancelLink = document.getElementById('cancelPaymentLink');
+                if (cancelLink) {
+                    cancelLink.addEventListener('click', function() { skipCancelOnUnload = true; });
+                }
+
+                // Silent background poll: auto-redirects when payment lands. No UI updates.
                 var interval = 4000;
-                var maxAttempts = 45; // ~3 minutes, then stop silently
+                var maxAttempts = 45;
                 var attempts = 0;
                 function check() {
                     if (attempts >= maxAttempts) return;
@@ -270,6 +305,7 @@
                     .then(function(r) { return r.json(); })
                     .then(function(data) {
                         if (data.status === 'paid') {
+                            skipCancelOnUnload = true;
                             window.location.href = orderShowUrl + '?paid=1';
                             return;
                         }
@@ -278,9 +314,7 @@
                         }
                         setTimeout(check, interval);
                     })
-                    .catch(function() {
-                        setTimeout(check, interval);
-                    });
+                    .catch(function() { setTimeout(check, interval); });
                 }
                 setTimeout(check, 3000);
             })();
