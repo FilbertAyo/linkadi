@@ -31,9 +31,6 @@
         <a href="{{ \App\Support\EventWorkspace::route('story.edit', $event) }}" class="{{ $tabClass($active === 'story') }}">Story</a>
         <a href="{{ \App\Support\EventWorkspace::route('gift-registry.index', $event) }}" class="{{ $tabClass($active === 'gift-registry') }}">Gifts</a>
     @endcan
-    @can('viewReports', $event)
-        <a href="{{ \App\Support\EventWorkspace::route('finance.index', $event) }}" class="{{ $tabClass($active === 'finance') }}">Finance</a>
-    @endcan
     @can('manageStaff', $event)
         <a href="{{ \App\Support\EventWorkspace::route('staff.index', $event) }}" class="{{ $tabClass($active === 'staff') }}">Staff</a>
     @endcan

@@ -1,6 +1,7 @@
 @php
     $navLink = fn (bool $active) => $active ? 'admin-nav-link admin-nav-link-active' : 'admin-nav-link';
     $usersActive = request()->routeIs('admin.admins.*') || request()->routeIs('admin.clients.*');
+    $eventBillingActive = request()->routeIs('admin.event-billing.*');
 @endphp
 
 <aside
@@ -18,6 +19,12 @@
         <a href="{{ route('admin.events.index') }}" class="{{ $navLink(request()->routeIs('admin.events.*')) }}">
             Events
         </a>
+
+        @if(auth()->user()?->isPlatformStaff())
+            <a href="{{ route('admin.event-billing.index') }}" class="{{ $navLink($eventBillingActive) }}">
+                Event Billing
+            </a>
+        @endif
 
         @if(auth()->user()?->isPlatformStaff())
             <div x-data="{ open: {{ $usersActive ? 'true' : 'false' }} }">

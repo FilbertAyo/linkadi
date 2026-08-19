@@ -5,80 +5,75 @@
             :subtitle="'Welcome back, ' . Auth::user()->name . '. Here\'s an overview of your system.'"
         />
 
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
-            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
-                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">Amount you make (TZS)</p>
-                <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($stats['my_staff_collection_total']) }} TZS</p>
-                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ $stats['my_orders_delivered_count'] }} {{ $stats['my_orders_delivered_count'] === 1 ? 'delivery' : 'deliveries' }}</p>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="landing-card border-emerald-200 p-3 dark:border-emerald-900/50">
+                <p class="text-xs font-medium text-emerald-800 dark:text-emerald-400">Amount you make</p>
+                <p class="mt-1 text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($stats['my_staff_collection_total']) }}</p>
+                <p class="text-xs text-gray-400">TZS · {{ $stats['my_orders_delivered_count'] }} {{ $stats['my_orders_delivered_count'] === 1 ? 'delivery' : 'deliveries' }}</p>
             </div>
-
-            <div class="landing-card border-red-200 p-6 dark:border-red-900/50">
-                <p class="text-sm font-medium text-red-800 dark:text-red-400">Your expenses (TZS)</p>
-                <p class="mt-1 text-2xl font-semibold tabular-nums text-red-700 dark:text-red-300">{{ number_format($stats['my_staff_expense_total']) }} TZS</p>
+            <div class="landing-card border-red-200 p-3 dark:border-red-900/50">
+                <p class="text-xs font-medium text-red-800 dark:text-red-400">Your expenses</p>
+                <p class="mt-1 text-lg font-semibold tabular-nums text-red-700 dark:text-red-300">{{ number_format($stats['my_staff_expense_total']) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
-        </div>
-
-        @if(($stats['total_event_income'] ?? 0) > 0 || ($stats['total_event_expenses'] ?? 0) > 0)
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
-            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
-                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">Total Event Income (TZS)</p>
-                <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($stats['total_event_income'] ?? 0) }} TZS</p>
-                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ $stats['total_events_with_finance'] ?? 0 }} event(s)</p>
+            <div class="landing-card border-emerald-200 p-3 dark:border-emerald-900/50">
+                <p class="text-xs font-medium text-emerald-800 dark:text-emerald-400">Event Charges Collected</p>
+                <p class="mt-1 text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ number_format($stats['total_event_charges_paid'] ?? 0) }}</p>
+                <p class="text-xs text-gray-400">TZS · <a href="{{ route('admin.event-billing.index') }}" class="underline">View billing</a></p>
             </div>
-            <div class="landing-card border-red-200 p-6 dark:border-red-900/50">
-                <p class="text-sm font-medium text-red-800 dark:text-red-400">Total Event Expenses (TZS)</p>
-                <p class="mt-1 text-2xl font-semibold tabular-nums text-red-700 dark:text-red-300">{{ number_format($stats['total_event_expenses'] ?? 0) }} TZS</p>
-            </div>
-            <div class="landing-card border-blue-200 p-6 dark:border-blue-900/50">
-                <p class="text-sm font-medium text-blue-800 dark:text-blue-400">Event Net Profit (TZS)</p>
-                @php $netProfit = ($stats['total_event_income'] ?? 0) - ($stats['total_event_expenses'] ?? 0); @endphp
-                <p class="mt-1 text-2xl font-semibold tabular-nums {{ $netProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300' }}">{{ number_format($netProfit) }} TZS</p>
+            <div class="landing-card border-red-200 p-3 dark:border-red-900/50">
+                <p class="text-xs font-medium text-red-800 dark:text-red-400">Event Staff Paid Out</p>
+                <p class="mt-1 text-lg font-semibold tabular-nums text-red-700 dark:text-red-300">{{ number_format($stats['total_event_expenses'] ?? 0) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
         </div>
-        @endif
 
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Total Users</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total_users'] }}</p>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Total Users</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ $stats['total_users'] }}</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Total Profiles</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total_profiles'] }}</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Total Profiles</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ $stats['total_profiles'] }}</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Public Profiles</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['public_profiles'] }}</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Public Profiles</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ $stats['public_profiles'] }}</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Users This Month</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['users_this_month'] }}</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Users This Month</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ $stats['users_this_month'] }}</p>
             </div>
             @if(Auth::user()?->hasAnyRole(['admin', 'moderator']))
-                <div class="landing-card p-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Cards Assigned to You</p>
-                    <p class="mt-1 text-2xl font-bold text-brand-600 dark:text-brand-400">{{ number_format($stats['my_assigned_cards'] ?? 0) }}</p>
+                <div class="landing-card p-3">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Cards Assigned to You</p>
+                    <p class="mt-1 text-xl font-bold text-brand-600 dark:text-brand-400">{{ number_format($stats['my_assigned_cards'] ?? 0) }}</p>
                 </div>
             @endif
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Total Collections</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['total_collections']) }} TZS</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Total Collections</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['total_collections']) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Total Delivery Cost</p>
-                <p class="mt-1 text-2xl font-bold text-red-700 dark:text-red-400">{{ number_format($stats['total_delivery_expenses']) }} TZS</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Total Delivery Cost</p>
+                <p class="mt-1 text-xl font-bold text-red-700 dark:text-red-400">{{ number_format($stats['total_delivery_expenses']) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Collections This Month</p>
-                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['collections_this_month']) }} TZS</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Collections This Month</p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white">{{ number_format($stats['collections_this_month']) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Pending Receivables</p>
-                <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{{ number_format($stats['pending_receivables']) }} TZS</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Pending Receivables</p>
+                <p class="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400">{{ number_format($stats['pending_receivables']) }}</p>
+                <p class="text-xs text-gray-400">TZS</p>
             </div>
-            <div class="landing-card p-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">Paid Transactions</p>
-                <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ number_format($stats['paid_transactions']) }}</p>
+            <div class="landing-card p-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Paid Transactions</p>
+                <p class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ number_format($stats['paid_transactions']) }}</p>
             </div>
         </div>
 

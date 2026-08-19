@@ -10,22 +10,27 @@
             @endcan
         </div>
 
-        <div class="landing-card p-4 mb-6">
-            <form method="GET" class="flex gap-4 flex-wrap">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search events..." class="admin-input flex-1 min-w-[200px]">
-                <select name="status" class="admin-input">
+        <div class="landing-card p-3 mb-6">
+            <form method="GET" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search events…" class="admin-input sm:flex-1">
+                <select name="status" class="admin-input sm:w-36">
                     <option value="">All Status</option>
                     @foreach(App\Enums\EventStatus::cases() as $status)
                         <option value="{{ $status->value }}" {{ request('status') === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
                     @endforeach
                 </select>
-                <select name="event_type" class="admin-input">
+                <select name="event_type" class="admin-input sm:w-40">
                     <option value="">All Types</option>
                     @foreach(App\Enums\EventType::cases() as $type)
                         <option value="{{ $type->value }}" {{ request('event_type') === $type->value ? 'selected' : '' }}>{{ $type->label() }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="landing-btn-secondary px-4 py-2">Filter</button>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="landing-btn-secondary px-4 py-2 text-sm whitespace-nowrap">Filter</button>
+                    @if(request()->hasAny(['search', 'status', 'event_type']))
+                        <a href="{{ route('admin.events.index') }}" class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 whitespace-nowrap">Clear</a>
+                    @endif
+                </div>
             </form>
         </div>
 

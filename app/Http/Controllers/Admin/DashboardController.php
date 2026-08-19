@@ -8,8 +8,8 @@ use App\Models\InventoryDeliveryExpense;
 use App\Models\NfcCard;
 use App\Models\Order;
 use App\Models\Profile;
-use App\Models\Contribution;
 use App\Models\Event;
+use App\Models\EventCharge;
 use App\Models\EventExpense;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -135,9 +135,8 @@ class DashboardController extends Controller
             'trend_labels' => $trendLabels,
             'trend_collections' => $trendCollections,
             'trend_expenses' => $trendExpenses,
-            'total_event_income' => (float) Contribution::sum('amount'),
+            'total_event_charges_paid' => (float) EventCharge::where('payment_status', 'paid')->sum('amount'),
             'total_event_expenses' => (float) EventExpense::sum('amount'),
-            'total_events_with_finance' => Event::whereHas('contributions')->orWhereHas('expenses')->count(),
         ];
 
         return view('admin.dashboard', compact('stats'));

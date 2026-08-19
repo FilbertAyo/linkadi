@@ -273,6 +273,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             ->name('legal.update');
     });
 
+    // Event Billing Panel (Linkadi charges & staff payments per event)
+    Route::prefix('event-billing')->name('event-billing.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\EventBillingController::class, 'index'])->name('index');
+        Route::get('/{event}', [App\Http\Controllers\Admin\EventBillingController::class, 'show'])->name('show');
+        Route::post('/{event}/charges', [App\Http\Controllers\Admin\EventBillingController::class, 'storeCharge'])->name('charges.store');
+        Route::post('/{event}/charges/{charge}/paid', [App\Http\Controllers\Admin\EventBillingController::class, 'markChargePaid'])->name('charges.mark-paid');
+        Route::delete('/{event}/charges/{charge}', [App\Http\Controllers\Admin\EventBillingController::class, 'destroyCharge'])->name('charges.destroy');
+        Route::post('/{event}/expenses', [App\Http\Controllers\Admin\EventBillingController::class, 'storeExpense'])->name('expenses.store');
+        Route::delete('/{event}/expenses/{expense}', [App\Http\Controllers\Admin\EventBillingController::class, 'destroyExpense'])->name('expenses.destroy');
+    });
+
     // Wedding & Event Management
     Route::prefix('events')->name('events.')->group(function () {
         Route::get('/create', [App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');

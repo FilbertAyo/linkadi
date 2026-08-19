@@ -162,6 +162,11 @@ class Event extends Model
         return $this->hasMany(EventExpense::class);
     }
 
+    public function charges(): HasMany
+    {
+        return $this->hasMany(EventCharge::class);
+    }
+
     public function getPosterUrlAttribute(): ?string
     {
         return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
