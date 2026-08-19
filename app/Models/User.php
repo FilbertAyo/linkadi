@@ -127,7 +127,8 @@ class User extends Authenticatable
     public function getPendingOrdersCountAttribute(): int
     {
         return $this->orders()
-            ->where('payment_status', 'pending')
+            ->whereIn('payment_status', ['pending', 'cancelled', 'failed'])
+            ->where('status', '!=', 'cancelled')
             ->count();
     }
 
