@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
     <title>@yield('title', 'Linkadi')</title>
     <style>
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
@@ -163,9 +165,9 @@
                         <td bgcolor="#8e1616" style="height: 4px; line-height: 4px; font-size: 0;">&nbsp;</td>
                     </tr>
                     <tr>
-                        <td class="email-pad" style="padding: 32px 40px 0 40px;">
-                            <a href="{{ config('app.url') }}" target="_blank" rel="noopener noreferrer">
-                                <img src="{{ asset('images/logo-dark.png') }}" alt="Linkadi" height="28" style="display: block; height: 28px; width: auto;">
+                        <td class="email-pad" align="center" style="padding: 28px 40px 0 40px;">
+                            <a href="{{ config('app.url') }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
+                                <img src="{{ asset('images/icon-email.png') }}" alt="Linkadi" width="36" height="36" style="display: block; width: 36px; height: 36px; border: 0; outline: none;">
                             </a>
                         </td>
                     </tr>
