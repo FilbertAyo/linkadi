@@ -14,6 +14,9 @@
         <a href="{{ \App\Support\EventWorkspace::route('guests.index', $event) }}" class="{{ $tabClass($active === 'guests') }}">Guests</a>
         <a href="{{ \App\Support\EventWorkspace::route('qr.index', $event) }}" class="{{ $tabClass($active === 'qr') }}">QR Codes</a>
         <a href="{{ \App\Support\EventWorkspace::route('whatsapp.index', $event) }}" class="{{ $tabClass($active === 'whatsapp') }}">WhatsApp</a>
+        @if(auth()->user()?->isPlatformStaff())
+            <a href="{{ route('admin.events.sms.index', $event) }}" class="{{ $tabClass($active === 'sms') }}">SMS</a>
+        @endif
     @endcan
     @can('importGuests', $event)
         <a href="{{ \App\Support\EventWorkspace::route('import.show', $event) }}" class="{{ $tabClass($active === 'import') }}">Import</a>

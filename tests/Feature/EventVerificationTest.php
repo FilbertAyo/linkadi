@@ -225,6 +225,24 @@ class EventVerificationTest extends TestCase
             ->assertSee('text-green-600 font-medium">Sent', false);
     }
 
+    public function test_guests_list_shows_invite_sent_after_sms(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Sms Guest']);
+        $guest->invitations()->create([
+            'channel' => 'sms',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://linkadi.test/g/abc',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', $this->event))
+            ->assertOk()
+            ->assertSee('Sms Guest')
+            ->assertSee('text-green-600 font-medium">Sent', false)
+            ->assertSee('SMS');
+    }
+
     public function test_guests_list_can_filter_by_invite_sent(): void
     {
         $sent = $this->event->guests()->create(['full_name' => 'Already Sent']);

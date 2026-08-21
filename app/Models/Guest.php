@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -114,6 +115,24 @@ class Guest extends Model
             ['id' => 'max'],
             fn ($query) => $query->where('channel', 'whatsapp')
         );
+    }
+
+    public function latestSmsInvitation(): HasOne
+    {
+        return $this->hasOne(Invitation::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('channel', 'sms')
+        );
+    }
+
+    public function latestInvitation(): HasOne
+    {
+        return $this->hasOne(Invitation::class)->latestOfMany();
+    }
+
+    public function smsLogs(): MorphMany
+    {
+        return $this->morphMany(SmsLog::class, 'context');
     }
 
     public function checkIn(): HasOne

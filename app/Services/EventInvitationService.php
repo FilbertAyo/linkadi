@@ -9,9 +9,47 @@ use Illuminate\Support\Facades\URL;
 
 class EventInvitationService
 {
+    public const SMS_MAX_LENGTH = 150;
+
     public function buildShortUrl(Guest $guest, string $inviteCode): string
     {
         return url('/g/' . $inviteCode);
+    }
+
+    public function smsLinkBaseUrl(): string
+    {
+        return rtrim((string) (config('beem.link_base_url') ?: config('app.url')), '/');
+    }
+
+    public function buildSmsShortUrl(string $inviteCode): string
+    {
+        return $this->smsLinkBaseUrl().'/g/'.$inviteCode;
+    }
+
+    public function localSmsUrlError(?string $url = null): ?string
+    {
+        $host = strtolower((string) parse_url($url ?? $this->smsLinkBaseUrl(), PHP_URL_HOST));
+
+        if (! $this->isPrivateSmsHost($host)) {
+            return null;
+        }
+
+        return 'SMS invite links cannot use '.$host.'. Beem blocks localhost URLs (HTTP 403). Set BEEM_LINK_BASE_URL to your public domain, e.g. https://www.linkadi.co.tz';
+    }
+
+    public function isPrivateSmsHost(?string $host): bool
+    {
+        $host = strtolower((string) $host);
+
+        if ($host === '' || $host === 'localhost' || $host === '127.0.0.1' || $host === '0.0.0.0' || $host === '::1') {
+            return true;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        }
+
+        return str_ends_with($host, '.local');
     }
 
     /** @deprecated Use buildShortUrl for new invitations */
@@ -46,6 +84,51 @@ class EventInvitationService
         ];
 
         return str_replace(array_keys($replacements), array_values($replacements), $this->ensureGuestCodePlaceholder($template));
+    }
+
+    public function defaultSmsTemplate(): string
+    {
+        return 'Habari {guest_name}, karibu {event_title}. {link} Code:{guest_code}';
+    }
+
+    public function ensureSmsPlaceholders(string $template): string
+    {
+        $template = rtrim($template);
+
+        if (! str_contains($template, '{link}')) {
+            $template .= ' {link}';
+        }
+
+        if (! str_contains($template, '{guest_code}') && ! str_contains($template, '{code}')) {
+            $template .= ' Code:{guest_code}';
+        }
+
+        return $template;
+    }
+
+    public function smsTemplateHasRequiredPlaceholders(string $template): bool
+    {
+        return str_contains($template, '{link}')
+            && (str_contains($template, '{guest_code}') || str_contains($template, '{code}'));
+    }
+
+    public function buildSmsMessage(Guest $guest, string $invitationUrl, ?string $template = null): string
+    {
+        $event = $guest->event;
+        $template = $this->ensureSmsPlaceholders($template ?? $this->defaultSmsTemplate());
+
+        $replacements = [
+            '{guest_name}' => $guest->full_name,
+            '{event_title}' => $event->title,
+            '{couple_names}' => $event->display_name,
+            '{event_date}' => $event->event_date?->format('d M Y') ?? '',
+            '{venue}' => (string) $event->venue,
+            '{link}' => $invitationUrl,
+            '{guest_code}' => $guest->guest_code,
+            '{code}' => $guest->guest_code,
+        ];
+
+        return str_replace(array_keys($replacements), array_values($replacements), $template);
     }
 
     public function defaultWhatsAppTemplate(): string

@@ -18,7 +18,7 @@ class EventGuestController extends Controller
     {
         $this->authorize('manageGuests', $event);
 
-        $query = $event->guests()->with(['contribution', 'rsvp', 'checkIn', 'qrCode', 'latestWhatsAppInvitation']);
+        $query = $event->guests()->with(['contribution', 'rsvp', 'checkIn', 'qrCode', 'latestInvitation']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -50,10 +50,11 @@ class EventGuestController extends Controller
         }
 
         if ($request->filled('invite')) {
+            $inviteChannels = ['whatsapp', 'sms'];
             if ($request->invite === 'sent') {
-                $query->whereHas('invitations', fn ($q) => $q->where('channel', 'whatsapp'));
+                $query->whereHas('invitations', fn ($q) => $q->whereIn('channel', $inviteChannels));
             } elseif ($request->invite === 'not_sent') {
-                $query->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'));
+                $query->whereDoesntHave('invitations', fn ($q) => $q->whereIn('channel', $inviteChannels));
             }
         }
 

@@ -209,6 +209,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])
         ->name('transactions.index');
 
+    // Beem SMS balance & usage analytics (sending into events wired later)
+    Route::get('sms', [App\Http\Controllers\Admin\SmsController::class, 'index'])
+        ->name('sms.index');
+
     // Inventory (cards by color)
     Route::prefix('inventory')->name('inventory.')->group(function () {
         Route::get('/cards', [App\Http\Controllers\Admin\InventoryCardController::class, 'index'])
@@ -291,6 +295,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::delete('/{event}', [App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
 
         require __DIR__.'/event-workspace.php';
+
+        Route::prefix('{event}')->group(function () {
+            Route::get('sms', [App\Http\Controllers\Admin\EventSmsController::class, 'index'])->name('sms.index');
+            Route::post('sms/template', [App\Http\Controllers\Admin\EventSmsController::class, 'updateTemplate'])->name('sms.template');
+            Route::post('sms/test', [App\Http\Controllers\Admin\EventSmsController::class, 'test'])->name('sms.test');
+            Route::post('sms/send-batch', [App\Http\Controllers\Admin\EventSmsController::class, 'sendBatch'])->name('sms.send-batch');
+            Route::get('sms/{guest}/preview', [App\Http\Controllers\Admin\EventSmsController::class, 'preview'])->name('sms.preview');
+            Route::post('sms/{guest}/send', [App\Http\Controllers\Admin\EventSmsController::class, 'send'])->name('sms.send');
+        });
     });
 });
 

@@ -42,6 +42,11 @@ class EventPolicy
         return $this->hasManagerAccess($user, $event);
     }
 
+    public function sendEventSms(User $user, Event $event): bool
+    {
+        return $user->isPlatformStaff();
+    }
+
     public function importGuests(User $user, Event $event): bool
     {
         return $this->hasManagerAccess($user, $event);

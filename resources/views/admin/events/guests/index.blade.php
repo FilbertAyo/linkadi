@@ -81,10 +81,10 @@
                         <td class="px-4 py-3 text-sm">{{ $guest->guest_category ?? '—' }}</td>
                         <td class="px-4 py-3 text-sm">TZS {{ number_format($guest->contribution?->amount ?? 0, 0) }}</td>
                         <td class="px-4 py-3 text-sm">
-                            @if($guest->latestWhatsAppInvitation)
+                            @if($guest->latestInvitation)
                                 <span class="text-green-600 font-medium">Sent</span>
-                                @if($guest->latestWhatsAppInvitation->sent_at)
-                                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ $guest->latestWhatsAppInvitation->sent_at->diffForHumans() }}</p>
+                                @if($guest->latestInvitation->sent_at)
+                                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ $guest->latestInvitation->sent_at->diffForHumans() }}{{ $guest->latestInvitation->channel ? ' · '.strtoupper($guest->latestInvitation->channel) : '' }}</p>
                                 @endif
                             @else
                                 <span class="text-gray-400 dark:text-gray-500">Not sent</span>

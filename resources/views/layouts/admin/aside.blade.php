@@ -56,6 +56,9 @@
             <a href="{{ route('admin.transactions.index') }}" class="{{ $navLink(request()->routeIs('admin.transactions.*')) }}">
                 Transactions
             </a>
+            <a href="{{ route('admin.sms.index') }}" class="{{ $navLink(request()->routeIs('admin.sms.*')) }}">
+                SMS
+            </a>
             <a href="{{ route('admin.inventory.cards.index') }}" class="{{ $navLink(request()->routeIs('admin.inventory.*')) }}">
                 Inventory
             </a>

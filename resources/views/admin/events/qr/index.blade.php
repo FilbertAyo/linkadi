@@ -105,6 +105,9 @@
 
                 <p x-show="copied" class="text-green-600 text-sm text-center mb-2">Link copied!</p>
                 <a href="{{ \App\Support\EventWorkspace::route('whatsapp.index', $event) }}" class="block text-center text-sm text-brand-600 hover:underline mb-3">Open full WhatsApp send screen →</a>
+                @if(auth()->user()?->isPlatformStaff())
+                    <a href="{{ route('admin.events.sms.index', $event) }}" class="block text-center text-sm text-brand-600 hover:underline mb-3">Open SMS send screen →</a>
+                @endif
                 <button @click="open = false" class="w-full py-2 text-gray-600 text-sm">Close</button>
             </div>
         </div>

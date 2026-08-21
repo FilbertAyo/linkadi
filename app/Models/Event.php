@@ -38,6 +38,7 @@ class Event extends Model
         'contact_phones',
         'settings',
         'whatsapp_template',
+        'sms_template',
         'published_at',
     ];
 
