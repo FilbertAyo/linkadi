@@ -243,6 +243,13 @@
             </div>
             @endif
 
+            @if($event->description)
+            <div class="mb-6 border-t border-gray-100 pt-6">
+                <p class="text-sm font-medium text-gray-700 mb-2 text-center">About the event</p>
+                <p class="text-sm text-gray-600 whitespace-pre-line text-center">{{ $event->description }}</p>
+            </div>
+            @endif
+
             @if($event->isRsvpEnabled())
             <div class="border-t border-gray-100 pt-6">
                 @if($guest->rsvp && $guest->rsvp->responded_at)
