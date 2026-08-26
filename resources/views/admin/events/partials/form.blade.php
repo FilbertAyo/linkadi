@@ -139,7 +139,7 @@
         @if($isEdit && $event->poster_url)
             <img src="{{ $event->poster_url }}" alt="Poster" class="h-32 mb-2 rounded-lg object-cover">
         @endif
-        <input type="file" name="poster" accept="image/jpeg,image/png,image/webp,image/gif,.gif" class="w-full text-sm">
+        <input type="file" name="poster" accept="image/*" class="w-full text-sm">
         @error('poster')
             <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
         @enderror

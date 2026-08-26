@@ -120,7 +120,7 @@
         @endif
 
         <div id="invite-card"
-             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6"
+             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative"
              data-status="{{ $guest->checkin_status }}"
              data-party-size="{{ $guest->party_size }}"
              data-arrived-count="{{ $guest->arrived_count }}"
