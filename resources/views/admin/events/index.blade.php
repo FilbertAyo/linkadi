@@ -38,7 +38,7 @@
             @forelse($events as $event)
                 <div class="landing-card overflow-hidden">
                     @if($event->poster_url)
-                        <img src="{{ $event->poster_url }}" alt="{{ $event->title }}" class="h-40 w-full object-cover">
+                        <x-event-poster :event="$event" class="h-40 w-full object-cover" />
                     @else
                         <div class="h-40 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center">
                             <span class="text-white text-xl font-semibold">{{ $event->display_name }}</span>

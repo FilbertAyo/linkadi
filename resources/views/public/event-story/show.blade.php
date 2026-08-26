@@ -11,7 +11,7 @@
 <body class="bg-gray-50 min-h-screen">
     <div class="max-w-3xl mx-auto pb-8">
         @if($event->poster_url)
-            <img src="{{ $event->poster_url }}" alt="{{ $event->title }}" class="w-full max-h-80 object-cover">
+            <x-event-poster :event="$event" class="w-full max-h-80 object-cover" />
         @else
             <div class="h-48 bg-brand-600 flex items-center justify-center px-4">
                 <h1 class="text-white text-2xl font-serif text-center">{{ $event->display_name }}</h1>

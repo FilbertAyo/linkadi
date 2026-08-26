@@ -156,7 +156,7 @@
             </div>
             @if($event->poster_url)
             <div class="landing-card overflow-hidden">
-                <img src="{{ $event->poster_url }}" alt="Event poster" class="w-full h-64 object-cover">
+                <x-event-poster :event="$event" alt="Event poster" class="w-full h-64 object-cover" />
             </div>
             @elseif(! empty($stats['charts']['vip']['data']))
             <div class="landing-card p-6">

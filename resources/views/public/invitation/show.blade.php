@@ -112,7 +112,7 @@
 <body class="bg-gray-50 min-h-screen">
     <div class="max-w-lg mx-auto pb-8">
         @if($event->poster_url)
-            <img src="{{ $event->poster_url }}" alt="{{ $event->title }}" class="w-full h-64 object-cover">
+            <x-event-poster :event="$event" class="w-full h-64 object-cover" />
         @else
             <div class="h-48 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center">
                 <h1 class="text-white text-2xl font-serif text-center px-4">{{ $event->display_name }}</h1>
@@ -245,11 +245,13 @@
             @endif
 
             <div class="mb-6 border-t border-gray-100 pt-6 text-center">
-                <img src="{{ $event->invite_icon_url }}" alt="" class="h-16 w-16 mx-auto object-contain">
+                <img src="{{ $event->invite_icon_url }}" alt="" class="h-20 w-auto mx-auto object-contain">
                 @if($event->description)
                     <p class="mt-3 text-sm text-gray-600 whitespace-pre-line">{{ $event->description }}</p>
                 @endif
             </div>
+       
+       
 
             @if($event->isRsvpEnabled())
             <div class="border-t border-gray-100 pt-6">

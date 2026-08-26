@@ -7,6 +7,7 @@ use App\Enums\EventType;
 use App\Mail\EventOwnerInviteMail;
 use App\Models\Event;
 use App\Models\User;
+use App\Services\GuestQrCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -42,7 +43,7 @@ class EventTypeCrudTest extends TestCase
             ->assertSee('Social Gathering')
             ->assertSee('Wedding')
             ->assertSee('Owner Email')
-            ->assertSee('animated GIF');
+            ->assertSee('moving poster');
     }
 
     public function test_can_create_wedding_with_bride_and_groom(): void
@@ -179,7 +180,7 @@ class EventTypeCrudTest extends TestCase
         $this->assertSame($this->admin->id, $event->user_id);
     }
 
-    public function test_can_upload_gif_poster(): void
+    public function test_can_upload_video_poster_that_renders_as_looping_video(): void
     {
         Storage::fake('public');
 
@@ -191,14 +192,44 @@ class EventTypeCrudTest extends TestCase
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Dar es Salaam',
             'rsvp_enabled' => '1',
-            'poster' => $this->gifUpload(),
+            'poster' => UploadedFile::fake()->create('poster.mp4', 200, 'video/mp4'),
         ]))->assertSessionHasNoErrors();
 
         $event = Event::first();
         $this->assertNotNull($event?->poster_path);
         Storage::disk('public')->assertExists($event->poster_path);
-        $this->assertStringEndsWith('.gif', $event->poster_path);
-        $this->assertStringContainsString('storage/'.$event->poster_path, $event->poster_url);
+        $this->assertStringEndsWith('.mp4', $event->poster_path);
+        $this->assertTrue($event->posterIsVideo());
+
+        $event->update(['status' => EventStatus::Published]);
+        $guest = $event->guests()->create(['full_name' => 'Video Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $response = $this->get('/g/'.$result['invite_code'])->assertOk();
+        $response->assertSee('<video', false);
+        $response->assertSee('loop', false);
+        $response->assertSee('muted', false);
+        $response->assertDontSee('controls', false);
+    }
+
+    public function test_image_poster_still_renders_as_image(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'event_type' => EventType::Wedding->value,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Amina & Juma Wedding',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Dar es Salaam',
+            'rsvp_enabled' => '1',
+            'poster' => UploadedFile::fake()->image('poster.png'),
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::first();
+        $this->assertNotNull($event?->poster_path);
+        $this->assertFalse($event->posterIsVideo());
     }
 
     /**
@@ -211,12 +242,5 @@ class EventTypeCrudTest extends TestCase
             'owner_name' => 'Amina Owner',
             'owner_email' => 'amina.owner@example.com',
         ], $payload);
-    }
-
-    protected function gifUpload(): UploadedFile
-    {
-        $gif = hex2bin('47494638396101000100800000ffffff0000002c00000000010001000002024401003b');
-
-        return UploadedFile::fake()->createWithContent('poster.gif', $gif);
     }
 }

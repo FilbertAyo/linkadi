@@ -174,6 +174,17 @@ class Event extends Model
         return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
     }
 
+    public function posterIsVideo(): bool
+    {
+        if (! $this->poster_path) {
+            return false;
+        }
+
+        $extension = strtolower(pathinfo($this->poster_path, PATHINFO_EXTENSION));
+
+        return in_array($extension, ['mp4', 'webm', 'mov'], true);
+    }
+
     public function hasCustomInviteIcon(): bool
     {
         return filled($this->invite_icon_path);
