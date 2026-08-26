@@ -249,7 +249,7 @@
             @endif
 
             <div class="mb-6 border-t border-gray-100 pt-6 text-center">
-                <img src="{{ $event->invite_icon_url }}" alt="" class="h-20 w-auto mx-auto object-contain">
+                <img src="{{ $event->invite_icon_url }}" alt="" class="h-32 w-auto mx-auto object-contain">
                 @if($event->description)
                     <p class="mt-3 text-sm text-gray-600 whitespace-pre-line">{{ $event->description }}</p>
                 @endif
