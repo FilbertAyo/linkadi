@@ -120,18 +120,12 @@
         @endif
 
         <div id="invite-card"
-             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative"
+             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6"
              data-status="{{ $guest->checkin_status }}"
              data-party-size="{{ $guest->party_size }}"
              data-arrived-count="{{ $guest->arrived_count }}"
              @isset($inviteCode) data-status-url="{{ route('invitation.short.status', $inviteCode) }}" @endisset
              data-checked-in-at="{{ optional($guest->checkIn)->checked_in_at?->toIso8601String() }}">
-            <span data-scanned-badge
-                  class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full text-[7px] font-medium uppercase tracking-wider leading-none px-1.5 py-[3px] {{ $guest->isCheckedIn() ? 'bg-emerald-600 text-white' : ($guest->isPartiallyCheckedIn() ? 'bg-amber-500 text-white' : 'hidden') }}">
-                <span class="w-1 h-1 rounded-full bg-white/90"></span>
-                <span data-scanned-badge-text>{{ $guest->isCheckedIn() ? 'Scanned' : ($guest->isPartiallyCheckedIn() ? $guest->arrived_count.'/'.$guest->party_size : '') }}</span>
-            </span>
-
             @if($event->status !== \App\Enums\EventStatus::Completed)
             <div id="invite-countdown" class="mb-5 text-center" data-starts-at="{{ $event->event_date->toIso8601String() }}">
                 <div data-countdown-units class="flex justify-center gap-4">
@@ -157,8 +151,8 @@
             @endif
 
             @if($event->event_type)
-            <div class="flex justify-center mb-3">
-                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider {{ $event->event_type->badgeClass() }}">
+            <div class="flex justify-center mb-2">
+                <span class="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium leading-none text-gray-600">
                     {{ $event->event_type->label() }}
                 </span>
             </div>
@@ -448,28 +442,16 @@
 
             // Update the card DOM to match the new status without a page reload.
             const applyStatusToDom = (data) => {
-                const badge = card.querySelector('[data-scanned-badge]');
-                const badgeText = card.querySelector('[data-scanned-badge-text]');
                 const welcome = card.querySelector('[data-welcome-panel]');
                 const entryPass = card.querySelector('[data-entry-pass]');
 
                 if (isArrived(data.checkin_status)) {
-                    if (badge) {
-                        badge.classList.remove('hidden', 'bg-amber-500');
-                        badge.classList.add('bg-emerald-600', 'text-white');
-                    }
-                    if (badgeText) badgeText.textContent = 'Scanned';
                     if (entryPass) entryPass.classList.add('hidden');
                     if (welcome) {
                         welcome.classList.remove('hidden');
                         welcome.innerHTML = arrivedPanelHtml(data);
                     }
                 } else if (isPartial(data.checkin_status)) {
-                    if (badge) {
-                        badge.classList.remove('hidden', 'bg-emerald-600');
-                        badge.classList.add('bg-amber-500', 'text-white');
-                    }
-                    if (badgeText) badgeText.textContent = `${data.arrived_count}/${data.party_size}`;
                     if (entryPass) entryPass.classList.remove('hidden');
                     if (welcome) {
                         welcome.classList.remove('hidden');

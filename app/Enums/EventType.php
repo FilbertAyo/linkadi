@@ -79,17 +79,7 @@ enum EventType: string
 
     public function badgeClass(): string
     {
-        return match ($this) {
-            self::Wedding, self::Engagement, self::Anniversary => 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
-            self::SendOff => 'bg-teal-50 text-teal-800 ring-1 ring-teal-200/80',
-            self::Memorial => 'bg-stone-100 text-stone-700 ring-1 ring-stone-200/80',
-            self::Birthday => 'bg-rose-50 text-rose-800 ring-1 ring-rose-200/80',
-            self::Graduation => 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200/80',
-            self::Baptism => 'bg-sky-50 text-sky-800 ring-1 ring-sky-200/80',
-            self::PriestlyAnniversary => 'bg-violet-50 text-violet-800 ring-1 ring-violet-200/80',
-            self::Corporate => 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/80',
-            self::SocialGathering => 'bg-brand-50 text-brand-700 ring-1 ring-brand-200/80',
-        };
+        return 'bg-gray-100 text-gray-600';
     }
 
     public function defaultInviteIconAsset(): string

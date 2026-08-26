@@ -79,7 +79,7 @@ class EventVerificationTest extends TestCase
         $response->assertOk();
         $response->assertSee('Public Guest');
         $response->assertSee('Wedding');
-        $response->assertDontSee('>Scanned</span>', false);
+        $response->assertDontSee('data-scanned-badge', false);
         $response->assertSee('invite-countdown', false);
     }
 
@@ -111,7 +111,8 @@ class EventVerificationTest extends TestCase
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
             ->assertSee('Checked In Guest')
-            ->assertSee('>Scanned</span>', false);
+            ->assertSee('You\'re in', false)
+            ->assertDontSee('data-scanned-badge', false);
     }
 
     public function test_scanner_is_forbidden_when_event_is_draft(): void
@@ -741,9 +742,9 @@ class EventVerificationTest extends TestCase
 
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
-            ->assertSee('1/2', false)
             ->assertSee('Partial check-in', false)
-            ->assertSee('1 of 2 arrived', false);
+            ->assertSee('1 of 2 arrived', false)
+            ->assertDontSee('data-scanned-badge', false);
     }
 
     public function test_status_endpoint_returns_invited_state_for_uncheckedin_guest(): void

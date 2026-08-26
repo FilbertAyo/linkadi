@@ -135,10 +135,14 @@
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or animated GIF for a moving poster. Max 8 MB.</p>
         @if($isEdit && $event->poster_url)
             <img src="{{ $event->poster_url }}" alt="Poster" class="h-32 mb-2 rounded-lg object-cover">
         @endif
-        <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+        <input type="file" name="poster" accept="image/jpeg,image/png,image/webp,image/gif,.gif" class="w-full text-sm">
+        @error('poster')
+            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+        @enderror
     </div>
 
     <div>

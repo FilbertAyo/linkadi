@@ -275,7 +275,7 @@ class EventController extends Controller
             'organizer_name' => ['nullable', 'string', 'max:255'],
             'owner_name' => [$requiresOwner ? 'required' : 'nullable', 'string', 'max:255'],
             'owner_email' => [$requiresOwner ? 'required' : 'nullable', 'email', 'max:255'],
-            'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'],
             'invite_icon' => ['nullable', 'file', 'extensions:svg', 'max:512'],
             'remove_invite_icon' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
