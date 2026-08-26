@@ -11,6 +11,11 @@
             'personHint' => $type->personHint(),
         ],
     ]);
+    $defaultEmblems = collect(EventType::cases())->mapWithKeys(
+        fn (EventType $type) => [$type->value => asset($type->defaultInviteIconAsset())]
+    );
+    $currentEmblem = $isEdit ? $event->invite_icon_url : null;
+    $hasCustomEmblem = $isEdit && $event->hasCustomInviteIcon();
 @endphp
 
 @if($errors->any())
@@ -26,7 +31,7 @@
     action="{{ $isEdit ? \App\Support\EventWorkspace::route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
     class="landing-card p-6 space-y-6"
-    x-data="eventForm(@js($selectedType), @js($typeMeta))"
+    x-data="eventForm(@js($selectedType), @js($typeMeta), @js($defaultEmblems), @js($currentEmblem), @js($hasCustomEmblem))"
 >
     @csrf
     @if($isEdit) @method('PUT') @endif
@@ -136,6 +141,22 @@
         <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
     </div>
 
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Invitation emblem</label>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">SVG with a transparent background. Shown above the description on the invitation. New events use a default for the event type until you upload one.</p>
+        <img src="{{ $currentEmblem ?? $defaultEmblems[$selectedType] }}" alt="Invitation emblem preview" class="h-16 w-16 mb-2 object-contain" x-bind:src="emblemPreview">
+        <input type="file" name="invite_icon" accept=".svg,image/svg+xml" class="w-full text-sm" @change="onEmblemSelected($event)">
+        @error('invite_icon')
+            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+        @enderror
+        @if($isEdit && $event->hasCustomInviteIcon())
+            <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                <input type="checkbox" name="remove_invite_icon" value="1" {{ old('remove_invite_icon') ? 'checked' : '' }}>
+                Remove custom icon (use default)
+            </label>
+        @endif
+    </div>
+
     @if($isEdit)
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
@@ -159,10 +180,13 @@
 </form>
 
 <script>
-function eventForm(initialType, typeMeta) {
+function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCustom) {
     return {
         eventType: initialType,
         typeMeta,
+        defaultEmblems,
+        hasCustom,
+        selectedFileUrl: null,
         get meta() {
             return this.typeMeta[this.eventType] || { requiresCouple: false, requiresPerson: true, personLabel: 'Honoree Name', personHint: null };
         },
@@ -177,6 +201,22 @@ function eventForm(initialType, typeMeta) {
         },
         get personHint() {
             return this.meta.personHint;
+        },
+        get emblemPreview() {
+            if (this.selectedFileUrl) {
+                return this.selectedFileUrl;
+            }
+            if (this.hasCustom && currentEmblem) {
+                return currentEmblem;
+            }
+            return this.defaultEmblems[this.eventType] || this.defaultEmblems.wedding;
+        },
+        onEmblemSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (this.selectedFileUrl) {
+                URL.revokeObjectURL(this.selectedFileUrl);
+            }
+            this.selectedFileUrl = file ? URL.createObjectURL(file) : null;
         },
     };
 }

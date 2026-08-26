@@ -158,8 +158,7 @@
 
             @if($event->event_type)
             <div class="flex justify-center mb-3">
-                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider {{ $event->event_type->badgeClass() }}">
-                    <x-event-type-icon :type="$event->event_type" class="w-3.5 h-3.5" />
+                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider {{ $event->event_type->badgeClass() }}">
                     {{ $event->event_type->label() }}
                 </span>
             </div>
@@ -251,16 +250,12 @@
             </div>
             @endif
 
-            @if($event->description)
-            <div class="mb-6 border-t border-gray-100 pt-6">
-                @if($event->event_type)
-                <div class="flex justify-center mb-3">
-                    <x-event-type-icon :type="$event->event_type" class="w-8 h-8 {{ $event->event_type->iconClass() }}" />
-                </div>
+            <div class="mb-6 border-t border-gray-100 pt-6 text-center">
+                <img src="{{ $event->invite_icon_url }}" alt="" class="h-16 w-16 mx-auto object-contain">
+                @if($event->description)
+                    <p class="mt-3 text-sm text-gray-600 whitespace-pre-line">{{ $event->description }}</p>
                 @endif
-                <p class="text-sm text-gray-600 whitespace-pre-line text-center">{{ $event->description }}</p>
             </div>
-            @endif
 
             @if($event->isRsvpEnabled())
             <div class="border-t border-gray-100 pt-6">

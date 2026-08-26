@@ -94,9 +94,13 @@ class EventController extends Controller
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
         }
 
+        if ($request->hasFile('invite_icon')) {
+            $validated['invite_icon_path'] = $this->storeInviteIcon($request->file('invite_icon'));
+        }
+
         $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
         $validated['settings'] = ['rsvp_enabled' => $request->boolean('rsvp_enabled', true)];
-        unset($validated['poster']);
+        unset($validated['poster'], $validated['invite_icon'], $validated['remove_invite_icon']);
 
         $event = DB::transaction(function () use ($validated) {
             $event = Event::create($validated);
@@ -189,8 +193,18 @@ class EventController extends Controller
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
         }
 
+        if ($request->hasFile('invite_icon')) {
+            if ($event->invite_icon_path) {
+                Storage::disk('public')->delete($event->invite_icon_path);
+            }
+            $validated['invite_icon_path'] = $this->storeInviteIcon($request->file('invite_icon'));
+        } elseif ($request->boolean('remove_invite_icon') && $event->invite_icon_path) {
+            Storage::disk('public')->delete($event->invite_icon_path);
+            $validated['invite_icon_path'] = null;
+        }
+
         $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
-        unset($validated['poster']);
+        unset($validated['poster'], $validated['invite_icon'], $validated['remove_invite_icon']);
         $validated['settings'] = array_merge($event->settings ?? [], [
             'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
         ]);
@@ -262,6 +276,8 @@ class EventController extends Controller
             'owner_name' => [$requiresOwner ? 'required' : 'nullable', 'string', 'max:255'],
             'owner_email' => [$requiresOwner ? 'required' : 'nullable', 'email', 'max:255'],
             'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'invite_icon' => ['nullable', 'file', 'extensions:svg', 'max:512'],
+            'remove_invite_icon' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
         ]);
     }
@@ -292,6 +308,11 @@ class EventController extends Controller
     protected function storePoster($file): string
     {
         return $file->store('event-posters', 'public');
+    }
+
+    protected function storeInviteIcon($file): string
+    {
+        return $file->store('event-invite-icons', 'public');
     }
 
     protected function parseContactPhones(string $input): array

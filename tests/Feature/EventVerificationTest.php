@@ -96,6 +96,7 @@ class EventVerificationTest extends TestCase
             ->assertOk()
             ->assertSee('Wedding')
             ->assertSee('Join us for dinner after the ceremony.')
+            ->assertSee('images/events/wedding.svg', false)
             ->assertDontSee('About the event');
     }
 

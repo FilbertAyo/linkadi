@@ -16,19 +16,18 @@ class EventTypeTest extends TestCase
         $this->assertFalse(EventType::Birthday->usesGoldAccent());
     }
 
-    public function test_gold_types_use_gold_icon_and_amber_badge(): void
+    public function test_gold_types_use_amber_badge(): void
     {
-        $this->assertStringContainsString('C9A227', EventType::Wedding->iconClass());
         $this->assertStringContainsString('amber', EventType::Wedding->badgeClass());
-        $this->assertSame(EventType::Wedding->iconClass(), EventType::Engagement->iconClass());
+        $this->assertSame(EventType::Wedding->badgeClass(), EventType::Engagement->badgeClass());
         $this->assertSame(EventType::Wedding->badgeClass(), EventType::Anniversary->badgeClass());
     }
 
-    public function test_every_type_has_badge_and_icon_classes(): void
+    public function test_every_type_has_badge_class_and_default_invite_icon_asset(): void
     {
         foreach (EventType::cases() as $type) {
             $this->assertNotSame('', $type->badgeClass());
-            $this->assertNotSame('', $type->iconClass());
+            $this->assertSame('images/events/'.$type->value.'.svg', $type->defaultInviteIconAsset());
         }
     }
 }

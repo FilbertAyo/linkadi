@@ -29,6 +29,7 @@ class Event extends Model
         'title',
         'description',
         'poster_path',
+        'invite_icon_path',
         'event_date',
         'venue',
         'location_map_url',
@@ -171,6 +172,22 @@ class Event extends Model
     public function getPosterUrlAttribute(): ?string
     {
         return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
+    }
+
+    public function hasCustomInviteIcon(): bool
+    {
+        return filled($this->invite_icon_path);
+    }
+
+    public function getInviteIconUrlAttribute(): string
+    {
+        if ($this->invite_icon_path) {
+            return asset('storage/'.$this->invite_icon_path);
+        }
+
+        $asset = $this->event_type?->defaultInviteIconAsset() ?? 'images/events/default.svg';
+
+        return asset($asset);
     }
 
     public function getDisplayNameAttribute(): string

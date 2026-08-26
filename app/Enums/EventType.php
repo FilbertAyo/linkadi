@@ -92,18 +92,8 @@ enum EventType: string
         };
     }
 
-    public function iconClass(): string
+    public function defaultInviteIconAsset(): string
     {
-        return match ($this) {
-            self::Wedding, self::Engagement, self::Anniversary => 'text-[#C9A227]',
-            self::SendOff => 'text-teal-600',
-            self::Memorial => 'text-stone-500',
-            self::Birthday => 'text-rose-500',
-            self::Graduation => 'text-indigo-600',
-            self::Baptism => 'text-sky-600',
-            self::PriestlyAnniversary => 'text-violet-600',
-            self::Corporate => 'text-slate-600',
-            self::SocialGathering => 'text-brand-600',
-        };
+        return 'images/events/'.$this->value.'.svg';
     }
 }
