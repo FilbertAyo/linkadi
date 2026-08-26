@@ -110,7 +110,7 @@ class EventSmsController extends Controller
 
         if ($smsInvites->renderedLengthForTemplate($event, $template) > EventInvitationService::SMS_MAX_LENGTH) {
             return back()
-                ->withErrors(['template' => 'Rendered message exceeds 150 characters. Shorten the template.'])
+                ->withErrors(['template' => 'Rendered message exceeds 160 characters. Shorten the template.'])
                 ->withInput();
         }
 

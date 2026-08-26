@@ -126,12 +126,12 @@ class EventSmsInvitationTest extends TestCase
         $this->assertNull($this->event->fresh()->sms_template);
     }
 
-    public function test_template_save_rejects_rendered_message_over_150_characters(): void
+    public function test_template_save_rejects_rendered_message_over_160_characters(): void
     {
         $this->event->update(['title' => str_repeat('Celebration', 12)]);
 
         $template = 'Habari {guest_name}, karibu {event_title}. {link} Code:{guest_code}';
-        $this->assertLessThanOrEqual(150, mb_strlen($template));
+        $this->assertLessThanOrEqual(160, mb_strlen($template));
 
         $this->actingAs($this->admin)
             ->from(route('admin.events.sms.index', $this->event))
@@ -171,7 +171,7 @@ class EventSmsInvitationTest extends TestCase
 
         $this->assertStringContainsString($this->guest->guest_code, $message);
         $this->assertStringContainsString('https://www.linkadi.co.tz/g/', $message);
-        $this->assertLessThanOrEqual(150, mb_strlen($message));
+        $this->assertLessThanOrEqual(160, mb_strlen($message));
     }
 
     public function test_send_refuses_localhost_invite_links_without_calling_beem(): void

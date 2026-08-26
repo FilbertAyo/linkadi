@@ -255,8 +255,6 @@
                 @endif
             </div>
        
-       
-
             @if($event->isRsvpEnabled())
             <div class="border-t border-gray-100 pt-6">
                 @if($guest->rsvp && $guest->rsvp->responded_at)

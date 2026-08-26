@@ -183,7 +183,7 @@ class EventSmsInvitationService
         }
 
         if (mb_strlen($message) > EventInvitationService::SMS_MAX_LENGTH) {
-            return ['ok' => false, 'error' => 'Message exceeds 150 characters.', 'message' => $message];
+            return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'message' => $message];
         }
 
         $result = $this->beem->sendSms($normalized, $message, [
@@ -278,7 +278,7 @@ class EventSmsInvitationService
         if ($length > EventInvitationService::SMS_MAX_LENGTH) {
             return [
                 'status' => 'failed',
-                'reason' => 'Message exceeds 150 characters.',
+                'reason' => 'Message exceeds 160 characters.',
                 'guest_id' => $guest->uuid,
                 'length' => $length,
             ];
