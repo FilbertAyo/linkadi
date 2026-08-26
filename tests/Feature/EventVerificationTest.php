@@ -100,6 +100,59 @@ class EventVerificationTest extends TestCase
             ->assertDontSee('About the event');
     }
 
+    public function test_invitation_lists_both_names_for_a_wedding(): void
+    {
+        $this->event->update(['status' => EventStatus::Published]);
+        $guest = $this->event->guests()->create(['full_name' => 'Couple Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->assertSame('Jane & John', $this->event->honoree_names);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('Couple')
+            ->assertSee('Jane &amp; John', false);
+    }
+
+    public function test_invitation_lists_single_honoree_for_non_couple_event(): void
+    {
+        $this->event->update([
+            'status' => EventStatus::Published,
+            'event_type' => \App\Enums\EventType::Graduation,
+            'bride_name' => null,
+            'groom_name' => null,
+            'person_name' => 'Neema Joseph',
+        ]);
+        $guest = $this->event->guests()->create(['full_name' => 'Grad Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->assertSame('Neema Joseph', $this->event->fresh()->honoree_names);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('Graduate')
+            ->assertSee('Neema Joseph');
+    }
+
+    public function test_invitation_omits_honoree_row_when_no_person_is_named(): void
+    {
+        $this->event->update([
+            'status' => EventStatus::Published,
+            'event_type' => \App\Enums\EventType::SocialGathering,
+            'bride_name' => null,
+            'groom_name' => null,
+            'person_name' => null,
+        ]);
+        $guest = $this->event->guests()->create(['full_name' => 'Group Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->assertNull($this->event->fresh()->honoree_names);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertDontSee('>Host<', false);
+    }
+
     public function test_invitation_page_shows_scanned_badge_after_check_in(): void
     {
         $this->event->update(['status' => EventStatus::Published]);

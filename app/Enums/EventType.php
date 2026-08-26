@@ -72,6 +72,22 @@ enum EventType: string
         };
     }
 
+    /**
+     * Short label used where the honoree is listed beside other event details.
+     */
+    public function honoreeLabel(): string
+    {
+        return match ($this) {
+            self::Wedding => 'Couple',
+            self::Engagement, self::SendOff, self::Corporate => 'Honoree',
+            self::Memorial => 'In Memory Of',
+            self::Birthday, self::Anniversary, self::PriestlyAnniversary => 'Celebrant',
+            self::Graduation => 'Graduate',
+            self::Baptism => 'Baptized',
+            self::SocialGathering => 'Host',
+        };
+    }
+
     public function usesGoldAccent(): bool
     {
         return in_array($this, [self::Wedding, self::Engagement, self::Anniversary], true);

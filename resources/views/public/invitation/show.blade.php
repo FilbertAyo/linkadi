@@ -152,10 +152,11 @@
 
             @if($event->event_type)
             <div class="flex justify-center mb-2">
-                <span class="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium leading-none text-gray-600">
+                <span class="inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium leading-none text-brand-700">
                     {{ $event->event_type->label() }}
                 </span>
             </div>
+       
             @endif
             <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
             <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
@@ -165,6 +166,10 @@
             @endif
 
             <div class="space-y-3 text-sm border-t border-b border-gray-100 py-4 mb-6">
+                <div class="flex justify-between"><span class="text-gray-500">Name</span><span class="font-medium">{{ $guest->full_name }}</span></div>
+                @if($event->honoree_names)
+                <div class="flex justify-between"><span class="text-gray-500">{{ $event->event_type?->honoreeLabel() ?? 'Honoree' }}</span><span class="font-medium text-right ml-4">{{ $event->honoree_names }}</span></div>
+                @endif
                 <div class="flex justify-between"><span class="text-gray-500">Date</span><span class="font-medium">{{ $event->event_date->format('l, M d, Y') }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Time</span><span class="font-medium">{{ $event->event_date->format('h:i A') }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Venue</span><span class="font-medium text-right ml-4">{{ $event->venue }}</span></div>

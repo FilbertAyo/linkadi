@@ -210,6 +210,20 @@ class Event extends Model
         return (string) ($this->person_name ?: $this->title);
     }
 
+    /**
+     * The people the event celebrates, without falling back to the event title.
+     */
+    public function getHonoreeNamesAttribute(): ?string
+    {
+        if ($this->event_type?->requiresCouple()) {
+            $names = array_filter([trim((string) $this->bride_name), trim((string) $this->groom_name)]);
+
+            return $names ? implode(' & ', $names) : null;
+        }
+
+        return trim((string) $this->person_name) ?: null;
+    }
+
     public function isCoupleEvent(): bool
     {
         return $this->event_type?->requiresCouple() ?? false;
