@@ -41,7 +41,7 @@
                     <li>
                         <a href="tel:+255755237692" class="flex items-center gap-2 hover:text-white hover:underline">
                             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.003 5.884l2.122-.707a1 1 0 011.094.287l2.12 2.561a1 1 0 01-.246 1.512l-1.072.642a11.042 11.042 0 005.516 5.516l.642-1.072a1 1 0 011.512-.246l2.561 2.12a1 1 0 01.287 1.094l-.707 2.122a1 1 0 01-.948.684C6.477 20.004 0 13.523 0 5.933a1 1 0 01.684-.948z" /></svg>
-                            +255 755 237 692
+                            +255 783 519 451
                         </a>
                     </li>
                 </ul>

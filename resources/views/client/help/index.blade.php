@@ -262,7 +262,7 @@
                         Contact us
                     </a>
                     <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                        WhatsApp +255 755 237 692
+                        WhatsApp +255 783 519 451
                     </a>
                 </div>
             </section>
