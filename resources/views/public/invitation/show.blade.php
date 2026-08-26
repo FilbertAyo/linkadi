@@ -156,6 +156,14 @@
             </div>
             @endif
 
+            @if($event->event_type)
+            <div class="flex justify-center mb-3">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider {{ $event->event_type->badgeClass() }}">
+                    <x-event-type-icon :type="$event->event_type" class="w-3.5 h-3.5" />
+                    {{ $event->event_type->label() }}
+                </span>
+            </div>
+            @endif
             <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
             <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
             <p class="text-center text-gray-600 mb-2">{{ $guest->full_name }}</p>
@@ -245,7 +253,11 @@
 
             @if($event->description)
             <div class="mb-6 border-t border-gray-100 pt-6">
-                <p class="text-sm font-medium text-gray-700 mb-2 text-center">About the event</p>
+                @if($event->event_type)
+                <div class="flex justify-center mb-3">
+                    <x-event-type-icon :type="$event->event_type" class="w-8 h-8 {{ $event->event_type->iconClass() }}" />
+                </div>
+                @endif
                 <p class="text-sm text-gray-600 whitespace-pre-line text-center">{{ $event->description }}</p>
             </div>
             @endif

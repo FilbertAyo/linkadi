@@ -78,8 +78,25 @@ class EventVerificationTest extends TestCase
         $response = $this->get('/g/'.$result['invite_code']);
         $response->assertOk();
         $response->assertSee('Public Guest');
+        $response->assertSee('Wedding');
         $response->assertDontSee('>Scanned</span>', false);
         $response->assertSee('invite-countdown', false);
+    }
+
+    public function test_invitation_shows_description_without_about_heading(): void
+    {
+        $this->event->update([
+            'status' => EventStatus::Published,
+            'description' => 'Join us for dinner after the ceremony.',
+        ]);
+        $guest = $this->event->guests()->create(['full_name' => 'Described Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('Wedding')
+            ->assertSee('Join us for dinner after the ceremony.')
+            ->assertDontSee('About the event');
     }
 
     public function test_invitation_page_shows_scanned_badge_after_check_in(): void
