@@ -166,8 +166,7 @@
             @endif
 
             <div class="space-y-3 text-sm border-t border-b border-gray-100 py-4 mb-6">
-                <div class="flex justify-between"><span class="text-gray-500">Name</span><span class="font-medium">{{ $guest->full_name }}</span></div>
-                @if($event->honoree_names)
+              @if($event->honoree_names)
                 <div class="flex justify-between"><span class="text-gray-500">{{ $event->event_type?->honoreeLabel() ?? 'Honoree' }}</span><span class="font-medium text-right ml-4">{{ $event->honoree_names }}</span></div>
                 @endif
                 <div class="flex justify-between"><span class="text-gray-500">Date</span><span class="font-medium">{{ $event->event_date->format('l, M d, Y') }}</span></div>
