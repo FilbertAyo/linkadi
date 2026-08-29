@@ -77,7 +77,7 @@ class EventPublicAccessTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Some of our events')
-            ->assertSee('Amina &amp; Juma', false)
+            ->assertSee('Juma &amp; Amina', false)
             ->assertSee('Weddings');
     }
 

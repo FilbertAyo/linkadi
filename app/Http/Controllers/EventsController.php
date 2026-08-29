@@ -29,7 +29,7 @@ class EventsController extends Controller
     protected function sampleDemo(): array
     {
         $fallback = [
-            'names' => 'Mrs. LINKADI & Mr. LINKADI',
+            'names' => 'Mr. LINKADI & Mrs. LINKADI',
             'type' => 'Wedding',
             'honoreeLabel' => 'Couple',
             'date' => 'Sat, Jun 20, 2027',

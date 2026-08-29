@@ -141,8 +141,8 @@
                 <dl class="space-y-2 text-sm">
                     <div class="flex justify-between"><dt class="text-gray-500">Type</dt><dd class="text-gray-900">{{ $event->typeLabel() }}</dd></div>
                     @if($event->isCoupleEvent())
-                    <div class="flex justify-between"><dt class="text-gray-500">Bride</dt><dd class="text-gray-900">{{ $event->bride_name }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Groom</dt><dd class="text-gray-900">{{ $event->groom_name }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Bride</dt><dd class="text-gray-900">{{ $event->bride_name }}</dd></div>
                     @elseif($event->person_name)
                     <div class="flex justify-between"><dt class="text-gray-500">{{ $event->typePersonLabel() }}</dt><dd class="text-gray-900">{{ $event->person_name }}</dd></div>
                     @endif

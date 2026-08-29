@@ -76,7 +76,7 @@ class EventTypeCrudTest extends TestCase
         $this->assertSame('Amina', $event->bride_name);
         $this->assertSame('Juma', $event->groom_name);
         $this->assertNull($event->person_name);
-        $this->assertSame('Amina & Juma', $event->display_name);
+        $this->assertSame('Juma & Amina', $event->display_name);
         $this->assertSame($this->admin->id, $event->created_by);
         $this->assertNotSame($this->admin->id, $event->user_id);
         Mail::assertSent(EventOwnerInviteMail::class);

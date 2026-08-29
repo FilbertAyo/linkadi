@@ -119,12 +119,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="requiresCouple" x-cloak>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Bride Name *</label>
-                <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-            </div>
-            <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Groom Name *</label>
                 <input type="text" name="groom_name" value="{{ old('groom_name', $event?->groom_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Bride Name *</label>
+                <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
             </div>
         </div>
 

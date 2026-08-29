@@ -1,5 +1,5 @@
 @props([
-    'names' => 'Mrs. LINKADI & Mr. LINKADI',
+    'names' => 'Mr. LINKADI & Mrs. LINKADI',
     'type' => 'Wedding',
     'honoreeLabel' => 'Couple',
     'date' => 'Saturday, Jun 20, 2027',

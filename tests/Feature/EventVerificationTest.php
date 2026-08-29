@@ -106,12 +106,12 @@ class EventVerificationTest extends TestCase
         $guest = $this->event->guests()->create(['full_name' => 'Couple Guest']);
         $result = app(GuestQrCodeService::class)->generateForGuest($guest);
 
-        $this->assertSame('Jane & John', $this->event->honoree_names);
+        $this->assertSame('John & Jane', $this->event->honoree_names);
 
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
             ->assertSee('Couple')
-            ->assertSee('Jane &amp; John', false);
+            ->assertSee('John &amp; Jane', false);
     }
 
     public function test_invitation_lists_single_honoree_for_non_couple_event(): void

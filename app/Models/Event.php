@@ -348,7 +348,7 @@ class Event extends Model
     public function getDisplayNameAttribute(): string
     {
         if ($this->isCoupleEvent()) {
-            return trim("{$this->bride_name} & {$this->groom_name}", ' &');
+            return $this->coupleNames() ?: (string) $this->title;
         }
 
         return (string) ($this->person_name ?: $this->title);
@@ -360,12 +360,21 @@ class Event extends Model
     public function getHonoreeNamesAttribute(): ?string
     {
         if ($this->isCoupleEvent()) {
-            $names = array_filter([trim((string) $this->bride_name), trim((string) $this->groom_name)]);
-
-            return $names ? implode(' & ', $names) : null;
+            return $this->coupleNames() ?: null;
         }
 
         return trim((string) $this->person_name) ?: null;
+    }
+
+    /**
+     * Couple names always display groom first, then bride.
+     */
+    public function coupleNames(): string
+    {
+        return implode(' & ', array_filter([
+            trim((string) $this->groom_name),
+            trim((string) $this->bride_name),
+        ]));
     }
 
     public function isCoupleEvent(): bool
