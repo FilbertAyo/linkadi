@@ -1,5 +1,19 @@
 <script>
     (() => {
+        const hint = document.querySelector('[data-invite-scroll-hint]');
+        if (!hint) return;
+
+        const onScroll = () => {
+            hint.classList.toggle('is-hidden', window.scrollY > 48);
+        };
+
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    })();
+</script>
+
+<script>
+    (() => {
         const root = document.getElementById('invite-countdown');
         if (!root) return;
 

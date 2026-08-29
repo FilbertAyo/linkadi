@@ -43,12 +43,20 @@
                         <p data-countdown-live class="hidden text-xs uppercase tracking-widest text-white/80">Happening now</p>
                     </div>
                 @endif
+                @if($event->poster_url)
+                    <a href="#invite-card" class="invite-scroll-hint" data-invite-scroll-hint>
+                        <span class="invite-scroll-mouse" aria-hidden="true">
+                            <span class="invite-scroll-wheel"></span>
+                        </span>
+                        <span>Scroll</span>
+                    </a>
+                @endif
             </div>
         </div>
     </header>
 
     <main id="invite-card"
-          class="invite-shell space-y-5 py-6 sm:space-y-6 sm:py-10"
+          class="invite-shell space-y-5 pb-6 sm:space-y-6 sm:pb-10 {{ $event->poster_url ? 'invite-card-overlap' : 'py-6 sm:py-10' }}"
           data-status="{{ $guest->checkin_status }}"
           data-party-size="{{ $guest->party_size }}"
           data-arrived-count="{{ $guest->arrived_count }}"

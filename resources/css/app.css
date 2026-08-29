@@ -1053,9 +1053,91 @@
     padding: 1.5rem 1.25rem max(2.25rem, env(safe-area-inset-bottom, 0px));
 }
 
+.invite-hero-has-media .invite-hero-content {
+    padding-bottom: 5.25rem;
+}
+
 @media (min-width: 768px) {
     .invite-hero-content {
         padding: 2.5rem 1.5rem 3rem;
+    }
+
+    .invite-hero-has-media .invite-hero-content {
+        padding-bottom: 6.25rem;
+    }
+}
+
+.invite-scroll-hint {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.15rem;
+    color: rgb(255 255 255 / 0.88);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: opacity 0.25s ease;
+}
+
+.invite-scroll-hint.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.invite-scroll-mouse {
+    display: block;
+    width: 1.35rem;
+    height: 2.1rem;
+    border: 1.5px solid rgb(255 255 255 / 0.85);
+    border-radius: 9999px;
+}
+
+.invite-scroll-wheel {
+    display: block;
+    width: 0.2rem;
+    height: 0.35rem;
+    margin: 0.35rem auto 0;
+    border-radius: 9999px;
+    background: #fff;
+    animation: invite-scroll-wheel 1.5s ease-in-out infinite;
+}
+
+@keyframes invite-scroll-wheel {
+    0% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    70%,
+    100% {
+        transform: translateY(0.55rem);
+        opacity: 0;
+    }
+}
+
+.invite-card-overlap {
+    position: relative;
+    z-index: 2;
+    margin-top: -3.75rem;
+    scroll-margin-top: 1rem;
+}
+
+.invite-card-overlap > .invite-section:first-child {
+    border-top-left-radius: 1.75rem;
+    border-top-right-radius: 1.75rem;
+    box-shadow: 0 -12px 28px -18px rgb(15 10 8 / 0.35), 0 10px 30px -24px rgb(15 10 8 / 0.4);
+}
+
+@media (min-width: 768px) {
+    .invite-card-overlap {
+        margin-top: -4.5rem;
+    }
+
+    .invite-card-overlap > .invite-section:first-child {
+        border-top-left-radius: 2rem;
+        border-top-right-radius: 2rem;
     }
 }
 
@@ -1250,6 +1332,9 @@
     .scan-confetti { display: none; }
     .invite-hero-media {
         object-position: center;
+    }
+    .invite-scroll-wheel {
+        animation: none;
     }
 }
 

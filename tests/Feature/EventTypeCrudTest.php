@@ -223,6 +223,8 @@ class EventTypeCrudTest extends TestCase
         $response->assertDontSee('controls', false);
         $response->assertSee('invite-hero-has-media', false);
         $response->assertSee('invite-countdown', false);
+        $response->assertSee('invite-scroll-hint', false);
+        $response->assertSee('invite-card-overlap', false);
         $response->assertDontSee('invite-hero-title', false);
     }
 
@@ -253,6 +255,8 @@ class EventTypeCrudTest extends TestCase
             ->assertOk()
             ->assertSee('invite-hero-has-media', false)
             ->assertSee('invite-countdown', false)
+            ->assertSee('invite-scroll-hint', false)
+            ->assertSee('invite-card-overlap', false)
             ->assertDontSee('invite-hero-title', false);
     }
 
