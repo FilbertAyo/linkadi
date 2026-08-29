@@ -76,7 +76,7 @@ class EventPublicAccessTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('A selection of our events')
+            ->assertSee('Some of our events')
             ->assertSee('Amina &amp; Juma', false)
             ->assertSee('Weddings');
     }
@@ -98,7 +98,7 @@ class EventPublicAccessTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('A selection of our events')
+            ->assertSee('Some of our events')
             ->assertDontSee('Neema');
 
         $this->actingAs($this->admin)->put(route('admin.events.update', $event), $this->ownerPayload([

@@ -17,8 +17,8 @@
         $previewType = $previewEvent?->typeLabel() ?: $type;
         $previewIcon = $previewEvent?->invite_icon_url ?: asset($icon);
     @endphp
-    <div {{ $attributes->class(['w-full']) }}>
-        <div class="landing-card overflow-hidden">
+    <div {{ $attributes->class(['h-full w-full']) }}>
+        <div class="landing-card sample-invite-card">
             <div class="sample-invite-image">
                 @if($previewEvent?->poster_url)
                     <x-event-poster :event="$previewEvent" />
@@ -26,10 +26,10 @@
                     <img src="{{ $previewIcon }}" alt="" class="sample-invite-fallback" />
                 @endif
             </div>
-            <div class="px-4 py-3.5 text-center">
+            <div class="sample-invite-caption">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-600">{{ $heading }}</p>
-                <p class="mt-1 font-serif text-xl leading-tight text-gray-900 dark:text-white">{{ $previewNames }}</p>
-                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ $previewType }}</p>
+                <p class="sample-invite-caption-names font-serif text-xl leading-tight text-gray-900 dark:text-white">{{ $previewNames }}</p>
+                <p class="sample-invite-caption-type text-sm text-gray-500 dark:text-gray-400">{{ $previewType }}</p>
             </div>
         </div>
     </div>

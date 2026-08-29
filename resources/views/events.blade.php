@@ -140,13 +140,13 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 space-y-4 text-center">
                 <h2 class="text-3xl font-bold leading-tight text-gray-900 dark:text-white md:text-5xl">
-                    A selection of our events
+                    Some of our events
                 </h2>
                 <p class="mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-400">
                     Weddings, send-offs, and kitchen parties we have brought online.
                 </p>
             </div>
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            <div class="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
                 @foreach ($showcaseEvents as $event)
                     <x-landing.invitation-preview
                         variant="sample"
