@@ -12,6 +12,36 @@
         @endcan
     </div>
 
+    @if($canManageEmailOtp)
+        <div class="landing-card p-5 mb-6">
+            <form method="POST" action="{{ route('admin.admins.email-otp.update') }}" class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                @if($emailOtpEnabled) onsubmit="return confirm('Turn off email OTP verification? Other admins will be able to sign in with email and password only.');" @endif>
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="enabled" value="{{ $emailOtpEnabled ? '0' : '1' }}">
+                <div class="min-w-0">
+                    <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Email OTP verification</h2>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        @if($emailOtpEnabled)
+                            On. After email and password, admins must enter a code sent to their email.
+                        @else
+                            Off. Admins can sign in with email and password only.
+                        @endif
+                    </p>
+                </div>
+                <button
+                    type="submit"
+                    role="switch"
+                    aria-checked="{{ $emailOtpEnabled ? 'true' : 'false' }}"
+                    aria-label="{{ $emailOtpEnabled ? 'Turn off email OTP verification' : 'Turn on email OTP verification' }}"
+                    class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 {{ $emailOtpEnabled ? 'bg-brand-600' : 'bg-gray-200 dark:bg-neutral-700' }}"
+                >
+                    <span class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition {{ $emailOtpEnabled ? 'translate-x-5' : 'translate-x-0' }}"></span>
+                </button>
+            </form>
+        </div>
+    @endif
+
     <!-- Search and Filter -->
     <div class="landing-card p-4 mb-6">
         <form method="GET" action="{{ route('admin.admins.index') }}" class="flex gap-4">

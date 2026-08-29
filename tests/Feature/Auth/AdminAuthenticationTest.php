@@ -3,9 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Mail\SendOtpMail;
+use App\Models\AppSetting;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use App\Services\OtpService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Volt\Volt;
@@ -63,6 +65,68 @@ class AdminAuthenticationTest extends TestCase
 
         $this->assertAuthenticatedAs($this->admin);
         $this->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_admin_can_login_with_password_only_when_email_otp_is_disabled(): void
+    {
+        Mail::fake();
+        AppSetting::setAdminEmailOtpEnabled(false);
+
+        Volt::test('pages.auth.admin.login')
+            ->set('email', $this->admin->email)
+            ->set('password', 'password')
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.dashboard', absolute: false));
+
+        Mail::assertNothingSent();
+        $this->assertAuthenticatedAs($this->admin);
+        $this->assertTrue(session()->has('auth.admin_mfa_confirmed_at'));
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_admin_can_toggle_email_otp_from_admins_page(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->admin->unsetRelation('roles');
+        $this->admin->assignRole('admin');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.admins.index'))
+            ->assertOk()
+            ->assertSee('Email OTP verification')
+            ->assertSee('On. After email and password');
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.admins.email-otp.update'), ['enabled' => '0'])
+            ->assertRedirect(route('admin.admins.index'));
+
+        $this->assertFalse(AppSetting::isAdminEmailOtpEnabled());
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.admins.index'))
+            ->assertOk()
+            ->assertSee('Off. Admins can sign in with email and password only.');
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.admins.email-otp.update'), ['enabled' => '1'])
+            ->assertRedirect(route('admin.admins.index'));
+
+        $this->assertTrue(AppSetting::isAdminEmailOtpEnabled());
+    }
+
+    public function test_staff_cannot_toggle_email_otp(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $staff = User::factory()->create();
+        $staff->assignRole('moderator');
+
+        $this->actingAs($staff)
+            ->put(route('admin.admins.email-otp.update'), ['enabled' => '0'])
+            ->assertForbidden();
+
+        $this->assertTrue(AppSetting::isAdminEmailOtpEnabled());
     }
 
     public function test_customer_cannot_complete_admin_login(): void

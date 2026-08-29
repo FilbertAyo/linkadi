@@ -181,6 +181,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     // Separate routes for admins and clients
     Route::get('/admins', [App\Http\Controllers\Admin\UserController::class, 'adminsIndex'])->name('admins.index');
+    Route::put('/admins/email-otp', [App\Http\Controllers\Admin\UserController::class, 'updateEmailOtp'])->name('admins.email-otp.update');
     Route::get('/clients', [App\Http\Controllers\Admin\UserController::class, 'clientsIndex'])->name('clients.index');
 
     Route::resource('profiles', App\Http\Controllers\Admin\ProfileController::class)->except(['create', 'store']);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -39,8 +40,39 @@ class UserController extends Controller
 
         $admins = $query->latest()->paginate(15)->withQueryString();
         $roles = Role::whereIn('name', ['admin', 'moderator'])->get();
+        $emailOtpEnabled = AppSetting::isAdminEmailOtpEnabled();
+        $canManageEmailOtp = $request->user()?->hasRole('admin') ?? false;
 
-        return view('admin.admins.index', compact('admins', 'roles'));
+        return view('admin.admins.index', compact('admins', 'roles', 'emailOtpEnabled', 'canManageEmailOtp'));
+    }
+
+    public function updateEmailOtp(Request $request)
+    {
+        abort_unless($request->user()?->hasRole('admin'), 403);
+
+        $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $previouslyEnabled = AppSetting::isAdminEmailOtpEnabled();
+
+        AppSetting::setAdminEmailOtpEnabled($enabled, $request->user()->id);
+
+        AuditLog::log(
+            'admin.email_otp.updated',
+            null,
+            ['enabled' => $previouslyEnabled],
+            ['enabled' => $enabled],
+            $enabled
+                ? 'Admin email OTP verification turned on'
+                : 'Admin email OTP verification turned off'
+        );
+
+        return redirect()->route('admin.admins.index')
+            ->with('success', $enabled
+                ? 'Email OTP verification is on. Admins must enter a code from email after signing in.'
+                : 'Email OTP verification is off. Admins can sign in with email and password only.');
     }
 
     /**

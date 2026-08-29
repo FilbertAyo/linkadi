@@ -8,6 +8,7 @@
     'compact' => false,
     'variant' => 'mock',
     'event' => null,
+    'number' => 1,
 ])
 
 @if ($variant === 'sample')
@@ -16,6 +17,7 @@
         $previewNames = $previewEvent?->display_name ?: $names;
         $previewType = $previewEvent?->typeLabel() ?: $type;
         $previewIcon = $previewEvent?->invite_icon_url ?: asset($icon);
+        $downloadName = 'linkadi_'.max(1, (int) $number);
     @endphp
     <div {{ $attributes->class(['h-full w-full']) }}>
         <div class="landing-card sample-invite-card">
@@ -27,9 +29,48 @@
                 @endif
             </div>
             <div class="sample-invite-caption">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-600">{{ $heading }}</p>
-                <p class="sample-invite-caption-names font-serif text-xl leading-tight text-gray-900 dark:text-white">{{ $previewNames }}</p>
-                <p class="sample-invite-caption-type text-sm text-gray-500 dark:text-gray-400">{{ $previewType }}</p>
+                <div class="text-center">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-600">{{ $heading }}</p>
+                    <p class="sample-invite-caption-names font-serif text-xl leading-tight text-gray-900 dark:text-white">{{ $previewNames }}</p>
+                </div>
+                <div class="sample-invite-caption-bar">
+                    <p class="sample-invite-caption-type text-sm text-gray-500 dark:text-gray-400">{{ $previewType }}</p>
+                    <div class="sample-invite-actions">
+                        <button
+                            type="button"
+                            class="sample-invite-action"
+                            data-invite-share
+                            data-share-title="{{ $previewNames }}"
+                            data-share-text="You're invited to {{ $previewNames }} — {{ $previewType }}"
+                            data-share-url="{{ url()->current() }}"
+                            data-media-url="{{ $previewEvent?->poster_url ?: $previewIcon }}"
+                            data-download-name="{{ $downloadName }}"
+                            aria-label="Share {{ $previewNames }}"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="18" cy="5" r="3"></circle>
+                                <circle cx="6" cy="12" r="3"></circle>
+                                <circle cx="18" cy="19" r="3"></circle>
+                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            class="sample-invite-action"
+                            data-invite-download
+                            data-media-url="{{ $previewEvent?->poster_url ?: $previewIcon }}"
+                            data-download-name="{{ $downloadName }}"
+                            aria-label="Download {{ $previewNames }}"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OtpPurpose;
+use App\Models\AppSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +16,10 @@ class AdminAuthService
 {
     public function __construct(protected OtpService $otp) {}
 
-    public function startLogin(string $email, string $password): void
+    /**
+     * Start admin sign-in. Returns true when an email OTP was sent and must be verified.
+     */
+    public function startLogin(string $email, string $password): bool
     {
         $this->ensureNotRateLimited($email);
 
@@ -32,6 +36,12 @@ class AdminAuthService
 
         RateLimiter::clear($this->throttleKey($email));
 
+        if (! AppSetting::isAdminEmailOtpEnabled()) {
+            $this->establishAuthenticatedSession($user);
+
+            return false;
+        }
+
         $result = $this->otp->sendEmail($email, OtpPurpose::AdminLogin, $user);
 
         if (! $result['ok']) {
@@ -43,6 +53,8 @@ class AdminAuthService
         Session::put('auth.admin_mfa_pending_user_id', $user->id);
         Session::put('auth.admin_mfa_challenge_id', $result['challenge']->id);
         Session::forget('auth.admin_mfa_confirmed_at');
+
+        return true;
     }
 
     public function completeLogin(string $code): User
@@ -74,10 +86,7 @@ class AdminAuthService
             ]);
         }
 
-        Auth::login($user, remember: false);
-        Session::regenerate();
-        Session::put('auth.admin_mfa_confirmed_at', now()->timestamp);
-        Session::forget(['auth.admin_mfa_pending_user_id', 'auth.admin_mfa_challenge_id']);
+        $this->establishAuthenticatedSession($user);
 
         return $user;
     }
@@ -102,6 +111,14 @@ class AdminAuthService
         }
 
         Session::put('auth.admin_mfa_challenge_id', $result['challenge']->id);
+    }
+
+    protected function establishAuthenticatedSession(User $user): void
+    {
+        Auth::login($user, remember: false);
+        Session::regenerate();
+        Session::put('auth.admin_mfa_confirmed_at', now()->timestamp);
+        Session::forget(['auth.admin_mfa_pending_user_id', 'auth.admin_mfa_challenge_id']);
     }
 
     protected function ensureNotRateLimited(string $email): void

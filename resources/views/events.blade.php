@@ -143,14 +143,15 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                     Some of our events
                 </h2>
                 <p class="mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-400">
-                    Weddings, send-offs, and kitchen parties we have brought online.
+                    Weddings, send-offs, engagements, kitchen parties ,Anniversary we have brought online.
                 </p>
             </div>
             <div class="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-                @foreach ($showcaseEvents as $event)
+                @foreach ($showcaseEvents as $index => $event)
                     <x-landing.invitation-preview
                         variant="sample"
                         :event="$event"
+                        :number="$index + 1"
                     />
                 @endforeach
             </div>

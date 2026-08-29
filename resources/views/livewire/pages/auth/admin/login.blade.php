@@ -18,9 +18,15 @@ class extends Component
             'password' => ['required', 'string'],
         ]);
 
-        $adminAuth->startLogin($this->email, $this->password);
+        $requiresOtp = $adminAuth->startLogin($this->email, $this->password);
 
-        $this->redirectRoute('admin.login.verify', navigate: true);
+        if ($requiresOtp) {
+            $this->redirectRoute('admin.login.verify', navigate: true);
+
+            return;
+        }
+
+        $this->redirectIntended(default: route('admin.dashboard', absolute: false), navigate: true);
     }
 }; ?>
 

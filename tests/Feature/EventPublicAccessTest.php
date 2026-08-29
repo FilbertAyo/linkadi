@@ -78,7 +78,10 @@ class EventPublicAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Some of our events')
             ->assertSee('Juma &amp; Amina', false)
-            ->assertSee('Weddings');
+            ->assertSee('Weddings')
+            ->assertSee('data-invite-share', false)
+            ->assertSee('data-invite-download', false)
+            ->assertSee('data-download-name="linkadi_1"', false);
     }
 
     public function test_events_stay_off_the_website_until_admin_selects_them(): void

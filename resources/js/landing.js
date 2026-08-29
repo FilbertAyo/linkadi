@@ -5,6 +5,7 @@ export function initLanding() {
     initSendTestCard();
     initRequestPackage();
     initSampleCardDemo();
+    initInviteCardActions();
 }
 
 function scrollToHashOnLoad() {
@@ -620,4 +621,105 @@ function initSampleCardDemo() {
     });
 
     start();
+}
+
+function fileNameFromUrl(url, fallback) {
+    try {
+        const path = new URL(url, window.location.origin).pathname;
+        const ext = path.split('.').pop()?.toLowerCase();
+        if (ext && ext.length <= 5) {
+            return `${fallback}.${ext}`;
+        }
+    } catch {
+        // fall through
+    }
+
+    return fallback;
+}
+
+async function mediaFile(url, filename) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error('Could not load the invitation card.');
+    }
+
+    const blob = await response.blob();
+    const name = fileNameFromUrl(url, filename);
+    const type = blob.type || 'application/octet-stream';
+
+    return new File([blob], name, { type });
+}
+
+async function shareInviteCard(button) {
+    const title = button.getAttribute('data-share-title') || 'Linkadi invitation';
+    const text = button.getAttribute('data-share-text') || title;
+    const url = button.getAttribute('data-share-url') || window.location.href;
+    const mediaUrl = button.getAttribute('data-media-url');
+    const filename = button.getAttribute('data-download-name') || 'invitation';
+
+    if (navigator.share) {
+        try {
+            if (mediaUrl) {
+                try {
+                    const file = await mediaFile(mediaUrl, filename);
+                    if (navigator.canShare?.({ files: [file] })) {
+                        await navigator.share({ title, text, files: [file] });
+                        return;
+                    }
+                } catch {
+                    // Share the page link instead.
+                }
+            }
+
+            await navigator.share({ title, text, url });
+            return;
+        } catch (error) {
+            if (error?.name === 'AbortError') {
+                return;
+            }
+        }
+    }
+
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        button.setAttribute('data-copied', 'true');
+        window.setTimeout(() => button.removeAttribute('data-copied'), 1600);
+    }
+}
+
+async function downloadInviteCard(button) {
+    const mediaUrl = button.getAttribute('data-media-url');
+    if (!mediaUrl) {
+        return;
+    }
+
+    try {
+        const file = await mediaFile(mediaUrl, button.getAttribute('data-download-name') || 'invitation');
+        const objectUrl = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+    } catch {
+        window.open(mediaUrl, '_blank', 'noopener');
+    }
+}
+
+function initInviteCardActions() {
+    document.querySelectorAll('[data-invite-share]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            shareInviteCard(button);
+        });
+    });
+
+    document.querySelectorAll('[data-invite-download]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            downloadInviteCard(button);
+        });
+    });
 }
