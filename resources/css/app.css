@@ -233,9 +233,27 @@
 
 .sample-invite-image {
     position: relative;
-    height: 22rem;
+    aspect-ratio: 1350 / 1080;
+    width: 100%;
     overflow: hidden;
     background: linear-gradient(to bottom right, #8e1616, #4a0b0b);
+}
+
+.sample-invite-image img,
+.sample-invite-image video {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.sample-invite-image .sample-invite-fallback {
+    object-fit: contain;
+    padding: 2.5rem;
+    opacity: 0.25;
+    filter: brightness(0) invert(1);
 }
 
 .sample-card-demo {

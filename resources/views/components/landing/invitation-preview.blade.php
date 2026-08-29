@@ -21,16 +21,15 @@
         <div class="landing-card overflow-hidden">
             <div class="sample-invite-image">
                 @if($previewEvent?->poster_url)
-                    <x-event-poster :event="$previewEvent" class="absolute inset-0 h-full w-full object-cover" />
+                    <x-event-poster :event="$previewEvent" />
                 @else
-                    <img src="{{ $previewIcon }}" alt="" class="absolute inset-0 h-full w-full object-contain p-10 opacity-25 brightness-0 invert" />
+                    <img src="{{ $previewIcon }}" alt="" class="sample-invite-fallback" />
                 @endif
-                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
-                <div class="absolute inset-x-0 bottom-0 p-6 text-center">
-                    <p class="text-xs font-semibold uppercase tracking-[0.25em] text-white/80">{{ $heading }}</p>
-                    <p class="mt-2 font-serif text-2xl text-white">{{ $previewNames }}</p>
-                    <p class="mt-1 text-sm text-white/80">{{ $previewType }}</p>
-                </div>
+            </div>
+            <div class="px-4 py-3.5 text-center">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-600">{{ $heading }}</p>
+                <p class="mt-1 font-serif text-xl leading-tight text-gray-900 dark:text-white">{{ $previewNames }}</p>
+                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ $previewType }}</p>
             </div>
         </div>
     </div>

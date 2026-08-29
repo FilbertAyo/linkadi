@@ -146,11 +146,11 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                     Preview how your event page can look for weddings, send-offs, and kitchen parties.
                 </p>
             </div>
-            <div class="grid items-start gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="flex flex-wrap justify-center gap-6 lg:gap-8">
                 @foreach ($showcaseEvents as $event)
                     <x-landing.invitation-preview
                         variant="sample"
-                        class="mx-auto max-w-sm"
+                        class="w-full max-w-[34rem]"
                         :event="$event"
                     />
                 @endforeach
