@@ -221,6 +221,9 @@ class EventTypeCrudTest extends TestCase
         $response->assertSee('loop', false);
         $response->assertSee('muted', false);
         $response->assertDontSee('controls', false);
+        $response->assertSee('invite-hero-frame', false);
+        $response->assertSee('invite-countdown', false);
+        $response->assertDontSee('invite-hero-title', false);
     }
 
     public function test_image_poster_still_renders_as_image(): void
@@ -241,6 +244,16 @@ class EventTypeCrudTest extends TestCase
         $event = Event::first();
         $this->assertNotNull($event?->poster_path);
         $this->assertFalse($event->posterIsVideo());
+
+        $event->update(['status' => EventStatus::Published]);
+        $guest = $event->guests()->create(['full_name' => 'Poster Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('invite-hero-frame', false)
+            ->assertSee('invite-countdown', false)
+            ->assertDontSee('invite-hero-title', false);
     }
 
     /**

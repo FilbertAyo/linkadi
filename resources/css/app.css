@@ -982,17 +982,30 @@
 }
 
 .invite-hero-has-media {
-    background: #160808;
+    display: flex;
+    justify-content: center;
+    background: #f6f1ea;
+}
+
+.invite-hero-frame {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 0;
 }
 
 .invite-hero-media {
     display: block;
-    width: 100%;
+    width: auto;
     height: auto;
-    max-width: 100%;
+    max-width: min(100%, 100vw);
     max-height: min(92svh, 56rem);
     object-fit: contain;
     object-position: center center;
+}
+
+.invite-hero-frame .invite-hero-content {
+    line-height: normal;
 }
 
 .invite-hero-fallback {

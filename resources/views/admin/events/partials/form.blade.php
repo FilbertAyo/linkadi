@@ -347,7 +347,7 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or a video (MP4, WebM, MOV) for a moving poster. Videos play silently on repeat with no controls. Max 20 MB.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or a video (MP4, WebM, MOV) for a moving poster. Videos play silently on repeat with no controls. Max 20 MB. Recommended size: 1080 × 1350 px (portrait 4:5). Square 1080 × 1080 also works. The invitation shows the full poster on every screen without cropping.</p>
             @if($isEdit && $event->poster_url)
                 <x-event-poster :event="$event" alt="Poster" class="h-32 mb-2 rounded-lg object-cover" />
             @endif
