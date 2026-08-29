@@ -221,7 +221,7 @@ class EventTypeCrudTest extends TestCase
         $response->assertSee('loop', false);
         $response->assertSee('muted', false);
         $response->assertDontSee('controls', false);
-        $response->assertSee('invite-hero-frame', false);
+        $response->assertSee('invite-hero-has-media', false);
         $response->assertSee('invite-countdown', false);
         $response->assertDontSee('invite-hero-title', false);
     }
@@ -251,7 +251,7 @@ class EventTypeCrudTest extends TestCase
 
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
-            ->assertSee('invite-hero-frame', false)
+            ->assertSee('invite-hero-has-media', false)
             ->assertSee('invite-countdown', false)
             ->assertDontSee('invite-hero-title', false);
     }
