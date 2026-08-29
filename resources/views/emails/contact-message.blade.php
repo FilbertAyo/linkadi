@@ -15,10 +15,6 @@
             <th>Service</th>
             <td>{{ $service->label() }}</td>
         </tr>
-        <tr>
-            <th>Subject</th>
-            <td>{{ $subjectLine }}</td>
-        </tr>
     </table>
 
     <div class="panel">

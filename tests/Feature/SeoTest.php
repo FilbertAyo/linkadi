@@ -16,12 +16,30 @@ class SeoTest extends TestCase
             ->assertSee('application/ld+json', false)
             ->assertSee('https://schema.org', false)
             ->assertSee('"@type":"Organization"', false)
+            ->assertSee('"@type":"Service"', false)
             ->assertSee(asset('images/icon-dark.png'), false)
             ->assertSee(asset('images/og-image.png'), false)
+            ->assertSee('favicon-32x32.png', false)
             ->assertSee('favicon-48x48.png', false)
             ->assertSee('rel="icon"', false)
             ->assertSee('og:image', false)
-            ->assertSee('Linkadi | NFC Business Cards & Digital Profiles', false);
+            ->assertSee('Linkadi | Digital Event Invitations, RSVP &amp; Guest Management', false)
+            ->assertSee('Your event, beautifully online.', false)
+            ->assertSee('Send Test Card', false)
+            ->assertSee('send-test-card-modal', false)
+            ->assertSee('data-sample-card-demo', false)
+            ->assertSee('Mrs. LINKADI', false)
+            ->assertSee('Send-Offs', false)
+            ->assertSee('Kitchen Parties', false)
+            ->assertSee('Sample invitations', false)
+            ->assertSee('TZS 1,000', false)
+            ->assertSee('TZS 1,500', false)
+            ->assertSee('TZS 2,000', false)
+            ->assertSee('Standard', false)
+            ->assertSee('id="packages"', false)
+            ->assertSee('Request Package', false)
+            ->assertSee('request-package-modal', false)
+            ->assertDontSee('id="how-it-works"', false);
     }
 
     public function test_robots_txt_points_to_sitemap_and_hides_private_areas(): void
@@ -38,7 +56,25 @@ class SeoTest extends TestCase
         $this->get('/sitemap.xml')
             ->assertOk()
             ->assertSee('<loc>'.route('welcome').'</loc>', false)
-            ->assertSee('<loc>'.route('events').'</loc>', false)
-            ->assertSee('<loc>'.route('contact').'</loc>', false);
+            ->assertSee('<loc>'.route('cards').'</loc>', false)
+            ->assertSee('<loc>'.route('contact').'</loc>', false)
+            ->assertDontSee('<loc>'.url('/events').'</loc>', false);
+    }
+
+    public function test_digital_cards_page_keeps_card_specific_metadata(): void
+    {
+        $this->get(route('cards'))
+            ->assertOk()
+            ->assertSee('Linkadi | NFC Digital Cards &amp; Profiles', false)
+            ->assertSee('One Profile, Endless Connections', false)
+            ->assertSee(asset('images/hero.png'), false)
+            ->assertSee('Linkadi — your digital identity.', false);
+    }
+
+    public function test_legacy_events_url_permanently_redirects_to_the_homepage(): void
+    {
+        $this->get('/events')
+            ->assertRedirect('/')
+            ->assertStatus(301);
     }
 }

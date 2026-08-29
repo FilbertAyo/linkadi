@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\EventStaffRole;
 use App\Enums\EventStatus;
-use App\Enums\EventType;
+use App\Enums\EventType as EventTypeEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,11 +30,15 @@ class Event extends Model
         'description',
         'poster_path',
         'invite_icon_path',
+        'dress_code_poster_path',
+        'dress_code_description',
         'event_date',
         'venue',
         'location_map_url',
         'contribution_deadline',
         'status',
+        'show_on_website',
+        'is_sample',
         'organizer_name',
         'contact_phones',
         'settings',
@@ -52,7 +56,9 @@ class Event extends Model
             'settings' => 'array',
             'published_at' => 'datetime',
             'status' => EventStatus::class,
-            'event_type' => EventType::class,
+            'show_on_website' => 'boolean',
+            'is_sample' => 'boolean',
+            'event_type' => EventTypeEnum::class,
         ];
     }
 
@@ -169,6 +175,140 @@ class Event extends Model
         return $this->hasMany(EventCharge::class);
     }
 
+    public function eventTypeSetting(): BelongsTo
+    {
+        return $this->belongsTo(EventType::class, 'event_type', 'slug');
+    }
+
+    public function committeeMembers(): HasMany
+    {
+        return $this->hasMany(EventCommitteeMember::class)
+            ->orderByDesc('is_head')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    public function mcs(): HasMany
+    {
+        return $this->hasMany(EventMc::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function sampleInvitation(): HasOne
+    {
+        return $this->hasOne(SampleInvitation::class);
+    }
+
+    public function isSample(): bool
+    {
+        return (bool) $this->is_sample;
+    }
+
+    public function scopeNotSample($query)
+    {
+        return $query->where('is_sample', false);
+    }
+
+    public function scopeSample($query)
+    {
+        return $query->where('is_sample', true);
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->eventTypeSetting?->name
+            ?? $this->event_type?->label()
+            ?? 'Event';
+    }
+
+    public function typePersonLabel(): string
+    {
+        return $this->eventTypeSetting?->person_label
+            ?? $this->event_type?->personLabel()
+            ?? 'Name';
+    }
+
+    public function typeHonoreeLabel(): string
+    {
+        return $this->eventTypeSetting?->honoree_label
+            ?? $this->event_type?->honoreeLabel()
+            ?? 'Honoree';
+    }
+
+    public function committeeLabel(): string
+    {
+        return $this->eventTypeSetting?->committee_label
+            ?? $this->event_type?->committeeLabel()
+            ?? 'Committee';
+    }
+
+    public function hasCommittee(): bool
+    {
+        if ($this->relationLoaded('committeeMembers')) {
+            return $this->committeeMembers->isNotEmpty();
+        }
+
+        return $this->committeeMembers()->exists();
+    }
+
+    public function hasMcs(): bool
+    {
+        if ($this->relationLoaded('mcs')) {
+            return $this->mcs->isNotEmpty();
+        }
+
+        return $this->mcs()->exists();
+    }
+
+    public function hasDressCode(): bool
+    {
+        return filled($this->dress_code_poster_path) || filled($this->dress_code_description);
+    }
+
+    public function getDressCodePosterUrlAttribute(): ?string
+    {
+        return $this->dress_code_poster_path ? asset('storage/'.$this->dress_code_poster_path) : null;
+    }
+
+    public function hasLocationMap(): bool
+    {
+        return filled($this->location_map_url);
+    }
+
+    public function locationMapQuery(): ?string
+    {
+        $url = trim((string) $this->location_map_url);
+        $query = $this->venue;
+
+        if ($url !== '') {
+            $parts = parse_url($url);
+            if (! empty($parts['query'])) {
+                parse_str($parts['query'], $params);
+                if (! empty($params['q'])) {
+                    $query = $params['q'];
+                }
+            }
+        }
+
+        return filled($query) ? (string) $query : null;
+    }
+
+    public function locationMapEmbedUrl(): ?string
+    {
+        $query = $this->locationMapQuery();
+
+        if ($query === null) {
+            return null;
+        }
+
+        $url = trim((string) $this->location_map_url);
+
+        if ($url !== '' && (str_contains($url, 'output=embed') || str_contains($url, '/maps/embed'))) {
+            return $url;
+        }
+
+        return 'https://maps.google.com/maps?q='.rawurlencode($query).'&hl=en&z=15&output=embed';
+    }
+
     public function getPosterUrlAttribute(): ?string
     {
         return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
@@ -196,6 +336,10 @@ class Event extends Model
             return asset('storage/'.$this->invite_icon_path);
         }
 
+        if ($this->eventTypeSetting) {
+            return $this->eventTypeSetting->invite_icon_url;
+        }
+
         $asset = $this->event_type?->defaultInviteIconAsset() ?? 'images/events/default.svg';
 
         return asset($asset);
@@ -203,7 +347,7 @@ class Event extends Model
 
     public function getDisplayNameAttribute(): string
     {
-        if ($this->event_type?->requiresCouple()) {
+        if ($this->isCoupleEvent()) {
             return trim("{$this->bride_name} & {$this->groom_name}", ' &');
         }
 
@@ -215,7 +359,7 @@ class Event extends Model
      */
     public function getHonoreeNamesAttribute(): ?string
     {
-        if ($this->event_type?->requiresCouple()) {
+        if ($this->isCoupleEvent()) {
             $names = array_filter([trim((string) $this->bride_name), trim((string) $this->groom_name)]);
 
             return $names ? implode(' & ', $names) : null;
@@ -226,12 +370,16 @@ class Event extends Model
 
     public function isCoupleEvent(): bool
     {
-        return $this->event_type?->requiresCouple() ?? false;
+        return $this->eventTypeSetting?->requires_couple
+            ?? $this->event_type?->requiresCouple()
+            ?? false;
     }
 
     public function requiresPerson(): bool
     {
-        return $this->event_type?->requiresPerson() ?? false;
+        return $this->eventTypeSetting?->requires_person
+            ?? $this->event_type?->requiresPerson()
+            ?? false;
     }
 
     public function isRsvpEnabled(): bool
@@ -273,6 +421,36 @@ class Event extends Model
             $q->where('user_id', $user->id)
                 ->orWhereHas('staff', fn ($sq) => $sq->where('user_id', $user->id));
         });
+    }
+
+    public function scopeOwnedBy($query, User $user)
+    {
+        return $query->where('user_id', $user->id);
+    }
+
+    public function scopeManagedBy($query, User $user)
+    {
+        return $query->where('user_id', '!=', $user->id)
+            ->whereHas('staff', fn ($sq) => $sq->where('user_id', $user->id));
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === EventStatus::Completed;
+    }
+
+    public function scopeShowOnWebsite($query)
+    {
+        return $query->where('show_on_website', true)
+            ->whereNotIn('status', [EventStatus::Draft, EventStatus::Archived]);
+    }
+
+    /**
+     * Published or active events. Draft, completed, and archived events are excluded.
+     */
+    public function scopeCurrent($query)
+    {
+        return $query->whereIn('status', [EventStatus::Published, EventStatus::Active]);
     }
 
     public function staffRoleFor(User $user): ?EventStaffRole

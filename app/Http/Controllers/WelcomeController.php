@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Package;
-use Illuminate\Http\Request;
 
 class WelcomeController extends Controller
 {
     /**
-     * Display the welcome page with packages.
+     * Display the digital cards marketing page with packages.
      */
     public function index()
     {

@@ -4,7 +4,7 @@
             <h1 class="text-3xl font-bold text-gray-900">My Orders</h1>
             <p class="text-gray-600 mt-2">View your order history</p>
         </div> @if($orders->isEmpty()) <div class="bg-white shadow rounded-lg p-8 text-center border border-gray-200">
-            <p class="text-gray-500 mb-4">You haven't placed any orders yet.</p> <a href="{{ route('welcome') }}#pricing" class="inline-block px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"> Browse Packages </a>
+            <p class="text-gray-500 mb-4">You haven't placed any orders yet.</p> <a href="{{ route('cards') }}#packages" class="inline-block px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"> Browse Packages </a>
         </div> @else <div class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">

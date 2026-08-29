@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Log;
 
 class BeemSmsService
 {
+    public function __construct(protected PhoneNumberService $phones) {}
+
     /**
      * Whether Beem credentials are configured.
      */
@@ -20,7 +22,7 @@ class BeemSmsService
     /**
      * Send an SMS via Beem Africa.
      *
-     * @param  array{context_type?: string|null, context_id?: int|null, event_id?: int|null, user_id?: int|null}  $meta
+     * @param  array{context_type?: string|null, context_id?: int|null, event_id?: int|null, user_id?: int|null, log_message?: string|null}  $meta
      * @return array{ok: bool, error: string|null, log: SmsLog}
      */
     public function sendSms(string $phone, string $message, array $meta = []): array
@@ -35,7 +37,7 @@ class BeemSmsService
         if ($blocked = $this->localhostMessageError($message)) {
             $log = SmsLog::create([
                 'phone' => $normalizedPhone ?? $phone,
-                'message' => $message,
+                'message' => $meta['log_message'] ?? $message,
                 'status' => SmsLog::STATUS_FAILED,
                 'provider' => 'beem',
                 'sender_id' => config('beem.sender_id'),
@@ -52,7 +54,7 @@ class BeemSmsService
 
         $log = SmsLog::create([
             'phone' => $normalizedPhone ?? $phone,
-            'message' => $message,
+            'message' => $meta['log_message'] ?? $message,
             'status' => SmsLog::STATUS_PENDING,
             'provider' => 'beem',
             'sender_id' => $senderId,
@@ -234,22 +236,11 @@ class BeemSmsService
     }
 
     /**
-     * Normalize Tanzanian numbers to 255XXXXXXXXX.
+     * Normalize Tanzanian numbers to the Beem SMS format 255XXXXXXXXX.
      */
     public function normalizePhone(string $phone): ?string
     {
-        $phone = preg_replace('/[\s\-]+/', '', $phone) ?? '';
-        $phone = ltrim($phone, '+');
-
-        if (preg_match('/^0[67]\d{8}$/', $phone)) {
-            return '255'.substr($phone, 1);
-        }
-
-        if (preg_match('/^255[67]\d{8}$/', $phone)) {
-            return $phone;
-        }
-
-        return null;
+        return $this->phones->toSms($phone);
     }
 
     /**

@@ -39,11 +39,22 @@ class EventTypeCrudTest extends TestCase
             ->get(route('admin.events.create'))
             ->assertOk()
             ->assertSee('Event Type')
-            ->assertSee('Priestly Anniversary')
-            ->assertSee('Social Gathering')
-            ->assertSee('Wedding')
+            ->assertSee('Weddings')
+            ->assertSee('Send-Offs')
+            ->assertSee('Kitchen Parties')
+            ->assertSee('Engagements')
+            ->assertSee('Corporate Events')
+            ->assertSee('Celebrations')
+            ->assertSee('Anniversary')
+            ->assertDontSee('Priestly Anniversary')
+            ->assertDontSee('Social Gathering')
             ->assertSee('Owner Email')
-            ->assertSee('moving poster');
+            ->assertSee('moving poster')
+            ->assertSee('Wedding Committee')
+            ->assertSee('Send-Off Committee')
+            ->assertSee('Master of ceremonies')
+            ->assertSee('Dress code')
+            ->assertDontSee('Organizer Name');
     }
 
     public function test_can_create_wedding_with_bride_and_groom(): void
@@ -71,12 +82,12 @@ class EventTypeCrudTest extends TestCase
         Mail::assertSent(EventOwnerInviteMail::class);
     }
 
-    public function test_can_create_priestly_anniversary_with_person_name(): void
+    public function test_can_create_anniversary_with_person_name(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'event_type' => EventType::PriestlyAnniversary->value,
-            'person_name' => 'Fr. John Doe',
-            'title' => '10 Years of Priestly Service',
+            'event_type' => EventType::Anniversary->value,
+            'person_name' => 'Mama Grace',
+            'title' => '50th Anniversary',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'St. Joseph Cathedral',
             'rsvp_enabled' => '1',
@@ -85,17 +96,17 @@ class EventTypeCrudTest extends TestCase
         $event = Event::first();
         $response->assertRedirect(route('admin.events.show', $event));
 
-        $this->assertSame(EventType::PriestlyAnniversary, $event->event_type);
-        $this->assertSame('Fr. John Doe', $event->person_name);
+        $this->assertSame(EventType::Anniversary, $event->event_type);
+        $this->assertSame('Mama Grace', $event->person_name);
         $this->assertNull($event->bride_name);
         $this->assertNull($event->groom_name);
-        $this->assertSame('Fr. John Doe', $event->display_name);
+        $this->assertSame('Mama Grace', $event->display_name);
     }
 
-    public function test_can_create_social_gathering_without_a_celebrated_person(): void
+    public function test_can_create_celebration_without_a_celebrated_person(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'event_type' => EventType::SocialGathering->value,
+            'event_type' => EventType::Celebration->value,
             'title' => 'Community Hangout',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'City Park',
@@ -106,7 +117,7 @@ class EventTypeCrudTest extends TestCase
         $response->assertRedirect(route('admin.events.show', $event));
         $response->assertSessionHasNoErrors();
 
-        $this->assertSame(EventType::SocialGathering, $event->event_type);
+        $this->assertSame(EventType::Celebration, $event->event_type);
         $this->assertNull($event->person_name);
         $this->assertNull($event->bride_name);
         $this->assertNull($event->groom_name);
@@ -116,14 +127,14 @@ class EventTypeCrudTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.events.show', $event))
             ->assertOk()
-            ->assertSee('Social Gathering')
+            ->assertSee('Celebrations')
             ->assertSee('Community Hangout');
     }
 
-    public function test_can_create_social_gathering_with_optional_group_name(): void
+    public function test_can_create_celebration_with_optional_group_name(): void
     {
         $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'event_type' => EventType::SocialGathering->value,
+            'event_type' => EventType::Celebration->value,
             'person_name' => 'The Book Club',
             'title' => 'Monthly Meetup',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
@@ -161,9 +172,9 @@ class EventTypeCrudTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)->put(route('admin.events.update', $event), [
-            'event_type' => EventType::Memorial->value,
+            'event_type' => EventType::SendOff->value,
             'person_name' => 'Mama Grace',
-            'title' => 'Celebration of Life',
+            'title' => 'Farewell Celebration',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Church Hall',
             'status' => EventStatus::Draft->value,
@@ -173,7 +184,7 @@ class EventTypeCrudTest extends TestCase
         ])->assertRedirect(route('admin.events.show', $event->fresh()));
 
         $event->refresh();
-        $this->assertSame(EventType::Memorial, $event->event_type);
+        $this->assertSame(EventType::SendOff, $event->event_type);
         $this->assertSame('Mama Grace', $event->person_name);
         $this->assertNull($event->bride_name);
         $this->assertNull($event->groom_name);

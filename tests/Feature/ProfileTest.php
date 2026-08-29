@@ -20,8 +20,8 @@ class ProfileTest extends TestCase
         $response
             ->assertOk()
             ->assertSeeVolt('profile.update-profile-information-form')
-            ->assertSeeVolt('profile.update-password-form')
-            ->assertSeeVolt('profile.delete-user-form');
+            ->assertSee('Phone number')
+            ->assertSee('Change phone number');
     }
 
     public function test_profile_information_can_be_updated(): void

@@ -6,6 +6,7 @@
     'image',
     'imageAlt',
     'imageSide' => 'right',
+    'imageClass' => 'w-full rounded-2xl object-cover shadow-xl',
 ])
 
 <section class="py-16 md:py-24">
@@ -33,11 +34,8 @@
                     </ul>
                 @endif
             </div>
-            <div @class([
-                'overflow-hidden rounded-2xl',
-                'lg:col-start-1' => $imageSide === 'left',
-            ])>
-                <img src="{{ $image }}" alt="{{ $imageAlt }}" class="w-full rounded-2xl object-cover shadow-xl" loading="lazy" />
+            <div @class(['lg:col-start-1' => $imageSide === 'left'])>
+                <img src="{{ $image }}" alt="{{ $imageAlt }}" class="{{ $imageClass }}" loading="lazy" />
             </div>
         </div>
     </div>

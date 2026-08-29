@@ -4,15 +4,16 @@
             <div>
                 <h3 class="mb-4 text-sm font-semibold uppercase text-white">Product</h3>
                 <ul class="space-y-3 text-sm">
-                    <li><a href="/#home" class="hover:text-white hover:underline">Home</a></li>
-                    <li><a href="/#how-it-works" class="hover:text-white hover:underline">How It Works</a></li>
-                    <li><a href="/#packages" class="hover:text-white hover:underline">Packages</a></li>
+                    <li><a href="{{ route('welcome') }}" class="hover:text-white hover:underline">Events</a></li>
+                    <li><a href="{{ route('welcome') }}#packages" class="hover:text-white hover:underline">Packages</a></li>
+                    <li><a href="{{ route('cards') }}#packages" class="hover:text-white hover:underline">Card Packages</a></li>
                 </ul>
             </div>
             <div>
                 <h3 class="mb-4 text-sm font-semibold uppercase text-white">Services</h3>
                 <ul class="space-y-3 text-sm">
-                    <li><a href="{{ route('events') }}" class="hover:text-white hover:underline">Event Cards</a></li>
+                    <li><a href="{{ route('welcome') }}" class="hover:text-white hover:underline">Event Invitations</a></li>
+                    <li><a href="{{ route('cards') }}" class="hover:text-white hover:underline">Digital Cards</a></li>
                     <li><a href="{{ route('contact') }}" class="hover:text-white hover:underline">Contact</a></li>
                 </ul>
             </div>

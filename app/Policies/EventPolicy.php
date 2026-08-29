@@ -34,6 +34,10 @@ class EventPolicy
 
     public function delete(User $user, Event $event): bool
     {
+        if ($event->isSample()) {
+            return false;
+        }
+
         return $user->can('delete events') || $user->isPlatformStaff();
     }
 

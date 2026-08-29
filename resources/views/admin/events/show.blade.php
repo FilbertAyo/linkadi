@@ -9,8 +9,11 @@
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ $event->title }}</h1>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $event->display_name }} · {{ $event->event_date->format('l, M d, Y h:i A') }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
-                    <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:text-gray-300">{{ $event->event_type?->label() ?? 'Event' }}</span>
+                    <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:text-gray-300">{{ $event->typeLabel() }}</span>
                     <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
+                    @if($event->isSample())
+                        <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800">Sample card</span>
+                    @endif
                 </div>
             </div>
             @if(in_array($event->status->value, ['published', 'active', 'completed']))
@@ -136,16 +139,24 @@
             <div class="landing-card p-6">
                 <h2 class="font-semibold text-gray-900 mb-4">Event Details</h2>
                 <dl class="space-y-2 text-sm">
-                    <div class="flex justify-between"><dt class="text-gray-500">Type</dt><dd class="text-gray-900">{{ $event->event_type?->label() ?? 'Event' }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Type</dt><dd class="text-gray-900">{{ $event->typeLabel() }}</dd></div>
                     @if($event->isCoupleEvent())
                     <div class="flex justify-between"><dt class="text-gray-500">Bride</dt><dd class="text-gray-900">{{ $event->bride_name }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Groom</dt><dd class="text-gray-900">{{ $event->groom_name }}</dd></div>
                     @elseif($event->person_name)
-                    <div class="flex justify-between"><dt class="text-gray-500">{{ $event->event_type?->personLabel() ?? 'Name' }}</dt><dd class="text-gray-900">{{ $event->person_name }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">{{ $event->typePersonLabel() }}</dt><dd class="text-gray-900">{{ $event->person_name }}</dd></div>
                     @endif
                     <div class="flex justify-between"><dt class="text-gray-500">Venue</dt><dd class="text-gray-900">{{ $event->venue }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Owner</dt><dd class="text-gray-900">{{ $event->owner?->name ?? '—' }}{{ $event->owner?->email ? ' · '.$event->owner->email : '' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Organizer</dt><dd class="text-gray-900">{{ $event->organizer_name ?? '—' }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">{{ $event->committeeLabel() }}</dt>
+                        <dd class="text-gray-900 text-right ml-4">
+                            @if($event->committeeMembers->isNotEmpty())
+                                {{ $event->committeeMembers->map(fn ($member) => $member->name.($member->is_head ? ' (head)' : ''))->join(', ') }}
+                            @else
+                                —
+                            @endif
+                        </dd>
+                    </div>
                     <div class="flex justify-between"><dt class="text-gray-500">Staff</dt><dd class="text-gray-900">{{ number_format($stats['staff_count']) }}</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Gift Registry</dt><dd class="text-gray-900">{{ number_format($stats['gifts_purchased']) }} / {{ number_format($stats['gifts_count']) }} reserved</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Paid Guests</dt><dd class="text-gray-900">{{ number_format($stats['paid_guests']) }}</dd></div>

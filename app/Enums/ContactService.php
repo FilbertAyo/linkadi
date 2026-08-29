@@ -4,14 +4,14 @@ namespace App\Enums;
 
 enum ContactService: string
 {
-    case DigitalCards = 'digital_cards';
     case Events = 'events';
+    case DigitalCards = 'digital_cards';
 
     public function label(): string
     {
         return match ($this) {
-            self::DigitalCards => 'Digital Cards',
             self::Events => 'Events',
+            self::DigitalCards => 'Digital Cards',
         };
     }
 }

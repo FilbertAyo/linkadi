@@ -9,11 +9,11 @@
             <a href="{{ route('welcome') }}" @class([
                 'transition-colors',
                 request()->routeIs('welcome') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
-            ])>Digital Cards</a>
-            <a href="{{ route('events') }}" @class([
-                'transition-colors',
-                request()->routeIs('events') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
             ])>Events</a>
+            <a href="{{ route('cards') }}" @class([
+                'transition-colors',
+                request()->routeIs('cards') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
+            ])>Digital Cards</a>
             <a href="{{ route('contact') }}" @class([
                 'transition-colors',
                 request()->routeIs('contact') ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white',
@@ -50,8 +50,8 @@
 
     <div id="mobile-menu" class="hidden border-t border-gray-200 dark:border-neutral-800 md:hidden">
         <div class="space-y-1 px-4 py-4">
-            <a href="{{ route('welcome') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Digital Cards</a>
-            <a href="{{ route('events') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Events</a>
+            <a href="{{ route('welcome') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Events</a>
+            <a href="{{ route('cards') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Digital Cards</a>
             <a href="{{ route('contact') }}" class="block rounded-lg px-3 py-2 text-base font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-800">Contact us</a>
             @auth
                 <a href="{{ route('dashboard') }}" class="landing-btn-primary mt-4 block w-full text-center">Dashboard</a>

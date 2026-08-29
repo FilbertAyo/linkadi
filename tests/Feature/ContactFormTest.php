@@ -25,7 +25,6 @@ class ContactFormTest extends TestCase
         $this->from(route('contact'))
             ->post(route('contact.store'), [
                 'email' => 'visitor@example.com',
-                'subject' => 'Need a quote',
                 'message' => 'Please get in touch about pricing.',
             ])
             ->assertRedirect(route('contact'))
@@ -42,7 +41,6 @@ class ContactFormTest extends TestCase
             ->post(route('contact.store'), [
                 'email' => 'visitor@example.com',
                 'service' => ContactService::DigitalCards->value,
-                'subject' => 'Need a quote',
                 'message' => 'Please get in touch about NFC cards.',
             ])
             ->assertRedirect(route('contact'))
@@ -51,10 +49,9 @@ class ContactFormTest extends TestCase
         Mail::assertSent(ContactMessageMail::class, function (ContactMessageMail $mail) {
             return $mail->email === 'visitor@example.com'
                 && $mail->service === ContactService::DigitalCards
-                && $mail->subjectLine === 'Need a quote'
                 && $mail->messageBody === 'Please get in touch about NFC cards.'
                 && $mail->hasTo(config('mail.admin_order_notification_email'))
-                && $mail->assertHasSubject('Contact Form [Digital Cards]: Need a quote')
+                && $mail->assertHasSubject('Contact Form [Digital Cards]')
                 && $mail->assertSeeInHtml('Digital Cards');
         });
     }

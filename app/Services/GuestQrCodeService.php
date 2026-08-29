@@ -68,7 +68,7 @@ class GuestQrCodeService
     public function generateAndStoreQrImage(Guest $guest, string $data, int $size = 400): string
     {
         $builder = new Builder(
-            writer: new PngWriter(),
+            writer: new PngWriter,
             data: $data,
             encoding: new Encoding('UTF-8'),
             errorCorrectionLevel: ErrorCorrectionLevel::High,
@@ -98,7 +98,15 @@ class GuestQrCodeService
         $qrCode = GuestQrCode::query()
             ->where('invite_code', strtoupper($inviteCode))
             ->where('is_active', true)
-            ->with(['guest.contribution', 'guest.checkIn', 'guest.rsvp', 'guest.event'])
+            ->with([
+                'guest.contribution',
+                'guest.checkIn',
+                'guest.rsvp',
+                'guest.qrCode',
+                'guest.event.eventTypeSetting',
+                'guest.event.committeeMembers',
+                'guest.event.mcs',
+            ])
             ->first();
 
         return $qrCode?->guest;
@@ -139,7 +147,7 @@ class GuestQrCodeService
             ? $this->extractTokenFromUrl($payload)
             : $payload;
 
-        if (!$plainToken) {
+        if (! $plainToken) {
             return null;
         }
 
@@ -178,7 +186,7 @@ class GuestQrCodeService
     public function extractTokenFromUrl(string $url): ?string
     {
         $parsed = parse_url($url, PHP_URL_QUERY);
-        if (!$parsed) {
+        if (! $parsed) {
             return null;
         }
 
@@ -190,11 +198,11 @@ class GuestQrCodeService
     public function getInvitationUrlForGuest(Guest $guest): ?string
     {
         $qrCode = $guest->qrCode;
-        if (!$qrCode) {
+        if (! $qrCode) {
             return null;
         }
 
-        if (!$qrCode->invite_code) {
+        if (! $qrCode->invite_code) {
             $this->ensureShortCode($guest);
             $qrCode = $qrCode->fresh();
         }
@@ -203,7 +211,7 @@ class GuestQrCodeService
             return $this->invitationService->buildShortUrl($guest, $qrCode->invite_code);
         }
 
-        if (!$qrCode->token_encrypted) {
+        if (! $qrCode->token_encrypted) {
             return null;
         }
 
@@ -219,7 +227,7 @@ class GuestQrCodeService
     public function ensureShortCode(Guest $guest): ?string
     {
         $qrCode = $guest->qrCode;
-        if (!$qrCode) {
+        if (! $qrCode) {
             return $this->generateForGuest($guest)['invite_code'] ?? null;
         }
 

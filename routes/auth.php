@@ -18,9 +18,21 @@ Route::middleware('guest')->group(function () {
         ->name('password.reset');
 });
 
+Route::prefix('admin')->name('admin.')->middleware('guest')->group(function () {
+    Volt::route('login', 'pages.auth.admin.login')
+        ->name('login');
+    Volt::route('login/verify', 'pages.auth.admin.verify')
+        ->name('login.verify');
+    Volt::route('forgot-password', 'pages.auth.admin.forgot-password')
+        ->name('password.request');
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('logout', \App\Http\Controllers\Auth\LogoutController::class)
         ->name('logout');
+
+    Volt::route('verify-phone', 'pages.auth.verify-phone')
+        ->name('phone.verify');
 
     Volt::route('verify-email', 'pages.auth.verify-email')
         ->name('verification.notice');

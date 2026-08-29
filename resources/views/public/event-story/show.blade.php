@@ -40,10 +40,10 @@
                     <span class="text-gray-500 shrink-0">Venue</span>
                     <span class="font-medium text-gray-900 text-right">{{ $event->venue }}</span>
                 </div>
-                @if($event->organizer_name)
+                @if($event->hasCommittee())
                 <div class="flex justify-between gap-4">
-                    <span class="text-gray-500 shrink-0">Organizer</span>
-                    <span class="font-medium text-gray-900 text-right">{{ $event->organizer_name }}</span>
+                    <span class="text-gray-500 shrink-0">{{ $event->committeeLabel() }}</span>
+                    <span class="font-medium text-gray-900 text-right">{{ $event->committeeMembers->pluck('name')->unique()->join(', ') }}</span>
                 </div>
                 @endif
             </div>
@@ -59,10 +59,12 @@
                 <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition-colors">Get Directions</a>
             @endif
 
-            @if($event->contact_phones && count($event->contact_phones) > 0)
+            @if($event->hasCommittee())
             <div class="flex flex-wrap gap-2 justify-center">
-                @foreach($event->contact_phones as $phone)
-                <a href="tel:{{ $phone }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">{{ $phone }}</a>
+                @foreach($event->committeeMembers as $member)
+                    @if($member->phone)
+                        <a href="tel:{{ $member->phone }}" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition-colors">{{ $member->name }} · {{ $member->phone }}</a>
+                    @endif
                 @endforeach
             </div>
             @endif

@@ -1,7 +1,7 @@
 {
     "name": "Linkadi",
     "short_name": "Linkadi",
-    "description": "Digital identity and NFC business cards.",
+    "description": "Digital event invitations, RSVP, and guest management in Tanzania.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#ffffff",

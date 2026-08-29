@@ -10,6 +10,10 @@ class EventStatusLifecycleService
 {
     public function sync(Event $event): Event
     {
+        if ($event->isSample()) {
+            return $event;
+        }
+
         $target = $this->targetStatus($event);
 
         if ($target === null || $target === $event->status) {
@@ -35,6 +39,7 @@ class EventStatusLifecycleService
         $updated = 0;
 
         Event::query()
+            ->notSample()
             ->whereIn('status', [EventStatus::Published, EventStatus::Active])
             ->where('event_date', '<=', now())
             ->orderBy('id')

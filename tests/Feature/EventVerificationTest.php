@@ -465,7 +465,7 @@ class EventVerificationTest extends TestCase
         $this->assertSame(0, CheckIn::query()->count());
     }
 
-    public function test_invitation_page_can_be_cached_by_the_browser(): void
+    public function test_invitation_page_revalidates_so_event_updates_appear(): void
     {
         $this->event->update(['status' => EventStatus::Published]);
         $guest = $this->event->guests()->create(['full_name' => 'Cached Invite Guest']);
@@ -474,8 +474,9 @@ class EventVerificationTest extends TestCase
         $response = $this->get('/g/'.$result['invite_code']);
         $response->assertOk();
         $cacheControl = (string) $response->headers->get('Cache-Control');
-        $this->assertStringContainsString('max-age=86400', $cacheControl);
+        $this->assertStringContainsString('max-age=0', $cacheControl);
         $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('must-revalidate', $cacheControl);
     }
 
     public function test_scanner_page_includes_search_guest_and_offline_assets(): void

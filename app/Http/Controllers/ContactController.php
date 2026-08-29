@@ -27,7 +27,6 @@ class ContactController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'service' => ['required', Rule::enum(ContactService::class)],
-            'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
         ]);
 
@@ -38,7 +37,6 @@ class ContactController extends Controller
             ->send(new ContactMessageMail(
                 email: $validated['email'],
                 service: ContactService::from($validated['service']),
-                subjectLine: $validated['subject'],
                 messageBody: $validated['message'],
             ));
 

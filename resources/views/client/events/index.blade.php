@@ -1,8 +1,8 @@
 <x-client-layout>
     <div>
         <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">My Events</h1>
-            <p class="text-gray-600 mt-1">Events you own or have been invited to manage.</p>
+            <h1 class="text-2xl font-bold text-gray-900">{{ $heading }}</h1>
+            <p class="text-gray-600 mt-1">{{ $description }}</p>
         </div>
 
         <div class="grid gap-4 md:grid-cols-2">
@@ -25,8 +25,10 @@
                         <p class="text-sm text-gray-600 mt-1">{{ $event->display_name }}</p>
                         <p class="text-sm text-gray-500 mt-2">{{ $event->event_date->format('M d, Y') }} · {{ $event->venue }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-brand-50 text-brand-800">{{ $roleLabel }}</span>
-                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->event_type?->label() ?? 'Event' }}</span>
+                            @if($showRole)
+                                <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-brand-50 text-brand-800">{{ $roleLabel }}</span>
+                            @endif
+                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ $event->typeLabel() }}</span>
                             <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
                         </div>
                         <a href="{{ \App\Support\EventWorkspace::route('show', $event) }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Open event</a>
@@ -34,8 +36,8 @@
                 </div>
             @empty
                 <div class="col-span-full text-center py-12 text-gray-500">
-                    <p>You do not have any events yet.</p>
-                    <p class="text-sm mt-2">When Linkadi sets up an event for you, it will appear here.</p>
+                    <p>{{ $emptyMessage }}</p>
+                    <p class="text-sm mt-2">{{ $emptyHint }}</p>
                 </div>
             @endforelse
         </div>

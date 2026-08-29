@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\EventStatus;
 use App\Enums\EventType;
 use App\Models\Event;
+use App\Models\EventType as EventTypeSetting;
 use App\Models\User;
 use App\Services\GuestQrCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,13 +34,14 @@ class EventInviteIconTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
-    public function test_create_form_shows_invitation_emblem_field(): void
+    public function test_create_form_shows_invitation_emblem_from_event_type(): void
     {
         $this->actingAs($this->admin)
             ->get(route('admin.events.create'))
             ->assertOk()
             ->assertSee('Invitation emblem')
-            ->assertSee('images/events/wedding.svg', false);
+            ->assertSee('images/events/wedding.svg', false)
+            ->assertDontSee('name="invite_icon"', false);
     }
 
     public function test_new_event_uses_type_default_invite_icon(): void
@@ -62,28 +64,40 @@ class EventInviteIconTest extends TestCase
         $this->assertFileExists(public_path('images/events/default.svg'));
     }
 
-    public function test_can_upload_custom_invite_icon_on_create(): void
+    public function test_event_type_setting_emblem_appears_on_events(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'invite_icon' => $this->svgUpload('rings.svg'),
-        ]))->assertSessionHasNoErrors();
+        $type = EventTypeSetting::query()->where('slug', 'wedding')->first();
+        $this->assertNotNull($type);
 
-        $event = Event::first();
-        $this->assertNotNull($event?->invite_icon_path);
-        $this->assertTrue($event->hasCustomInviteIcon());
-        Storage::disk('public')->assertExists($event->invite_icon_path);
-        $this->assertStringContainsString('storage/'.$event->invite_icon_path, $event->invite_icon_url);
-    }
+        $this->actingAs($this->admin)
+            ->put(route('admin.event-settings.types.update', $type), [
+                'name' => $type->name,
+                'committee_label' => $type->committee_label ?: 'Wedding Committee',
+                'invite_icon' => $this->svgUpload('rings.svg'),
+            ])
+            ->assertRedirect(route('admin.event-settings.types.index'));
 
-    public function test_can_remove_custom_invite_icon_and_restore_default(): void
-    {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'invite_icon' => $this->svgUpload('rings.svg'),
-        ]));
+        $type->refresh();
+        $this->assertNotNull($type->invite_icon_path);
+        Storage::disk('public')->assertExists($type->invite_icon_path);
+
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload());
 
         $event = Event::first();
         $this->assertNotNull($event);
-        $path = $event->invite_icon_path;
+        $this->assertNull($event->invite_icon_path);
+        $this->assertStringContainsString('storage/'.$type->invite_icon_path, $event->invite_icon_url);
+    }
+
+    public function test_can_remove_custom_invite_icon_and_restore_type_emblem(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload());
+
+        $event = Event::first();
+        $this->assertNotNull($event);
+        $path = 'event-invite-icons/custom.svg';
+        Storage::disk('public')->put($path, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+        $event->update(['invite_icon_path' => $path]);
 
         $this->actingAs($this->admin)
             ->put(route('admin.events.update', $event), $this->ownerPayload([
@@ -114,7 +128,7 @@ class EventInviteIconTest extends TestCase
 
         $this->get('/g/'.$result['invite_code'])
             ->assertOk()
-            ->assertSee('Wedding')
+            ->assertSee('Weddings')
             ->assertSee('images/events/wedding.svg', false)
             ->assertDontSee('event-type-icon')
             ->assertDontSee('About the event');

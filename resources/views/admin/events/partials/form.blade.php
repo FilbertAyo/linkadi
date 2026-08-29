@@ -1,21 +1,86 @@
 @php
-    use App\Enums\EventType;
-
+    $eventTypes = $eventTypes ?? \App\Models\EventType::query()->active()->ordered()->get();
     $isEdit = isset($event) && $event;
-    $selectedType = old('event_type', $event?->event_type?->value ?? EventType::Wedding->value);
-    $typeMeta = collect(EventType::cases())->mapWithKeys(fn (EventType $type) => [
-        $type->value => [
-            'requiresCouple' => $type->requiresCouple(),
-            'requiresPerson' => $type->requiresPerson(),
-            'personLabel' => $type->personLabel(),
-            'personHint' => $type->personHint(),
-        ],
+    $selectedType = old('event_type', $event?->event_type?->value ?? $eventTypes->first()?->slug);
+    $typeMeta = $eventTypes->mapWithKeys(fn (\App\Models\EventType $type) => [
+        $type->slug => $type->formMeta(),
     ]);
-    $defaultEmblems = collect(EventType::cases())->mapWithKeys(
-        fn (EventType $type) => [$type->value => asset($type->defaultInviteIconAsset())]
+    $defaultEmblems = $eventTypes->mapWithKeys(
+        fn (\App\Models\EventType $type) => [$type->slug => $type->invite_icon_url]
     );
     $currentEmblem = $isEdit ? $event->invite_icon_url : null;
     $hasCustomEmblem = $isEdit && $event->hasCustomInviteIcon();
+
+    $normalizeCommittee = static function (array $rows): array {
+        return array_values(array_map(static function ($row, $index) {
+            $row = is_array($row) ? $row : [];
+
+            return [
+                'key' => 'c-'.$index.'-'.($row['id'] ?? uniqid()),
+                'id' => $row['id'] ?? null,
+                'name' => $row['name'] ?? '',
+                'phone' => $row['phone'] ?? '',
+                'is_head' => filter_var($row['is_head'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ];
+        }, $rows, array_keys($rows)));
+    };
+
+    if (is_array(old('committee'))) {
+        $initialCommittee = $normalizeCommittee(old('committee'));
+    } elseif ($isEdit) {
+        $initialCommittee = $normalizeCommittee($event->committeeMembers->map(fn ($member) => [
+            'id' => $member->id,
+            'name' => $member->name,
+            'phone' => $member->phone,
+            'is_head' => $member->is_head,
+        ])->all());
+    } else {
+        $initialCommittee = $normalizeCommittee([['name' => '', 'phone' => '', 'is_head' => true]]);
+    }
+
+    if ($initialCommittee === []) {
+        $initialCommittee = $normalizeCommittee([['name' => '', 'phone' => '', 'is_head' => true]]);
+    }
+
+    $existingMcs = $isEdit
+        ? $event->mcs->keyBy('id')
+        : collect();
+
+    $normalizeMcs = static function (array $rows) use ($existingMcs): array {
+        return array_values(array_map(static function ($row, $index) use ($existingMcs) {
+            $row = is_array($row) ? $row : [];
+            $existing = isset($row['id']) ? $existingMcs->get((int) $row['id']) : null;
+
+            return [
+                'key' => 'mc-'.$index.'-'.($row['id'] ?? uniqid()),
+                'id' => $row['id'] ?? null,
+                'name' => $row['name'] ?? '',
+                'tag' => $row['tag'] ?? '',
+                'description' => $row['description'] ?? '',
+                'instagram' => $row['instagram'] ?? '',
+                'facebook' => $row['facebook'] ?? '',
+                'whatsapp' => $row['whatsapp'] ?? '',
+                'photo_url' => $existing?->photo_url,
+                'remove_photo' => filter_var($row['remove_photo'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ];
+        }, $rows, array_keys($rows)));
+    };
+
+    if (is_array(old('mcs'))) {
+        $initialMcs = $normalizeMcs(old('mcs'));
+    } elseif ($isEdit) {
+        $initialMcs = $normalizeMcs($event->mcs->map(fn ($mc) => [
+            'id' => $mc->id,
+            'name' => $mc->name,
+            'tag' => $mc->tag,
+            'description' => $mc->description,
+            'instagram' => $mc->instagram,
+            'facebook' => $mc->facebook,
+            'whatsapp' => $mc->whatsapp,
+        ])->all());
+    } else {
+        $initialMcs = [];
+    }
 @endphp
 
 @if($errors->any())
@@ -30,78 +95,93 @@
     method="POST"
     action="{{ $isEdit ? \App\Support\EventWorkspace::route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
-    class="landing-card p-6 space-y-6"
-    x-data="eventForm(@js($selectedType), @js($typeMeta), @js($defaultEmblems), @js($currentEmblem), @js($hasCustomEmblem))"
+    class="space-y-6"
+    x-data="eventForm(@js($selectedType), @js($typeMeta), @js($defaultEmblems), @js($currentEmblem), @js($hasCustomEmblem), @js($initialCommittee), @js($initialMcs))"
 >
     @csrf
     @if($isEdit) @method('PUT') @endif
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Event Type *</label>
-        <select name="event_type" x-model="eventType" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-            @foreach(EventType::cases() as $type)
-                <option value="{{ $type->value }}">{{ $type->label() }}</option>
-            @endforeach
-        </select>
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Weddings ask for bride &amp; groom. Most other types ask for one person. Social gatherings can skip that — they are for a group.</p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="requiresCouple" x-cloak>
+    <section class="landing-card p-6 space-y-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Bride Name *</label>
-            <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">1. Type</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Who is this celebration for</h2>
+            <p class="mt-1 text-sm text-gray-500">The type controls names on the invitation and the committee label guests will see.</p>
         </div>
+
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Groom Name *</label>
-            <input type="text" name="groom_name" value="{{ old('groom_name', $event?->groom_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Event Type *</label>
+            <select name="event_type" x-model="eventType" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                @foreach($eventTypes as $type)
+                    <option value="{{ $type->slug }}">{{ $type->name }}</option>
+                @endforeach
+            </select>
         </div>
-    </div>
 
-    <div x-show="!requiresCouple" x-cloak>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-            <span x-text="personLabel"></span>
-            <span x-show="requiresPerson"> *</span>
-        </label>
-        <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="requiresPerson" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="personHint" x-text="personHint"></p>
-    </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="requiresCouple" x-cloak>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Bride Name *</label>
+                <input type="text" name="bride_name" value="{{ old('bride_name', $event?->bride_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Groom Name *</label>
+                <input type="text" name="groom_name" value="{{ old('groom_name', $event?->groom_name ?? '') }}" :required="requiresCouple" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            </div>
+        </div>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Event Title *</label>
-        <input type="text" name="title" value="{{ old('title', $event?->title ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-    </div>
+        <div x-show="!requiresCouple" x-cloak>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                <span x-text="personLabel"></span>
+                <span x-show="requiresPerson"> *</span>
+            </label>
+            <input type="text" name="person_name" value="{{ old('person_name', $event?->person_name ?? '') }}" :required="requiresPerson" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="personHint" x-text="personHint"></p>
+        </div>
+    </section>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-        <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <section class="landing-card p-6 space-y-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Event Date *</label>
-            <input type="datetime-local" name="event_date" value="{{ old('event_date', $event?->event_date?->format('Y-m-d\TH:i') ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">2. Event details</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">When and where</h2>
         </div>
+
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Contribution Deadline</label>
-            <input type="date" name="contribution_deadline" value="{{ old('contribution_deadline', $event?->contribution_deadline?->format('Y-m-d') ?? '') }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Event Title *</label>
+            <input type="text" name="title" value="{{ old('title', $event?->title ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
         </div>
-    </div>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Venue *</label>
-        <input type="text" name="venue" value="{{ old('venue', $event?->venue ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-    </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
+        </div>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Location Map URL</label>
-        <input type="url" name="location_map_url" value="{{ old('location_map_url', $event?->location_map_url ?? '') }}" placeholder="https://maps.google.com/..." class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-    </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Event Date *</label>
+                <input type="datetime-local" name="event_date" value="{{ old('event_date', $event?->event_date?->format('Y-m-d\TH:i') ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Contribution Deadline</label>
+                <input type="date" name="contribution_deadline" value="{{ old('contribution_deadline', $event?->contribution_deadline?->format('Y-m-d') ?? '') }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Venue *</label>
+            <input type="text" name="venue" value="{{ old('venue', $event?->venue ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Location Map URL</label>
+            <input type="url" name="location_map_url" value="{{ old('location_map_url', $event?->location_map_url ?? '') }}" placeholder="https://maps.google.com/..." class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+        </div>
+    </section>
 
     @if(auth()->user()?->isPlatformStaff())
-    <div class="rounded-lg border border-brand-100 bg-brand-50/40 p-4 space-y-4">
+    <section class="landing-card p-6 space-y-4">
         <div>
-            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Event owner</h2>
-            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">This person receives a client account and manages the event from their dashboard.</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">3. Owner</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Event owner</h2>
+            <p class="mt-1 text-sm text-gray-500">This person receives a client account and manages the event from their dashboard.</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -119,63 +199,209 @@
                 @enderror
             </div>
         </div>
-    </div>
+    </section>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Organizer Name</label>
-            <input type="text" name="organizer_name" value="{{ old('organizer_name', $event?->organizer_name ?? '') }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+    <section class="landing-card p-6 space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '4' : '3' }}. Committee</p>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white" x-text="committeeLabel"></h2>
+                <p class="mt-1 text-sm text-gray-500">Head contacts appear first on the invitation. You can mark more than one person as a head contact.</p>
+            </div>
+            <button type="button" class="landing-btn-secondary px-4 py-2 text-sm shrink-0" @click="addCommittee()">Add person</button>
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Contact Numbers</label>
-            <textarea name="contact_phones" rows="2" placeholder="One per line or comma-separated" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('contact_phones', $isEdit ? implode("\n", $event->contact_phones ?? []) : '') }}</textarea>
+
+        <div class="space-y-4">
+            <template x-for="(member, index) in committee" :key="member.key">
+                <div class="rounded-xl border border-gray-200 dark:border-neutral-800 p-4 space-y-3">
+                    <input type="hidden" :name="'committee['+index+'][id]'" :value="member.id || ''">
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                            <input type="checkbox" x-model="member.is_head" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                            <span>Head contact</span>
+                        </label>
+                        <input type="hidden" :name="'committee['+index+'][is_head]'" :value="member.is_head ? 1 : 0">
+                        <button type="button" class="text-sm text-red-600 hover:text-red-800" @click="removeCommittee(index)" x-show="committee.length > 1">Remove</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                            <input type="text" :name="'committee['+index+'][name]'" x-model="member.name" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                            <input type="text" :name="'committee['+index+'][phone]'" x-model="member.phone" inputmode="tel" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                    </div>
+                </div>
+            </template>
         </div>
-    </div>
+    </section>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or a video (MP4, WebM, MOV) for a moving poster. Videos play silently on repeat with no controls. Max 20 MB.</p>
-        @if($isEdit && $event->poster_url)
-            <x-event-poster :event="$event" alt="Poster" class="h-32 mb-2 rounded-lg object-cover" />
-        @endif
-        <input type="file" name="poster" accept="image/*,video/mp4,video/webm,video/quicktime" class="w-full text-sm">
-        @error('poster')
-            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-        @enderror
-    </div>
+    <section class="landing-card p-6 space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '5' : '4' }}. Master of ceremonies</p>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">MC</h2>
+                <p class="mt-1 text-sm text-gray-500">Leave this empty if there is no MC. The invitation will hide the section until someone is added.</p>
+            </div>
+            <button type="button" class="landing-btn-secondary px-4 py-2 text-sm shrink-0" @click="addMc()">Add MC</button>
+        </div>
 
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Invitation emblem</label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">SVG with a transparent background. Shown above the description on the invitation. New events use a default for the event type until you upload one.</p>
-        <img src="{{ $currentEmblem ?? $defaultEmblems[$selectedType] }}" alt="Invitation emblem preview" class="h-16 w-16 mb-2 object-contain" x-bind:src="emblemPreview">
-        <input type="file" name="invite_icon" accept=".svg,image/svg+xml" class="w-full text-sm" @change="onEmblemSelected($event)">
-        @error('invite_icon')
-            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-        @enderror
-        @if($isEdit && $event->hasCustomInviteIcon())
-            <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" name="remove_invite_icon" value="1" {{ old('remove_invite_icon') ? 'checked' : '' }}>
-                Remove custom icon (use default)
+        <p x-show="mcs.length === 0" class="text-sm text-gray-500 rounded-lg bg-gray-50 dark:bg-neutral-900 px-4 py-3">No MC added yet.</p>
+
+        <div class="space-y-4">
+            <template x-for="(mc, index) in mcs" :key="mc.key">
+                <div class="rounded-xl border border-gray-200 dark:border-neutral-800 p-4 space-y-3">
+                    <input type="hidden" :name="'mcs['+index+'][id]'" :value="mc.id || ''">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white">MC details</p>
+                        <button type="button" class="text-sm text-red-600 hover:text-red-800" @click="removeMc(index)">Remove</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                            <input type="text" :name="'mcs['+index+'][name]'" x-model="mc.name" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Badge tag</label>
+                            <input type="text" :name="'mcs['+index+'][tag]'" x-model="mc.tag" maxlength="60" placeholder="Host, Hostess, Main MC" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">About the MC</label>
+                        <textarea :name="'mcs['+index+'][description]'" x-model="mc.description" rows="3" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Instagram</label>
+                            <input type="text" :name="'mcs['+index+'][instagram]'" x-model="mc.instagram" maxlength="255" placeholder="@username or URL" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Facebook</label>
+                            <input type="text" :name="'mcs['+index+'][facebook]'" x-model="mc.facebook" maxlength="255" placeholder="username or URL" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp</label>
+                            <input type="text" :name="'mcs['+index+'][whatsapp]'" x-model="mc.whatsapp" maxlength="40" placeholder="0755 000 000" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500">Leave a social field empty to hide it on the invitation.</p>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Photo</label>
+                        <div class="flex items-start gap-4">
+                            <div class="h-20 w-20 rounded-xl overflow-hidden bg-gray-100 dark:bg-neutral-800 shrink-0 flex items-center justify-center">
+                                <img x-show="mc.preview || (mc.photo_url && !mc.remove_photo)" :src="mc.preview || mc.photo_url" alt="" class="h-full w-full object-cover">
+                                <span x-show="!mc.preview && (!mc.photo_url || mc.remove_photo)" class="text-xs text-gray-400">No photo</span>
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <input type="file" :name="'mcs['+index+'][photo]'" accept="image/jpeg,image/png,image/webp" class="w-full text-sm" @change="previewMc($event, index)">
+                                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300" x-show="mc.photo_url && !mc.preview">
+                                    <input type="checkbox" x-model="mc.remove_photo" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                    <span>Remove current photo</span>
+                                </label>
+                                <input type="hidden" :name="'mcs['+index+'][remove_photo]'" :value="mc.remove_photo ? 1 : 0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <section class="landing-card p-6 space-y-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '6' : '5' }}. Dress code</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Colors and attire</h2>
+            <p class="mt-1 text-sm text-gray-500">Upload a simple poster of the event colors and add a short note. This section stays off the invitation until you add it.</p>
+        </div>
+
+        @if($isEdit && $event->dress_code_poster_url)
+            <img src="{{ $event->dress_code_poster_url }}" alt="Dress code poster" class="h-40 rounded-xl object-cover">
+            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                <input type="checkbox" name="remove_dress_code_poster" value="1" {{ old('remove_dress_code_poster') ? 'checked' : '' }}>
+                Remove current poster
             </label>
         @endif
-    </div>
 
-    @if($isEdit)
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-        <select name="status" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-            @foreach(App\Enums\EventStatus::cases() as $status)
-                <option value="{{ $status->value }}" {{ old('status', $event->status->value) === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
-            @endforeach
-        </select>
-    </div>
-    @endif
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Color poster</label>
+            <input type="file" name="dress_code_poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+            @error('dress_code_poster')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
+        </div>
 
-    <div class="flex items-center gap-2">
-        <input type="checkbox" name="rsvp_enabled" value="1" id="rsvp_enabled" {{ old('rsvp_enabled', $event?->settings['rsvp_enabled'] ?? true) ? 'checked' : '' }}>
-        <label for="rsvp_enabled" class="text-sm text-gray-700 dark:text-gray-300">Enable RSVP on invitations</label>
-    </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">About the colors</label>
+            <textarea name="dress_code_description" rows="4" placeholder="Guests are invited to wear ivory, gold, and deep burgundy." class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('dress_code_description', $event?->dress_code_description ?? '') }}</textarea>
+        </div>
+    </section>
+
+    <section class="landing-card p-6 space-y-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '7' : '6' }}. Invitation media</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Poster and emblem</h2>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or a video (MP4, WebM, MOV) for a moving poster. Videos play silently on repeat with no controls. Max 20 MB.</p>
+            @if($isEdit && $event->poster_url)
+                <x-event-poster :event="$event" alt="Poster" class="h-32 mb-2 rounded-lg object-cover" />
+            @endif
+            <input type="file" name="poster" accept="image/*,video/mp4,video/webm,video/quicktime" class="w-full text-sm">
+            @error('poster')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Invitation emblem</label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">This emblem comes from Event Settings for the selected type. Change it there if you need a different icon.</p>
+            <img src="{{ $currentEmblem ?? ($selectedType ? $defaultEmblems[$selectedType] ?? null : null) }}" alt="Invitation emblem preview" class="h-16 w-16 mb-2 object-contain" x-bind:src="emblemPreview">
+            @if($isEdit && $event->hasCustomInviteIcon())
+                <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" name="remove_invite_icon" value="1" {{ old('remove_invite_icon') ? 'checked' : '' }}>
+                    Remove custom icon (use event type emblem)
+                </label>
+            @endif
+        </div>
+    </section>
+
+    <section class="landing-card p-6 space-y-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '8' : '7' }}. Settings</p>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Publishing</h2>
+        </div>
+
+        @if($isEdit)
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select name="status" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+                @foreach(App\Enums\EventStatus::cases() as $status)
+                    <option value="{{ $status->value }}" {{ old('status', $event->status->value) === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+
+        <div class="flex items-center gap-2">
+            <input type="checkbox" name="rsvp_enabled" value="1" id="rsvp_enabled" {{ old('rsvp_enabled', $event?->settings['rsvp_enabled'] ?? true) ? 'checked' : '' }}>
+            <label for="rsvp_enabled" class="text-sm text-gray-700 dark:text-gray-300">Enable RSVP on invitations</label>
+        </div>
+
+        @if(auth()->user()?->isPlatformStaff())
+        <div class="flex items-start gap-2">
+            <input type="checkbox" name="show_on_website" value="1" id="show_on_website" class="mt-0.5" {{ old('show_on_website', $event?->show_on_website ?? false) ? 'checked' : '' }}>
+            <label for="show_on_website" class="text-sm text-gray-700 dark:text-gray-300">
+                Show this event on the public events page
+                <span class="block text-xs text-gray-500">Only selected events appear under Sample invitations on the website.</span>
+            </label>
+        </div>
+        @endif
+    </section>
 
     <div class="flex gap-3">
         <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700">{{ $isEdit ? 'Update Event' : 'Create Event' }}</button>
@@ -184,15 +410,17 @@
 </form>
 
 <script>
-function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCustom) {
+function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCustom, initialCommittee, initialMcs) {
     return {
         eventType: initialType,
         typeMeta,
         defaultEmblems,
         hasCustom,
         selectedFileUrl: null,
+        committee: initialCommittee || [],
+        mcs: initialMcs || [],
         get meta() {
-            return this.typeMeta[this.eventType] || { requiresCouple: false, requiresPerson: true, personLabel: 'Honoree Name', personHint: null };
+            return this.typeMeta[this.eventType] || { requiresCouple: false, requiresPerson: true, personLabel: 'Honoree Name', personHint: null, committeeLabel: 'Committee' };
         },
         get requiresCouple() {
             return !!this.meta.requiresCouple;
@@ -206,6 +434,9 @@ function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCust
         get personHint() {
             return this.meta.personHint;
         },
+        get committeeLabel() {
+            return this.meta.committeeLabel || 'Committee';
+        },
         get emblemPreview() {
             if (this.selectedFileUrl) {
                 return this.selectedFileUrl;
@@ -213,14 +444,56 @@ function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCust
             if (this.hasCustom && currentEmblem) {
                 return currentEmblem;
             }
-            return this.defaultEmblems[this.eventType] || this.defaultEmblems.wedding;
+            return this.defaultEmblems[this.eventType] || Object.values(this.defaultEmblems)[0];
         },
-        onEmblemSelected(event) {
-            const file = event.target.files && event.target.files[0];
-            if (this.selectedFileUrl) {
-                URL.revokeObjectURL(this.selectedFileUrl);
+        addCommittee() {
+            this.committee.push({
+                key: 'c-' + Date.now() + '-' + this.committee.length,
+                id: null,
+                name: '',
+                phone: '',
+                is_head: this.committee.length === 0,
+            });
+        },
+        removeCommittee(index) {
+            this.committee.splice(index, 1);
+            if (this.committee.length === 0) {
+                this.addCommittee();
             }
-            this.selectedFileUrl = file ? URL.createObjectURL(file) : null;
+        },
+        addMc() {
+            this.mcs.push({
+                key: 'mc-' + Date.now() + '-' + this.mcs.length,
+                id: null,
+                name: '',
+                tag: '',
+                description: '',
+                instagram: '',
+                facebook: '',
+                whatsapp: '',
+                photo_url: null,
+                preview: null,
+                remove_photo: false,
+            });
+        },
+        removeMc(index) {
+            const row = this.mcs[index];
+            if (row && row.preview) {
+                URL.revokeObjectURL(row.preview);
+            }
+            this.mcs.splice(index, 1);
+        },
+        previewMc(event, index) {
+            const file = event.target.files && event.target.files[0];
+            const row = this.mcs[index];
+            if (!row) return;
+            if (row.preview) {
+                URL.revokeObjectURL(row.preview);
+            }
+            row.preview = file ? URL.createObjectURL(file) : null;
+            if (file) {
+                row.remove_photo = false;
+            }
         },
     };
 }

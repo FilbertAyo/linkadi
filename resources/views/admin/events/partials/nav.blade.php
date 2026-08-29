@@ -6,7 +6,8 @@
         : 'admin-tab';
 @endphp
 
-<nav class="mb-6 flex flex-wrap gap-2 border-b border-gray-200 dark:border-neutral-800">
+<nav class="mb-6 overflow-x-auto">
+    <div class="admin-tabs">
     @can('view', $event)
         <a href="{{ \App\Support\EventWorkspace::route('show', $event) }}" class="{{ $tabClass($active === 'overview') }}">Overview</a>
     @endcan
@@ -40,6 +41,7 @@
     @can('update', $event)
         <a href="{{ \App\Support\EventWorkspace::route('edit', $event) }}" class="{{ $tabClass($active === 'settings') }}">Settings</a>
     @endcan
+    </div>
 </nav>
 
 @can('scan', $event)

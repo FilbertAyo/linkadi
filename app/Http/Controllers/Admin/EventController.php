@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\EventStatus;
-use App\Enums\EventType;
 use App\Http\Controllers\Controller;
 use App\Mail\EventOwnerInviteMail;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventType;
 use App\Models\User;
 use App\Services\EventAccessService;
+use App\Services\EventInviteDetailsService;
 use App\Services\EventReportService;
 use App\Services\EventStatusLifecycleService;
 use App\Support\EventWorkspace;
@@ -22,7 +23,10 @@ use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
-    public function __construct(protected EventAccessService $eventAccess) {}
+    public function __construct(
+        protected EventAccessService $eventAccess,
+        protected EventInviteDetailsService $inviteDetails,
+    ) {}
 
     public function index(Request $request)
     {
@@ -31,7 +35,7 @@ class EventController extends Controller
         if ($request->routeIs('admin.events.*')) {
             $this->authorize('viewAny', Event::class);
 
-            $query = Event::with(['owner', 'creator'])->forUser($user)->latest();
+            $query = Event::with(['owner', 'creator', 'eventTypeSetting'])->forUser($user)->notSample()->latest();
 
             if ($request->filled('search')) {
                 $search = $request->search;
@@ -52,24 +56,28 @@ class EventController extends Controller
             }
 
             $events = $query->paginate(15)->withQueryString();
+            $eventTypes = EventType::query()->ordered()->get();
 
-            return view('admin.events.index', compact('events'));
+            return view('admin.events.index', compact('events', 'eventTypes'));
         }
 
-        $events = Event::with(['owner', 'staff' => fn ($q) => $q->where('user_id', $user->id)])
-            ->forUser($user)
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        return $this->clientEventList($request, 'owned');
+    }
 
-        return view('client.events.index', compact('events'));
+    public function managed(Request $request)
+    {
+        abort_unless($request->routeIs('dashboard.events.managed'), 404);
+
+        return $this->clientEventList($request, 'managed');
     }
 
     public function create()
     {
         $this->authorize('create', Event::class);
 
-        return view('admin.events.create');
+        return view('admin.events.create', [
+            'eventTypes' => EventType::query()->active()->ordered()->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -98,16 +106,27 @@ class EventController extends Controller
             $validated['invite_icon_path'] = $this->storeInviteIcon($request->file('invite_icon'));
         }
 
-        $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
         $validated['settings'] = ['rsvp_enabled' => $request->boolean('rsvp_enabled', true)];
-        unset($validated['poster'], $validated['invite_icon'], $validated['remove_invite_icon']);
+        $validated['show_on_website'] = $request->user()->isPlatformStaff() && $request->boolean('show_on_website');
+        unset(
+            $validated['poster'],
+            $validated['invite_icon'],
+            $validated['remove_invite_icon'],
+            $validated['committee'],
+            $validated['mcs'],
+            $validated['dress_code_poster'],
+            $validated['dress_code_description'],
+            $validated['remove_dress_code_poster'],
+        );
 
-        $event = DB::transaction(function () use ($validated) {
+        $event = DB::transaction(function () use ($validated, $request) {
             $event = Event::create($validated);
 
             if (! $event->story()->exists()) {
                 $event->story()->create([]);
             }
+
+            $this->inviteDetails->syncFromRequest($event, $request);
 
             return $event;
         });
@@ -142,7 +161,7 @@ class EventController extends Controller
 
         $lifecycle->sync($event);
         $event->refresh();
-        $event->loadMissing('owner');
+        $event->loadMissing(['owner', 'committeeMembers', 'mcs']);
 
         $stats = $reportService->getOverviewAnalytics($event);
 
@@ -153,9 +172,12 @@ class EventController extends Controller
     {
         $this->authorize('update', $event);
 
-        $event->loadMissing('owner');
+        $event->loadMissing(['owner', 'eventTypeSetting', 'committeeMembers', 'mcs']);
 
-        return view('admin.events.edit', compact('event'));
+        return view('admin.events.edit', [
+            'event' => $event,
+            'eventTypes' => $this->eventTypesForForm($event),
+        ]);
     }
 
     public function update(Request $request, Event $event)
@@ -203,11 +225,25 @@ class EventController extends Controller
             $validated['invite_icon_path'] = null;
         }
 
-        $validated['contact_phones'] = $this->parseContactPhones((string) $request->input('contact_phones', ''));
-        unset($validated['poster'], $validated['invite_icon'], $validated['remove_invite_icon']);
+        unset(
+            $validated['poster'],
+            $validated['invite_icon'],
+            $validated['remove_invite_icon'],
+            $validated['committee'],
+            $validated['mcs'],
+            $validated['dress_code_poster'],
+            $validated['dress_code_description'],
+            $validated['remove_dress_code_poster'],
+        );
         $validated['settings'] = array_merge($event->settings ?? [], [
             'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
         ]);
+
+        if ($request->user()->isPlatformStaff()) {
+            $validated['show_on_website'] = $request->boolean('show_on_website');
+        } else {
+            unset($validated['show_on_website']);
+        }
 
         if ($request->filled('status')) {
             $validated['status'] = $request->status;
@@ -217,6 +253,7 @@ class EventController extends Controller
         }
 
         $event->update($validated);
+        $this->inviteDetails->syncFromRequest($event->fresh(), $request);
         $event->clearStatsCache();
 
         AuditLog::log('event.updated', $event, $old, $event->fresh()->toArray(), "Event {$event->title} updated.");
@@ -256,13 +293,18 @@ class EventController extends Controller
 
     protected function validateEvent(Request $request, ?Event $event = null): array
     {
-        $type = EventType::tryFrom((string) $request->input('event_type'));
-        $isCouple = $type?->requiresCouple() ?? false;
-        $requiresPerson = $type?->requiresPerson() ?? false;
+        $type = $this->resolveEventType((string) $request->input('event_type'));
+        $isCouple = $type?->requires_couple ?? false;
+        $requiresPerson = $type?->requires_person ?? false;
         $requiresOwner = $event === null || $request->user()?->isPlatformStaff();
 
+        $allowedTypeSlugs = EventType::query()->active()->pluck('slug')->all();
+        if ($event?->event_type) {
+            $allowedTypeSlugs[] = $event->event_type->value;
+        }
+
         return $request->validate([
-            'event_type' => ['required', Rule::enum(EventType::class)],
+            'event_type' => ['required', 'string', Rule::in(array_values(array_unique($allowedTypeSlugs)))],
             'bride_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'groom_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'person_name' => [$requiresPerson ? 'required' : 'nullable', 'string', 'max:255'],
@@ -272,12 +314,30 @@ class EventController extends Controller
             'venue' => ['required', 'string', 'max:255'],
             'location_map_url' => ['nullable', 'url', 'max:500'],
             'contribution_deadline' => ['nullable', 'date'],
-            'organizer_name' => ['nullable', 'string', 'max:255'],
             'owner_name' => [$requiresOwner ? 'required' : 'nullable', 'string', 'max:255'],
             'owner_email' => [$requiresOwner ? 'required' : 'nullable', 'email', 'max:255'],
             'poster' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,mp4,webm,mov', 'max:20480'],
             'invite_icon' => ['nullable', 'file', 'extensions:svg', 'max:512'],
             'remove_invite_icon' => ['nullable', 'boolean'],
+            'committee' => ['nullable', 'array', 'max:30'],
+            'committee.*.id' => ['nullable', 'integer'],
+            'committee.*.name' => ['nullable', 'string', 'max:255'],
+            'committee.*.phone' => ['nullable', 'string', 'max:40'],
+            'committee.*.is_head' => ['nullable'],
+            'mcs' => ['nullable', 'array', 'max:12'],
+            'mcs.*.id' => ['nullable', 'integer'],
+            'mcs.*.name' => ['nullable', 'string', 'max:255'],
+            'mcs.*.tag' => ['nullable', 'string', 'max:60'],
+            'mcs.*.description' => ['nullable', 'string', 'max:1000'],
+            'mcs.*.instagram' => ['nullable', 'string', 'max:255'],
+            'mcs.*.facebook' => ['nullable', 'string', 'max:255'],
+            'mcs.*.whatsapp' => ['nullable', 'string', 'max:40'],
+            'mcs.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'mcs.*.remove_photo' => ['nullable'],
+            'dress_code_description' => ['nullable', 'string', 'max:2000'],
+            'dress_code_poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_dress_code_poster' => ['nullable', 'boolean'],
+            'show_on_website' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
         ]);
     }
@@ -287,16 +347,16 @@ class EventController extends Controller
      */
     protected function normalizePeopleFields(array $validated): array
     {
-        $type = EventType::tryFrom((string) ($validated['event_type'] ?? ''));
+        $type = $this->resolveEventType((string) ($validated['event_type'] ?? ''));
 
-        if ($type?->requiresCouple()) {
+        if ($type?->requires_couple) {
             $validated['person_name'] = null;
         } else {
             $validated['bride_name'] = null;
             $validated['groom_name'] = null;
         }
 
-        if (! $type?->requiresPerson()) {
+        if (! $type?->requires_person) {
             $validated['person_name'] = filled($validated['person_name'] ?? null)
                 ? $validated['person_name']
                 : null;
@@ -315,9 +375,24 @@ class EventController extends Controller
         return $file->store('event-invite-icons', 'public');
     }
 
-    protected function parseContactPhones(string $input): array
+    protected function resolveEventType(string $slug): ?EventType
     {
-        return array_values(array_filter(array_map('trim', preg_split('/[\n,;]+/', $input))));
+        return EventType::query()->where('slug', $slug)->first();
+    }
+
+    protected function eventTypesForForm(Event $event)
+    {
+        $types = EventType::query()->active()->ordered()->get();
+        $currentSlug = $event->event_type?->value;
+
+        if ($currentSlug && ! $types->contains(fn (EventType $type) => $type->slug === $currentSlug)) {
+            $current = EventType::query()->where('slug', $currentSlug)->first();
+            if ($current) {
+                $types = $types->prepend($current)->unique('id')->values();
+            }
+        }
+
+        return $types;
     }
 
     /**
@@ -359,5 +434,42 @@ class EventController extends Controller
         return $emailResult['sent']
             ? "{$action}. Notification email sent to {$owner->email}."
             : "{$action}. Owner is {$owner->email}.";
+    }
+
+    /**
+     * @param  'owned'|'managed'  $list
+     */
+    private function clientEventList(Request $request, string $list)
+    {
+        $user = $request->user();
+        $query = Event::with([
+            'owner',
+            'eventTypeSetting',
+            'staff' => fn ($q) => $q->where('user_id', $user->id),
+        ])->notSample();
+
+        if ($list === 'managed') {
+            $events = $query->managedBy($user)->latest()->paginate(15)->withQueryString();
+
+            return view('client.events.index', [
+                'events' => $events,
+                'heading' => 'Invited to manage',
+                'description' => 'Events an owner has shared with you to help manage.',
+                'emptyMessage' => 'You have not been invited to manage any events.',
+                'emptyHint' => 'When an owner shares an event with you, it will appear here.',
+                'showRole' => true,
+            ]);
+        }
+
+        $events = $query->ownedBy($user)->latest()->paginate(15)->withQueryString();
+
+        return view('client.events.index', [
+            'events' => $events,
+            'heading' => 'My Events',
+            'description' => 'Events you own.',
+            'emptyMessage' => 'You do not have any events yet.',
+            'emptyHint' => 'When Linkadi sets up an event for you, it will appear here.',
+            'showRole' => false,
+        ]);
     }
 }

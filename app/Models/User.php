@@ -28,6 +28,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
+        'phone_verified_at',
         'password',
     ];
 
@@ -50,6 +52,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -171,5 +174,10 @@ class User extends Authenticatable
     public function isOrganizerOnly(): bool
     {
         return $this->hasRole('organizer') && ! $this->isPlatformStaff();
+    }
+
+    public function hasVerifiedPhone(): bool
+    {
+        return $this->phone_verified_at !== null && filled($this->phone);
     }
 }

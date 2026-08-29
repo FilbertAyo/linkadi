@@ -2,505 +2,238 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $event->title }} — Invitation</title>
     <meta name="description" content="You are invited to {{ $event->title }}">
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
-    @vite(['resources/css/app.css'])
-    <style>
-        .rsvp-option input {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
-        }
-
-        .rsvp-option .rsvp-label {
-            display: block;
-            text-align: center;
-            padding: 0.75rem 0.5rem;
-            font-size: 0.875rem;
-            font-weight: 500;
-            line-height: 1.25rem;
-            border-radius: 0.5rem;
-            border: 2px solid #e5e7eb;
-            color: #374151;
-            background: #fff;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .rsvp-option .rsvp-label:hover {
-            border-color: #fca5a5;
-        }
-
-        .rsvp-option input:focus-visible + .rsvp-label {
-            box-shadow: 0 0 0 3px rgba(142, 22, 22, 0.25);
-        }
-
-        .rsvp-option input:checked + .rsvp-label {
-            background-color: #8e1616;
-            border-color: #8e1616;
-            color: #fff;
-            box-shadow: 0 4px 10px rgba(142, 22, 22, 0.25);
-        }
-
-        /* Scan celebration — a soft overlay + confetti pieces that fire once
-           when the guest is scanned in at the venue. Purely presentational,
-           lives only on the invitation card page. */
-        @keyframes scan-fade-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
-        @keyframes scan-fade-out { from { opacity: 1; } to { opacity: 0; } }
-        @keyframes scan-confetti { to { transform: translate3d(var(--tx), 100vh, 0) rotate(var(--tr)); opacity: 0; } }
-        @keyframes scan-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-
-        .scan-celebration {
-            position: fixed; inset: 0; z-index: 60;
-            display: flex; align-items: center; justify-content: center;
-            pointer-events: none;
-        }
-        .scan-celebration__backdrop {
-            position: absolute; inset: 0;
-            background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.85), rgba(255,255,255,0.4) 55%, transparent 80%);
-            animation: scan-fade-in .35s ease-out both;
-        }
-        .scan-celebration__card {
-            position: relative; z-index: 1;
-            background: #fff;
-            border: 1px solid rgba(16,185,129,0.25);
-            box-shadow: 0 20px 40px -20px rgba(16,185,129,0.35), 0 6px 12px -6px rgba(0,0,0,0.1);
-            border-radius: 1rem;
-            padding: 1.5rem 1.75rem;
-            max-width: 20rem;
-            text-align: center;
-            animation: scan-fade-in .4s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-        }
-        .scan-celebration__icon {
-            width: 3rem; height: 3rem;
-            border-radius: 9999px;
-            background: #059669;
-            color: #fff;
-            display: inline-flex; align-items: center; justify-content: center;
-            margin-bottom: 0.5rem;
-            animation: scan-pulse 1.4s ease-in-out infinite;
-        }
-        .scan-celebration.dismissing .scan-celebration__backdrop,
-        .scan-celebration.dismissing .scan-celebration__card { animation: scan-fade-out .4s ease-in both; }
-
-        .scan-confetti {
-            position: fixed;
-            top: -20px;
-            width: 8px; height: 14px;
-            border-radius: 2px;
-            z-index: 61;
-            pointer-events: none;
-            animation: scan-confetti linear forwards;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .scan-celebration__icon { animation: none; }
-            .scan-confetti { display: none; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" />
+    @vite(['resources/css/app.css', 'resources/js/invite-map.js'])
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <div class="max-w-lg mx-auto pb-8">
+@php
+    $committee = $event->committeeMembers;
+    $heads = $committee->where('is_head', true);
+    $members = $committee->where('is_head', false);
+    $mcs = $event->mcs;
+@endphp
+<body class="invite-page font-sans antialiased">
+    <header class="invite-hero {{ $event->poster_url ? 'invite-hero-has-media' : 'invite-hero-empty' }}">
         @if($event->poster_url)
-            <x-event-poster :event="$event" class="w-full h-64 object-cover" />
+            <x-event-poster :event="$event" class="invite-hero-media" />
         @else
-            <div class="h-48 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center">
-                <h1 class="text-white text-2xl font-serif text-center px-4">{{ $event->display_name }}</h1>
-            </div>
+            <img src="{{ $event->invite_icon_url }}" alt="" class="invite-hero-fallback">
         @endif
-
-        <div id="invite-card"
-             class="bg-white -mt-6 mx-4 rounded-xl shadow-lg p-6 relative"
-             data-status="{{ $guest->checkin_status }}"
-             data-party-size="{{ $guest->party_size }}"
-             data-arrived-count="{{ $guest->arrived_count }}"
-             @isset($inviteCode) data-status-url="{{ route('invitation.short.status', $inviteCode) }}" @endisset
-             data-checked-in-at="{{ optional($guest->checkIn)->checked_in_at?->toIso8601String() }}">
-            @if($event->status !== \App\Enums\EventStatus::Completed)
-            <div id="invite-countdown" class="mb-5 text-center" data-starts-at="{{ $event->event_date->toIso8601String() }}">
-                <div data-countdown-units class="flex justify-center gap-4">
-                    <div>
-                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="days">0</p>
-                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Days</p>
-                    </div>
-                    <div>
-                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="hours">0</p>
-                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Hrs</p>
-                    </div>
-                    <div>
-                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="minutes">0</p>
-                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Min</p>
-                    </div>
-                    <div>
-                        <p class="text-lg font-semibold text-brand-600 tabular-nums leading-none" data-unit="seconds">0</p>
-                        <p class="mt-1 text-[10px] uppercase tracking-widest text-gray-400">Sec</p>
-                    </div>
-                </div>
-                <p data-countdown-live class="hidden text-xs uppercase tracking-widest text-brand-600">Happening now</p>
-            </div>
-            @endif
-
-            @if($event->event_type)
-            <div class="flex justify-center mb-2">
-                <span class="inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium leading-none text-brand-700">
-                    {{ $event->event_type->label() }}
-                </span>
-            </div>
-       
-            @endif
-            <p class="text-center text-brand-600 text-sm uppercase tracking-widest mb-2">You are invited</p>
-            <h1 class="text-2xl font-bold text-center text-gray-900 mb-1">{{ $event->title }}</h1>
-            <p class="text-center text-gray-600 mb-2">{{ $guest->full_name }}</p>
-            @if($guest->guest_category)
-            <p class="text-center text-sm text-brand-600 font-medium mb-4">{{ $guest->guest_category }}</p>
-            @endif
-
-            <div class="space-y-3 text-sm border-t border-b border-gray-100 py-4 mb-6">
-              @if($event->honoree_names)
-                <div class="flex justify-between"><span class="text-gray-500">{{ $event->event_type?->honoreeLabel() ?? 'Honoree' }}</span><span class="font-medium text-right ml-4">{{ $event->honoree_names }}</span></div>
-                @endif
-                <div class="flex justify-between"><span class="text-gray-500">Date</span><span class="font-medium">{{ $event->event_date->format('l, M d, Y') }}</span></div>
-                <div class="flex justify-between"><span class="text-gray-500">Time</span><span class="font-medium">{{ $event->event_date->format('h:i A') }}</span></div>
-                <div class="flex justify-between"><span class="text-gray-500">Venue</span><span class="font-medium text-right ml-4">{{ $event->venue }}</span></div>
-            </div>
-
-            @if($event->location_map_url)
-                <a href="{{ $event->location_map_url }}" target="_blank" class="block w-full text-center py-3 mb-4 bg-gray-100 rounded-lg text-brand-600 font-medium hover:bg-gray-200 transition-colors">View Venue on Map</a>
-            @endif
-
-            <!-- <a href="{{ route('event.story', $event) }}" class="block w-full text-center py-3 mb-4 border border-brand-200 rounded-lg text-brand-600 font-medium hover:bg-brand-50 transition-colors">View Event Details</a> -->
-
-            @if($event->contact_phones && count($event->contact_phones) > 0)
-            <div class="mb-6 flex flex-wrap gap-2 justify-center">
-                @foreach($event->contact_phones as $phone)
-                <a href="tel:{{ $phone }}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 rounded-lg">{{ $phone }}</a>
-                @endforeach
-            </div>
-            @endif
-
-            {{-- Welcome panel: shown when the guest has been scanned in at the venue.
-                 The JS layer replaces this in real time on live polling transitions. --}}
-            <div data-welcome-panel
-                 class="mb-6 {{ ($guest->isCheckedIn() || $guest->isPartiallyCheckedIn()) ? '' : 'hidden' }}"
-                 role="status">
-                @php
-                    $firstName = trim(explode(' ', trim($guest->full_name ?? ''))[0] ?? '');
-                    $checkedInAt = optional($guest->checkIn)->checked_in_at;
-                @endphp
-
-                @if($guest->isCheckedIn())
-                    <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 text-center">
-                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                        </div>
-                        <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
-                        <p class="mt-1 text-xl font-semibold text-gray-900">
-                            @if($firstName !== '')Karibu, {{ $firstName }}!@else Karibu!@endif
-                        </p>
-                        <p class="mt-1 text-xs text-gray-500">
-                            @if($checkedInAt)
-                                Checked in at <time data-checked-in-time datetime="{{ $checkedInAt->toIso8601String() }}">{{ $checkedInAt->timezone(config('app.timezone'))->format('h:i A') }}</time>
-                            @else
-                                Enjoy the event
-                            @endif
-                        </p>
-                    </div>
-                @elseif($guest->isPartiallyCheckedIn())
-                    <div class="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 text-center">
-                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500 text-white mb-2 shadow-sm" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M22 11h-6"></path>
-                            </svg>
-                        </div>
-                        <p class="text-sm uppercase tracking-widest text-amber-700">Partial check-in</p>
-                        <p class="mt-1 text-xl font-semibold text-gray-900">
-                            {{ $guest->arrived_count }} of {{ $guest->party_size }} arrived
-                        </p>
-                        <p class="mt-1 text-xs text-gray-600">
-                            {{ $guest->remaining_count }} remaining — the same QR can still be scanned for the rest of your party.
-                        </p>
-                    </div>
-                @endif
-            </div>
-
-            {{-- Entry QR - always show if available. Hidden only when fully checked in. --}}
-            @if($guest->qrCode && $guest->qrCode->qr_image_path)
-            <div data-entry-pass
-                 class="mb-6 text-center p-4 bg-gray-50 rounded-xl border border-gray-100 {{ $guest->isCheckedIn() ? 'hidden' : '' }}">
-                <p class="text-sm font-medium text-gray-700 mb-3">Your Entry Pass</p>
-                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="w-40 h-40 mx-auto rounded-lg border border-white shadow-sm">
-                <p class="text-xs text-gray-400 mt-2">{{ $guest->guest_code }}</p>
-                <p class="text-xs text-gray-500 mt-1">Show this QR code at the entrance</p>
-            </div>
-            @endif
-
-            <div class="mb-6 border-t border-gray-100 pt-6 text-center">
-                <img src="{{ $event->invite_icon_url }}" alt="" class="h-32 w-auto mx-auto object-contain">
-                @if($event->description)
-                    <p class="mt-3 text-sm text-gray-600 whitespace-pre-line">{{ $event->description }}</p>
-                @endif
-            </div>
-       
-            @if($event->isRsvpEnabled())
-            <div class="border-t border-gray-100 pt-6">
-                @if($guest->rsvp && $guest->rsvp->responded_at)
-                    <p class="text-sm font-medium text-gray-700 mb-2 text-center">Your RSVP</p>
-                    <div class="text-center">
-                        <span class="inline-block px-4 py-2 text-sm font-medium rounded-full {{ $guest->rsvp->status->badgeColor() }}">
-                            {{ $guest->rsvp->status->label() }}
-                        </span>
-                        @if($guest->rsvp->message)
-                            <p class="mt-2 text-sm text-gray-600 italic">"{{ $guest->rsvp->message }}"</p>
-                        @endif
-                        <p class="mt-3 text-xs text-gray-400">Thank you — your response has been recorded.</p>
-                    </div>
-                @else
-                    @php
-                        $rsvpAction = isset($inviteCode)
-                            ? route('invitation.short.rsvp', $inviteCode)
-                            : URL::signedRoute('invitation.rsvp', ['event' => $event->slug, 'guest' => $guest->uuid, 'token' => $token], now()->addYear());
-                    @endphp
-
-                    <form method="POST" action="{{ $rsvpAction }}">
-                        @csrf
-                        @if(!isset($inviteCode))
-                            <input type="hidden" name="guest" value="{{ $guest->uuid }}">
-                            <input type="hidden" name="token" value="{{ $token }}">
-                        @endif
-                        <p class="text-sm font-medium text-gray-700 mb-3">Will you attend?</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
-                            @foreach(App\Enums\RsvpStatus::cases() as $status)
-                            <label class="rsvp-option cursor-pointer block relative">
-                                <input type="radio" name="status" value="{{ $status->value }}" @checked(old('status') === $status->value) required>
-                                <span class="rsvp-label">{{ $status->label() }}</span>
-                            </label>
+        <div class="invite-hero-overlay"></div>
+        <div class="invite-hero-content">
+            <div class="invite-shell text-center text-white">
+                <p class="invite-hero-title">{{ $event->title }}</p>
+                @if($event->status !== \App\Enums\EventStatus::Completed)
+                    <div id="invite-countdown" data-starts-at="{{ $event->event_date->toIso8601String() }}">
+                        <div data-countdown-units class="mx-auto grid max-w-md grid-cols-4 gap-2 sm:gap-4">
+                            @foreach (['days' => 'Days', 'hours' => 'Hrs', 'minutes' => 'Min', 'seconds' => 'Sec'] as $unit => $label)
+                                <div class="rounded-2xl bg-white/10 px-2 py-3 backdrop-blur-sm">
+                                    <p class="font-serif text-2xl tabular-nums leading-none sm:text-3xl" data-unit="{{ $unit }}">0</p>
+                                    <p class="mt-1 text-[10px] uppercase tracking-widest text-white/70">{{ $label }}</p>
+                                </div>
                             @endforeach
                         </div>
-                        @error('status')<p class="text-red-500 text-xs mb-2">{{ $message }}</p>@enderror
-                        <textarea name="message" rows="2" placeholder="Optional message..." class="w-full px-3 py-2 border rounded-lg text-sm mb-3">{{ old('message') }}</textarea>
-                        <button type="submit" class="w-full py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition-colors">
-                            Submit RSVP
-                        </button>
-                    </form>
+                        <p data-countdown-live class="hidden text-xs uppercase tracking-widest text-white/80">Happening now</p>
+                    </div>
                 @endif
             </div>
-            @endif
-
-            @if(session('success'))
-                <p class="mt-4 text-center text-green-600 text-sm font-medium">{{ session('success') }}</p>
-            @endif
-            @if(session('error'))
-                <p class="mt-4 text-center text-red-600 text-sm">{{ session('error') }}</p>
-            @endif
         </div>
+    </header>
 
-        <p class="text-center text-xs text-gray-400 py-6">Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a></p>
-    </div>
-    <script>
-        (() => {
-            const root = document.getElementById('invite-countdown');
-            if (!root) return;
+    <main id="invite-card"
+          class="invite-shell space-y-5 py-6 sm:space-y-6 sm:py-10"
+          data-status="{{ $guest->checkin_status }}"
+          data-party-size="{{ $guest->party_size }}"
+          data-arrived-count="{{ $guest->arrived_count }}"
+          @isset($inviteCode)
+              @unless($event->isSample())
+                  data-status-url="{{ route('invitation.short.status', $inviteCode) }}"
+              @endunless
+          @endisset
+          data-checked-in-at="{{ optional($guest->checkIn)->checked_in_at?->toIso8601String() }}">
 
-            const startsAt = Date.parse(root.dataset.startsAt);
-            const unitsEl = root.querySelector('[data-countdown-units]');
-            const liveEl = root.querySelector('[data-countdown-live]');
-            const daysEl = root.querySelector('[data-unit="days"]');
-            const hoursEl = root.querySelector('[data-unit="hours"]');
-            const minutesEl = root.querySelector('[data-unit="minutes"]');
-            const secondsEl = root.querySelector('[data-unit="seconds"]');
+        <section class="invite-section">
+            <div class="mb-6 text-center">
+                <div class="mb-3 flex flex-wrap items-center justify-center gap-2">
+                    @if($event->event_type)
+                        <span class="inline-block rounded-full bg-brand-100 px-3 py-1 text-[11px] font-medium tracking-wide text-brand-700">
+                            {{ $event->typeLabel() }}
+                        </span>
+                    @endif
+                    @if($event->isSample())
+                        <span class="inline-block rounded-full bg-gray-100 px-3 py-1 text-[11px] font-medium tracking-wide text-gray-600">
+                            Sample
+                        </span>
+                    @endif
+                </div>
+                <p class="invite-kicker">You are invited</p>
+                <h1 class="mt-2 font-serif text-3xl leading-tight text-gray-900 sm:text-4xl">
+                    {{ $event->honoree_names ?: $event->title }}
+                </h1>
+                @if($event->honoree_names && $event->title !== $event->honoree_names)
+                    <p class="mt-2 text-sm text-gray-500 sm:text-base">{{ $event->title }}</p>
+                @endif
+                <p class="mt-3 text-base font-medium text-gray-800 sm:text-lg">{{ $guest->full_name }}</p>
+            </div>
 
-            const pad = (value) => String(Math.max(0, value)).padStart(2, '0');
+            <p class="invite-kicker text-center">When and where</p>
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-2xl bg-[#f6f1ea] px-4 py-4 text-center">
+                    <p class="text-xs uppercase tracking-widest text-gray-500">Date</p>
+                    <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('l, M d, Y') }}</p>
+                </div>
+                <div class="rounded-2xl bg-[#f6f1ea] px-4 py-4 text-center">
+                    <p class="text-xs uppercase tracking-widest text-gray-500">Time</p>
+                    <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('h:i A') }}</p>
+                </div>
+                <div class="rounded-2xl bg-[#f6f1ea] px-4 py-4 text-center">
+                    <p class="text-xs uppercase tracking-widest text-gray-500">Venue</p>
+                    <p class="mt-1 font-medium text-gray-900">{{ $event->venue }}</p>
+                </div>
+            </div>
 
-            const tick = () => {
-                const remaining = startsAt - Date.now();
+            @if($event->description)
+                <div class="mt-6 border-t border-gray-100 pt-6 text-center">
+                    <img src="{{ $event->invite_icon_url }}" alt="" class="mx-auto h-48 w-auto object-contain sm:h-48">
+                    <p class="mt-4 text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->description }}</p>
+                </div>
+            @endif
+        </section>
 
-                if (!Number.isFinite(startsAt) || remaining <= 0) {
-                    unitsEl.classList.add('hidden');
-                    liveEl.classList.remove('hidden');
-                    return false;
-                }
+        @if($event->hasDressCode())
+        <section class="invite-section">
+            <p class="invite-kicker text-center">Dress code</p>
+            <h2 class="mt-2 text-center font-serif text-2xl text-gray-900 sm:text-3xl">Colors of the day</h2>
+            <div class="mt-6 grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
+                @if($event->dress_code_poster_url)
+                    <img src="{{ $event->dress_code_poster_url }}" alt="Dress code colors" class="w-full rounded-2xl object-cover max-h-80 lg:max-h-none">
+                @endif
+                @if($event->dress_code_description)
+                    <p class="text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base {{ $event->dress_code_poster_url ? '' : 'text-center lg:col-span-2' }}">{{ $event->dress_code_description }}</p>
+                @endif
+            </div>
+        </section>
+        @endif
 
-                const totalSeconds = Math.floor(remaining / 1000);
-                daysEl.textContent = String(Math.floor(totalSeconds / 86400));
-                hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
-                minutesEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
-                secondsEl.textContent = pad(totalSeconds % 60);
+        @if($event->hasCommittee())
+        <section class="invite-section">
+            <p class="invite-kicker text-center">Contacts</p>
+            <h2 class="mt-2 text-center font-serif text-2xl text-gray-900 sm:text-3xl">{{ $event->committeeLabel() }}</h2>
 
-                return true;
-            };
-
-            if (tick()) {
-                setInterval(tick, 1000);
-            }
-        })();
-    </script>
-
-    <script>
-        // Scan-triggered welcome moment.
-        //  - Fires confetti + a soft overlay when the guest is successfully
-        //    scanned in at the venue (once per session per guest).
-        //  - Polls the read-only status endpoint every ~5s while the tab is
-        //    visible so the guest sees the transition in real time even if
-        //    they already had the card open when staff scanned them.
-        //  - Purely additive: it never mutates check-in data, only reflects it.
-        (() => {
-            const card = document.getElementById('invite-card');
-            if (!card) return;
-
-            const statusUrl = card.dataset.statusUrl;
-            const CELEBRATED_KEY = statusUrl ? 'linkadi:celebrated:' + statusUrl : null;
-
-            const initialStatus = card.dataset.status || 'invited';
-            const initialCheckedAt = card.dataset.checkedInAt || '';
-            let currentStatus = initialStatus;
-            let currentCheckedAt = initialCheckedAt;
-
-            const isArrived = (s) => s === 'arrived';
-            const isPartial = (s) => s === 'partial';
-
-            const alreadyCelebrated = () => {
-                if (!CELEBRATED_KEY) return false;
-                try { return sessionStorage.getItem(CELEBRATED_KEY) === '1'; }
-                catch (_) { return false; }
-            };
-
-            const markCelebrated = () => {
-                if (!CELEBRATED_KEY) return;
-                try { sessionStorage.setItem(CELEBRATED_KEY, '1'); } catch (_) {}
-            };
-
-            // Fire confetti + overlay. Never called more than once per session.
-            const celebrate = (statusJustBecame) => {
-                if (alreadyCelebrated()) return;
-                markCelebrated();
-
-                const overlay = document.createElement('div');
-                overlay.className = 'scan-celebration';
-                overlay.setAttribute('aria-live', 'polite');
-                overlay.innerHTML = `
-                    <div class="scan-celebration__backdrop"></div>
-                    <div class="scan-celebration__card">
-                        <div class="scan-celebration__icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="26" height="26">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
+            @if($heads->isNotEmpty())
+                <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                    @foreach($heads as $member)
+                        <div class="rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-4 text-center">
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-700">Head contact</p>
+                            <p class="mt-1 font-medium text-gray-900">{{ $member->name }}</p>
+                            @if($member->phone)
+                                <a href="tel:{{ $member->phone }}" class="mt-2 inline-flex min-h-10 items-center rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-700">{{ $member->phone }}</a>
+                            @endif
                         </div>
-                        <p class="text-sm uppercase tracking-widest text-emerald-700 font-medium">Karibu!</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-900" data-celebration-name></p>
-                        <p class="mt-1 text-xs text-gray-500" data-celebration-sub></p>
-                    </div>
-                `;
+                    @endforeach
+                </div>
+            @endif
 
-                const firstName = (function () {
-                    const full = @json($guest->full_name ?? '');
-                    return (full || '').trim().split(/\s+/)[0] || '';
-                })();
-
-                overlay.querySelector('[data-celebration-name]').textContent =
-                    firstName ? `Welcome, ${firstName}` : 'Welcome to the event';
-                overlay.querySelector('[data-celebration-sub]').textContent =
-                    statusJustBecame === 'partial'
-                        ? 'You have been checked in — enjoy the event.'
-                        : "You're all checked in — enjoy the event.";
-
-                document.body.appendChild(overlay);
-
-                // Confetti pieces
-                const colors = ['#8e1616', '#059669', '#f59e0b', '#3b82f6', '#ec4899', '#a855f7'];
-                const pieces = 32;
-                const startX = window.innerWidth / 2;
-                for (let i = 0; i < pieces; i++) {
-                    const piece = document.createElement('span');
-                    piece.className = 'scan-confetti';
-                    const angle = (Math.random() - 0.5) * Math.PI;
-                    const distance = 120 + Math.random() * 180;
-                    piece.style.left = (startX + Math.cos(angle) * distance * 0.6) + 'px';
-                    piece.style.background = colors[i % colors.length];
-                    piece.style.setProperty('--tx', ((Math.random() - 0.5) * 240) + 'px');
-                    piece.style.setProperty('--tr', ((Math.random() * 720) - 360) + 'deg');
-                    piece.style.animationDuration = (2.2 + Math.random() * 1.4) + 's';
-                    piece.style.animationDelay = (Math.random() * 0.25) + 's';
-                    document.body.appendChild(piece);
-                    setTimeout(() => piece.remove(), 4000);
-                }
-
-                setTimeout(() => {
-                    overlay.classList.add('dismissing');
-                    setTimeout(() => overlay.remove(), 420);
-                }, 3200);
-            };
-
-            // Update the card DOM to match the new status without a page reload.
-            const applyStatusToDom = (data) => {
-                const welcome = card.querySelector('[data-welcome-panel]');
-                const entryPass = card.querySelector('[data-entry-pass]');
-
-                if (isArrived(data.checkin_status)) {
-                    if (entryPass) entryPass.classList.add('hidden');
-                    if (welcome) {
-                        welcome.classList.remove('hidden');
-                        welcome.innerHTML = arrivedPanelHtml(data);
-                    }
-                } else if (isPartial(data.checkin_status)) {
-                    if (entryPass) entryPass.classList.remove('hidden');
-                    if (welcome) {
-                        welcome.classList.remove('hidden');
-                        welcome.innerHTML = partialPanelHtml(data);
-                    }
-                }
-            };
-
-            const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-
-            const formatTime = (iso) => {
-                if (!iso) return '';
-                const d = new Date(iso);
-                if (isNaN(d)) return '';
-                return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            };
-
-            const firstNameForPanel = (function () {
-                const full = @json($guest->full_name ?? '');
-                return escapeHtml((full || '').trim().split(/\s+/)[0] || '');
-            })();
-
-            const arrivedPanelHtml = (data) => {
-                const timeStr = formatTime(data.checked_in_at);
-                const timeMarkup = timeStr
-                    ? `Checked in at <time datetime="${escapeHtml(data.checked_in_at)}">${escapeHtml(timeStr)}</time>`
-                    : 'Enjoy the event';
-                return `
-                    <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 text-center">
-                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
+            @if($members->isNotEmpty())
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach($members as $member)
+                        <div class="rounded-2xl bg-[#f6f1ea] px-4 py-4 text-center">
+                            <p class="font-medium text-gray-900">{{ $member->name }}</p>
+                            @if($member->phone)
+                                <a href="tel:{{ $member->phone }}" class="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-brand-700">{{ $member->phone }}</a>
+                            @endif
                         </div>
-                        <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
-                        <p class="mt-1 text-xl font-semibold text-gray-900">${firstNameForPanel ? 'Karibu, ' + firstNameForPanel + '!' : 'Karibu!'}</p>
-                        <p class="mt-1 text-xs text-gray-500">${timeMarkup}</p>
-                    </div>
-                `;
-            };
+                    @endforeach
+                </div>
+            @endif
+        </section>
+        @endif
 
-            const partialPanelHtml = (data) => `
-                <div class="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 text-center">
+        @if($event->hasMcs())
+        <section class="invite-section">
+            <p class="invite-kicker text-center">Your host</p>
+            <h2 class="mt-2 text-center font-serif text-2xl text-gray-900 sm:text-3xl">{{ $mcs->count() === 1 ? 'Master of ceremonies' : 'Masters of ceremonies' }}</h2>
+            @if($mcs->count() === 1)
+                @php $mc = $mcs->first(); @endphp
+                <article class="mt-6 flex flex-col items-center gap-5 text-center md:flex-row md:items-center md:text-left">
+                    <div class="h-56 w-56 overflow-hidden rounded-full bg-brand-600/10 shrink-0 sm:h-64 sm:w-64 md:h-72 md:w-72">
+                        @if($mc->photo_url)
+                            <img src="{{ $mc->photo_url }}" alt="{{ $mc->name }}" class="h-full w-full object-cover">
+                        @else
+                            <div class="flex h-full w-full items-center justify-center font-serif text-3xl text-brand-700 md:text-4xl">{{ $mc->initials() }}</div>
+                        @endif
+                    </div>
+                    <div class="min-w-0">
+                        @if($mc->tag)
+                            <span class="inline-flex rounded-full bg-brand-600 px-2.5 py-0.5 text-[11px] font-medium text-white">{{ $mc->tag }}</span>
+                        @endif
+                        <h3 class="mt-2 font-serif text-xl text-gray-900">{{ $mc->name }}</h3>
+                        @if($mc->description)
+                            <p class="mt-2 text-sm leading-relaxed text-gray-600 whitespace-pre-line">{{ $mc->description }}</p>
+                        @endif
+                        @include('public.invitation.partials.mc-socials', ['mc' => $mc, 'align' => 'start'])
+                    </div>
+                </article>
+            @else
+                <div class="mt-6 grid gap-5 sm:grid-cols-2">
+                    @foreach($mcs as $mc)
+                        <article class="flex flex-col items-center rounded-2xl bg-[#f6f1ea] p-5 text-center">
+                            <div class="h-44 w-44 overflow-hidden rounded-full bg-brand-600/10 md:h-56 md:w-56">
+                                @if($mc->photo_url)
+                                    <img src="{{ $mc->photo_url }}" alt="{{ $mc->name }}" class="h-full w-full object-cover">
+                                @else
+                                    <div class="flex h-full w-full items-center justify-center font-serif text-2xl text-brand-700 md:text-3xl">{{ $mc->initials() }}</div>
+                                @endif
+                            </div>
+                            @if($mc->tag)
+                                <span class="mt-4 inline-flex rounded-full bg-brand-600 px-2.5 py-0.5 text-[11px] font-medium text-white">{{ $mc->tag }}</span>
+                            @endif
+                            <h3 class="mt-2 font-serif text-xl text-gray-900">{{ $mc->name }}</h3>
+                            @if($mc->description)
+                                <p class="mt-2 text-sm leading-relaxed text-gray-600 whitespace-pre-line">{{ $mc->description }}</p>
+                            @endif
+                            @include('public.invitation.partials.mc-socials', ['mc' => $mc, 'align' => 'center'])
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+        @endif
+
+        <div data-welcome-panel
+             class="{{ ($guest->isCheckedIn() || $guest->isPartiallyCheckedIn()) ? '' : 'hidden' }}"
+             role="status">
+            @php
+                $firstName = trim(explode(' ', trim($guest->full_name ?? ''))[0] ?? '');
+                $checkedInAt = optional($guest->checkIn)->checked_in_at;
+            @endphp
+
+            @if($guest->isCheckedIn())
+                <div class="invite-section text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
+                    <p class="mt-1 text-xl font-semibold text-gray-900">
+                        @if($firstName !== '')Karibu, {{ $firstName }}!@else Karibu!@endif
+                    </p>
+                    <p class="mt-1 text-xs text-gray-500">
+                        @if($checkedInAt)
+                            Checked in at <time data-checked-in-time datetime="{{ $checkedInAt->toIso8601String() }}">{{ $checkedInAt->timezone(config('app.timezone'))->format('h:i A') }}</time>
+                        @else
+                            Enjoy the event
+                        @endif
+                    </p>
+                </div>
+            @elseif($guest->isPartiallyCheckedIn())
+                <div class="invite-section text-center">
                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500 text-white mb-2 shadow-sm" aria-hidden="true">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -509,85 +242,103 @@
                         </svg>
                     </div>
                     <p class="text-sm uppercase tracking-widest text-amber-700">Partial check-in</p>
-                    <p class="mt-1 text-xl font-semibold text-gray-900">${data.arrived_count} of ${data.party_size} arrived</p>
-                    <p class="mt-1 text-xs text-gray-600">${data.remaining_count} remaining — the same QR can still be scanned for the rest of your party.</p>
+                    <p class="mt-1 text-xl font-semibold text-gray-900">
+                        {{ $guest->arrived_count }} of {{ $guest->party_size }} arrived
+                    </p>
+                    <p class="mt-1 text-xs text-gray-600">
+                        {{ $guest->remaining_count }} remaining — the same QR can still be scanned for the rest of your party.
+                    </p>
                 </div>
-            `;
+            @endif
+        </div>
 
-            // Server-rendered path: if the guest arrived on their card AFTER being
-            // scanned within the last ~2 minutes, still fire the celebration once.
-            const wasRecentlyScanned = () => {
-                if (!currentCheckedAt) return false;
-                const at = new Date(currentCheckedAt).getTime();
-                if (isNaN(at)) return false;
-                return (Date.now() - at) < 2 * 60 * 1000;
-            };
+        @if($guest->qrCode && $guest->qrCode->qr_image_path)
+        <div data-entry-pass
+             class="invite-section text-center {{ $guest->isCheckedIn() ? 'hidden' : '' }}">
+            <p class="invite-kicker">Your entry pass</p>
+            <div class="relative mx-auto mt-6 inline-block">
+                @if($guest->guest_category)
+                    <span class="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">{{ $guest->guest_category }}</span>
+                @endif
+                <img src="{{ asset('storage/' . $guest->qrCode->qr_image_path) }}" alt="QR Code" class="h-44 w-44 rounded-2xl border border-gray-100 bg-white p-2 shadow-sm sm:h-48 sm:w-48">
+            </div>
+            <p class="mt-3 text-xs tracking-widest text-gray-400">{{ $guest->guest_code }}</p>
+            <p class="mt-1 text-sm text-gray-500">Show this QR code at the entrance</p>
+        </div>
+        @endif
 
-            if ((isArrived(currentStatus) || isPartial(currentStatus)) && wasRecentlyScanned()) {
-                setTimeout(() => celebrate(currentStatus), 300);
-            }
+        @if($event->hasLocationMap() && $event->locationMapQuery())
+        <section class="invite-section invite-section-flush">
+            <div
+                id="invite-venue-map"
+                class="invite-map"
+                data-query="{{ $event->locationMapQuery() }}"
+                role="img"
+                aria-label="Map of {{ $event->venue }}"
+            ></div>
+            <div class="p-4 sm:p-5">
+                <a href="{{ $event->location_map_url ?: $event->locationMapEmbedUrl() }}" target="_blank" rel="noopener" class="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-700">
+                    View venue on map
+                </a>
+            </div>
+        </section>
+        @endif
 
-            // Live-poll path (only if we have a status URL — i.e. short-link visits).
-            if (!statusUrl) return;
+        @if($event->isRsvpEnabled())
+        <section class="invite-section">
+            @if($guest->rsvp && $guest->rsvp->responded_at)
+                <p class="invite-kicker text-center">Your RSVP</p>
+                <div class="mt-4 text-center">
+                    <span class="inline-block px-4 py-2 text-sm font-medium rounded-full {{ $guest->rsvp->status->badgeColor() }}">
+                        {{ $guest->rsvp->status->label() }}
+                    </span>
+                    @if($guest->rsvp->message)
+                        <p class="mt-3 text-sm text-gray-600 italic">"{{ $guest->rsvp->message }}"</p>
+                    @endif
+                    <p class="mt-3 text-xs text-gray-400">Thank you — your response has been recorded.</p>
+                </div>
+            @else
+                @php
+                    $rsvpAction = isset($inviteCode)
+                        ? route('invitation.short.rsvp', $inviteCode)
+                        : URL::signedRoute('invitation.rsvp', ['event' => $event->slug, 'guest' => $guest->uuid, 'token' => $token], now()->addYear());
+                @endphp
 
-            let pollTimer = null;
-            let inFlight = false;
+                <form method="POST" action="{{ $rsvpAction }}">
+                    @csrf
+                    @if(!isset($inviteCode))
+                        <input type="hidden" name="guest" value="{{ $guest->uuid }}">
+                        <input type="hidden" name="token" value="{{ $token }}">
+                    @endif
+                    <p class="text-sm font-medium text-gray-700 mb-3 text-center">Will you attend?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+                        @foreach(App\Enums\RsvpStatus::cases() as $status)
+                        <label class="rsvp-option cursor-pointer block relative">
+                            <input type="radio" name="status" value="{{ $status->value }}" @checked(old('status') === $status->value) required>
+                            <span class="rsvp-label">{{ $status->label() }}</span>
+                        </label>
+                        @endforeach
+                    </div>
+                    @error('status')<p class="text-red-500 text-xs mb-2 text-center">{{ $message }}</p>@enderror
+                    <textarea name="message" rows="2" placeholder="Optional message..." class="w-full px-3 py-2 border rounded-lg text-sm mb-3">{{ old('message') }}</textarea>
+                    <button type="submit" class="w-full min-h-12 py-3 bg-brand-600 text-white rounded-xl font-medium hover:bg-brand-700 transition-colors">
+                        Submit RSVP
+                    </button>
+                </form>
+            @endif
+        </section>
+        @endif
 
-            const pollOnce = async () => {
-                if (inFlight) return;
-                inFlight = true;
-                try {
-                    const res = await fetch(statusUrl, {
-                        credentials: 'same-origin',
-                        headers: { 'Accept': 'application/json' },
-                        cache: 'no-store',
-                    });
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    const newStatus = data.checkin_status;
+        @if(session('success'))
+            <p class="text-center text-green-600 text-sm font-medium">{{ session('success') }}</p>
+        @endif
+        @if(session('error'))
+            <p class="text-center text-red-600 text-sm">{{ session('error') }}</p>
+        @endif
+    </main>
 
-                    // Detect a fresh transition into arrived/partial.
-                    const becameArrived = !isArrived(currentStatus) && isArrived(newStatus);
-                    const becamePartial = !isPartial(currentStatus) && !isArrived(currentStatus) && isPartial(newStatus);
-                    const gainedArrival =
-                        isPartial(currentStatus) && isPartial(newStatus)
-                        && (data.arrived_count | 0) > (parseInt(card.dataset.arrivedCount, 10) || 0);
+    <p class="text-center text-xs text-gray-400 px-4 pb-8">Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a></p>
 
-                    if (becameArrived || becamePartial || gainedArrival) {
-                        applyStatusToDom(data);
-                        celebrate(newStatus);
-                    } else if (newStatus !== currentStatus) {
-                        applyStatusToDom(data);
-                    }
-
-                    currentStatus = newStatus;
-                    currentCheckedAt = data.checked_in_at || currentCheckedAt;
-                    card.dataset.status = newStatus;
-                    card.dataset.arrivedCount = String(data.arrived_count | 0);
-                } catch (_) {
-                    // Silent — we're just polling in the background.
-                } finally {
-                    inFlight = false;
-                }
-            };
-
-            const startPolling = () => {
-                stopPolling();
-                pollOnce();
-                pollTimer = setInterval(pollOnce, 5000);
-            };
-            const stopPolling = () => {
-                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-            };
-
-            // Only poll while the tab is visible to save data & battery.
-            if (document.visibilityState === 'visible') startPolling();
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') startPolling();
-                else stopPolling();
-            });
-            window.addEventListener('pagehide', stopPolling);
-        })();
-    </script>
+    @include('public.invitation.partials.scripts')
 </body>
 </html>

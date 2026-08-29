@@ -35,6 +35,14 @@ class AdminMiddleware
             abort(403, 'You do not have permission to access this area.');
         }
 
+        if (! $request->session()->has('auth.admin_mfa_confirmed_at')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('admin.login');
+        }
+
         if (! $request->routeIs('admin.events.scanner.*')) {
             $userId = $user->id;
             $key = 'admin:'.$request->ip().':'.$userId;

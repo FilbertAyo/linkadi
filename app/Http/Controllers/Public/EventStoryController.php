@@ -9,11 +9,11 @@ class EventStoryController extends Controller
 {
     public function show(Event $event)
     {
-        if (!in_array($event->status->value, ['published', 'active', 'completed'])) {
+        if (! in_array($event->status->value, ['published', 'active', 'completed'])) {
             abort(404);
         }
 
-        $event->load(['story', 'giftRegistryItems']);
+        $event->load(['story', 'giftRegistryItems', 'committeeMembers', 'eventTypeSetting']);
 
         return view('public.event-story.show', compact('event'));
     }

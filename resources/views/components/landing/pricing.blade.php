@@ -1,6 +1,6 @@
 @props(['packages'])
 
-<section id="packages" class="py-16 md:py-24">
+<section id="packages" class="py-16 md:py-24 section-muted">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-12 max-w-2xl text-center md:mb-16">
             <h2 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white md:text-4xl">Choose Your Package</h2>
@@ -57,7 +57,7 @@
                                 Order Now
                             </a>
                         @else
-                            <a href="{{ route('login') }}" @class([
+                            <a href="{{ route('register') }}" @class([
                                 'w-full text-center',
                                 'landing-btn-primary' => $index === 0,
                                 'landing-btn-secondary' => $index !== 0,

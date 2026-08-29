@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('context_type')->nullable();
             $table->unsignedBigInteger('context_id')->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('event_id')->nullable()->constrained()->nullOnDelete();
             $table->json('response')->nullable();
             $table->text('error_message')->nullable();
             $table->timestamp('sent_at')->nullable();

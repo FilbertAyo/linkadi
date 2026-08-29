@@ -92,18 +92,18 @@ class EventOwnerAccessTest extends TestCase
 
         $event = Event::first();
         $owner = User::where('email', 'amina@example.com')->first();
+        $this->withVerifiedPhone($owner);
 
         $this->actingAs($owner)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('My Events')
-            ->assertSee($event->title);
+            ->assertDontSee($event->title);
 
         $this->actingAs($owner)
             ->get(route('dashboard.events.index'))
             ->assertOk()
-            ->assertSee($event->title)
-            ->assertSee('Owner');
+            ->assertSee($event->title);
 
         $this->actingAs($owner)
             ->get(route('dashboard.events.show', $event))
@@ -120,7 +120,7 @@ class EventOwnerAccessTest extends TestCase
         $owner->assignRole('client');
 
         $component = Volt::test('pages.auth.login')
-            ->set('form.email', $owner->email)
+            ->set('form.identifier', $owner->email)
             ->set('form.password', 'password');
 
         $component->call('login');
@@ -133,7 +133,7 @@ class EventOwnerAccessTest extends TestCase
     public function test_cannot_assign_platform_staff_as_owner(): void
     {
         $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::SocialGathering->value,
+            'event_type' => EventType::Celebration->value,
             'title' => 'Staff Party',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Office',
@@ -149,7 +149,7 @@ class EventOwnerAccessTest extends TestCase
         $client = User::factory()->create(['email' => 'nfc@example.com']);
 
         $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::SocialGathering->value,
+            'event_type' => EventType::Celebration->value,
             'title' => 'Client Party',
             'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
             'venue' => 'Hall',
@@ -201,9 +201,16 @@ class EventOwnerAccessTest extends TestCase
         ]);
 
         $staff = User::where('email', 'kelvin@example.com')->first();
+        $this->withVerifiedPhone($staff);
 
         $this->actingAs($staff)
             ->get(route('dashboard.events.index'))
+            ->assertOk()
+            ->assertDontSee($owned->title)
+            ->assertDontSee($other->title);
+
+        $this->actingAs($staff)
+            ->get(route('dashboard.events.managed'))
             ->assertOk()
             ->assertSee($owned->title)
             ->assertDontSee($other->title);

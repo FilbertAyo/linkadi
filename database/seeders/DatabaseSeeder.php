@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             PackageSeeder::class,
+            EventTypeSeeder::class,
         ]);
 
         // User::factory(10)->create();
@@ -31,6 +32,10 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('123'),
         ]);
         $admin->assignRole('admin');
+
+        $this->call([
+            SampleWeddingInvitationSeeder::class,
+        ]);
 
     }
 }

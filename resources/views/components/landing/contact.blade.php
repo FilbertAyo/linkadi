@@ -4,7 +4,7 @@
             <div>
                 <h2 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white md:text-4xl">Get in Touch</h2>
                 <p class="mt-4 text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-                    Have questions about NFC cards or event services? Reach out — we're happy to help.
+                    Have questions about digital event invitations or NFC cards? Reach out we're happy to help.
                 </p>
 
                 <ul class="mt-8 space-y-5" aria-label="Contact information">
@@ -88,21 +88,6 @@
                             @endforeach
                         </select>
                         @error('service')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label for="contact-subject" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Subject</label>
-                        <input
-                            type="text"
-                            id="contact-subject"
-                            name="subject"
-                            value="{{ old('subject') }}"
-                            required
-                            class="block w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white @error('subject') border-red-500 @enderror"
-                        />
-                        @error('subject')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>

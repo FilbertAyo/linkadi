@@ -13,7 +13,7 @@ class EventInvitationService
 
     public function buildShortUrl(Guest $guest, string $inviteCode): string
     {
-        return url('/g/' . $inviteCode);
+        return url('/g/'.$inviteCode);
     }
 
     public function smsLinkBaseUrl(): string
@@ -93,14 +93,21 @@ class EventInvitationService
 
     public function ensureSmsPlaceholders(string $template): string
     {
+        $template = $this->ensureLinkPlaceholder($template);
+
+        if (! str_contains($template, '{guest_code}') && ! str_contains($template, '{code}')) {
+            $template .= ' Code:{guest_code}';
+        }
+
+        return $template;
+    }
+
+    public function ensureLinkPlaceholder(string $template): string
+    {
         $template = rtrim($template);
 
         if (! str_contains($template, '{link}')) {
             $template .= ' {link}';
-        }
-
-        if (! str_contains($template, '{guest_code}') && ! str_contains($template, '{code}')) {
-            $template .= ' Code:{guest_code}';
         }
 
         return $template;
@@ -112,10 +119,13 @@ class EventInvitationService
             && (str_contains($template, '{guest_code}') || str_contains($template, '{code}'));
     }
 
-    public function buildSmsMessage(Guest $guest, string $invitationUrl, ?string $template = null): string
+    public function buildSmsMessage(Guest $guest, string $invitationUrl, ?string $template = null, bool $requireGuestCode = true): string
     {
         $event = $guest->event;
-        $template = $this->ensureSmsPlaceholders($template ?? $this->defaultSmsTemplate());
+        $template = $template ?? $this->defaultSmsTemplate();
+        $template = $requireGuestCode
+            ? $this->ensureSmsPlaceholders($template)
+            : $this->ensureLinkPlaceholder($template);
 
         $replacements = [
             '{guest_name}' => $guest->full_name,
@@ -134,14 +144,14 @@ class EventInvitationService
     public function defaultWhatsAppTemplate(): string
     {
         return "Habari {guest_name},\n\n"
-            . "Unakaribishwa kwenye {event_title}.\n\n"
-            . "Tarehe: {event_date}\n"
-            . "Saa: {event_time}\n"
-            . "Mahali: {venue}\n\n"
-            . "Bofya kiungo hapa kuona mwaliko wako:\n{link}\n\n"
-            . "Namba yako: {guest_code}\n"
-            . "(Tumia namba hii kama huna intaneti)\n\n"
-            . "Karibu sana!";
+            ."Unakaribishwa kwenye {event_title}.\n\n"
+            ."Tarehe: {event_date}\n"
+            ."Saa: {event_time}\n"
+            ."Mahali: {venue}\n\n"
+            ."Bofya kiungo hapa kuona mwaliko wako:\n{link}\n\n"
+            ."Namba yako: {guest_code}\n"
+            ."(Tumia namba hii kama huna intaneti)\n\n"
+            .'Karibu sana!';
     }
 
     public function ensureGuestCodePlaceholder(string $template): string
@@ -155,7 +165,7 @@ class EventInvitationService
 
     public function buildWhatsAppLink(Guest $guest, string $invitationUrl, ?string $template = null): ?string
     {
-        if (!$guest->phone) {
+        if (! $guest->phone) {
             return null;
         }
 
@@ -175,7 +185,7 @@ class EventInvitationService
 
     public function buildSmsLink(Guest $guest, string $invitationUrl): ?string
     {
-        if (!$guest->phone) {
+        if (! $guest->phone) {
             return null;
         }
 
@@ -201,6 +211,6 @@ class EventInvitationService
 
     public function isEventPubliclyAccessible(Event $event): bool
     {
-        return in_array($event->status->value, ['published', 'active', 'completed'], true);
+        return in_array($event->status->value, ['published', 'active'], true);
     }
 }

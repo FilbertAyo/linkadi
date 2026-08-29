@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EventInvitationService;
 use App\Services\GuestQrCodeService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class InvitationController extends Controller
@@ -28,9 +29,15 @@ class InvitationController extends Controller
 
         $event = $guest->event;
 
+        if ($redirect = $this->completedEventRedirect($event)) {
+            return $redirect;
+        }
+
         if (! $this->invitationService->isEventPubliclyAccessible($event)) {
             abort(404, 'This event is not yet available.');
         }
+
+        $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs']);
 
         return response()
             ->view('public.invitation.show', [
@@ -39,7 +46,7 @@ class InvitationController extends Controller
                 'inviteCode' => strtoupper($inviteCode),
                 'token' => null,
             ])
-            ->header('Cache-Control', 'private, max-age=86400');
+            ->header('Cache-Control', 'private, max-age=0, must-revalidate');
     }
 
     public function rsvpByCode(Request $request, string $inviteCode)
@@ -48,6 +55,10 @@ class InvitationController extends Controller
 
         if (! $guest) {
             abort(404);
+        }
+
+        if ($redirect = $this->completedEventRedirect($guest->event)) {
+            return $redirect;
         }
 
         return $this->processRsvp($request, $guest);
@@ -64,6 +75,20 @@ class InvitationController extends Controller
 
         if (! $guest) {
             abort(404);
+        }
+
+        if ($guest->event?->isCompleted()) {
+            abort(404);
+        }
+
+        if ($guest->event?->isSample()) {
+            return response()->json([
+                'checkin_status' => Guest::CHECKIN_STATUS_INVITED,
+                'party_size' => (int) $guest->party_size,
+                'arrived_count' => 0,
+                'remaining_count' => (int) $guest->party_size,
+                'checked_in_at' => null,
+            ])->header('Cache-Control', 'no-store, private');
         }
 
         $guest->loadMissing('checkIn');
@@ -86,6 +111,10 @@ class InvitationController extends Controller
             abort(403, 'Invalid or expired invitation link.');
         }
 
+        if ($redirect = $this->completedEventRedirect($event)) {
+            return $redirect;
+        }
+
         if (! $this->invitationService->isEventPubliclyAccessible($event)) {
             abort(404, 'This event is not yet available.');
         }
@@ -103,7 +132,7 @@ class InvitationController extends Controller
         }
 
         return view('public.invitation.show', [
-            'event' => $event,
+            'event' => $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs']),
             'guest' => $guest,
             'token' => $token,
             'inviteCode' => $guest->qrCode?->invite_code,
@@ -127,12 +156,20 @@ class InvitationController extends Controller
             abort(403, 'Invalid invitation token.');
         }
 
+        if ($redirect = $this->completedEventRedirect($event)) {
+            return $redirect;
+        }
+
         return $this->processRsvp($request, $guest);
     }
 
     protected function processRsvp(Request $request, Guest $guest)
     {
         $event = $guest->event;
+
+        if ($redirect = $this->completedEventRedirect($event)) {
+            return $redirect;
+        }
 
         if (! $event->isRsvpEnabled()) {
             return back()->with('error', 'RSVP is not enabled for this event.');
@@ -142,6 +179,10 @@ class InvitationController extends Controller
             'status' => ['required', 'in:attending,not_attending,maybe'],
             'message' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if ($event->isSample()) {
+            return back()->with('success', 'This is a sample invitation. RSVP is for demonstration only.');
+        }
 
         $guest->rsvp()->updateOrCreate(
             ['guest_id' => $guest->id],
@@ -155,5 +196,14 @@ class InvitationController extends Controller
         AuditLog::log('event.guest.rsvp', $guest, [], $validated, "RSVP: {$validated['status']}");
 
         return back()->with('success', 'Thank you! Your RSVP has been recorded.');
+    }
+
+    protected function completedEventRedirect(?Event $event): ?RedirectResponse
+    {
+        if ($event?->isCompleted()) {
+            return redirect()->route('welcome');
+        }
+
+        return null;
     }
 }

@@ -5,7 +5,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('layouts.guest')] class extends Component
+new #[Layout('layouts.auth')] class extends Component
 {
     public string $password = '';
 
@@ -33,33 +33,24 @@ new #[Layout('layouts.guest')] class extends Component
     }
 }; ?>
 
-<div>
-    <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">
-        Confirm your password
-    </h2>
-
-    <div class="mb-4 text-sm text-gray-600 mt-4">
-        {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
+<div class="grid gap-6">
+    <div class="flex flex-col space-y-2 text-center">
+        <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Confirm password</h1>
+        <p class="text-sm text-gray-500">
+            {{ __('This is a secure area. Confirm your password to continue.') }}
+        </p>
     </div>
 
-    <form wire:submit="confirmPassword" class="mt-8 space-y-6">
-        <!-- Password -->
-        <div>
-            <label for="password" class="text-sm font-medium text-gray-900 block mb-2">Your password</label>
-            <input wire:model="password" 
-                   id="password" 
-                   type="password" 
-                   name="password" 
-                   placeholder="••••••••" 
-                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5" 
-                   required 
-                   autocomplete="current-password">
+    <form wire:submit="confirmPassword" class="grid gap-4">
+        <div class="grid gap-2">
+            <label for="password" class="text-sm font-medium leading-none text-gray-900">Password</label>
+            <input wire:model="password" id="password" type="password" name="password" placeholder="Enter your password" class="auth-input" required autocomplete="current-password">
             @error('password')
-                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                <p class="text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
 
-        <x-primary-button>
+        <x-primary-button class="!w-full">
             {{ __('Confirm') }}
         </x-primary-button>
     </form>

@@ -7,6 +7,7 @@ enum EventType: string
     case Wedding = 'wedding';
     case Engagement = 'engagement';
     case SendOff = 'send_off';
+    case KitchenParty = 'kitchen_party';
     case Memorial = 'memorial';
     case Birthday = 'birthday';
     case Anniversary = 'anniversary';
@@ -15,21 +16,24 @@ enum EventType: string
     case PriestlyAnniversary = 'priestly_anniversary';
     case Corporate = 'corporate';
     case SocialGathering = 'social_gathering';
+    case Celebration = 'celebration';
 
     public function label(): string
     {
         return match ($this) {
-            self::Wedding => 'Wedding',
-            self::Engagement => 'Engagement',
-            self::SendOff => 'Send-Off',
+            self::Wedding => 'Weddings',
+            self::Engagement => 'Engagements',
+            self::SendOff => 'Send-Offs',
+            self::KitchenParty => 'Kitchen Parties',
             self::Memorial => 'Memorial',
             self::Birthday => 'Birthday',
             self::Anniversary => 'Anniversary',
             self::Graduation => 'Graduation',
             self::Baptism => 'Baptism',
             self::PriestlyAnniversary => 'Priestly Anniversary',
-            self::Corporate => 'Corporate / Other',
+            self::Corporate => 'Corporate Events',
             self::SocialGathering => 'Social Gathering',
+            self::Celebration => 'Celebrations',
         };
     }
 
@@ -40,23 +44,21 @@ enum EventType: string
 
     public function requiresPerson(): bool
     {
-        return ! $this->requiresCouple() && $this !== self::SocialGathering;
+        return ! $this->requiresCouple() && ! in_array($this, [self::SocialGathering, self::Celebration], true);
     }
 
     public function personLabel(): string
     {
         return match ($this) {
             self::Wedding => 'Couple',
-            self::Engagement => 'Honoree Name',
-            self::SendOff => 'Honoree Name',
+            self::Engagement, self::SendOff, self::KitchenParty => 'Honoree Name',
             self::Memorial => 'In Memory Of',
-            self::Birthday => 'Celebrant Name',
-            self::Anniversary => 'Celebrant Name',
+            self::Birthday, self::Anniversary => 'Celebrant Name',
             self::Graduation => 'Graduate Name',
             self::Baptism => 'Name of Person',
             self::PriestlyAnniversary => 'Priest / Celebrant Name',
             self::Corporate => 'Organization / Honoree',
-            self::SocialGathering => 'Group / Host Name',
+            self::SocialGathering, self::Celebration => 'Group / Host Name',
         };
     }
 
@@ -65,9 +67,9 @@ enum EventType: string
         return match ($this) {
             self::PriestlyAnniversary => 'e.g. Fr. John Doe — celebrating years of priestly service',
             self::Memorial => 'Name of the person being remembered',
-            self::SendOff => 'Name of the person being celebrated',
+            self::SendOff, self::KitchenParty => 'Name of the person being celebrated',
             self::Corporate => 'Company, group, or person being honored',
-            self::SocialGathering => 'Optional — leave blank when this gathering is for a group, not one celebrated person',
+            self::SocialGathering, self::Celebration => 'Optional — leave blank when this gathering is for a group, not one celebrated person',
             default => null,
         };
     }
@@ -79,12 +81,34 @@ enum EventType: string
     {
         return match ($this) {
             self::Wedding => 'Couple',
-            self::Engagement, self::SendOff, self::Corporate => 'Honoree',
+            self::Engagement, self::SendOff, self::KitchenParty, self::Corporate => 'Honoree',
             self::Memorial => 'In Memory Of',
             self::Birthday, self::Anniversary, self::PriestlyAnniversary => 'Celebrant',
             self::Graduation => 'Graduate',
             self::Baptism => 'Baptized',
-            self::SocialGathering => 'Host',
+            self::SocialGathering, self::Celebration => 'Host',
+        };
+    }
+
+    /**
+     * Public label for the people guests can contact about the event.
+     */
+    public function committeeLabel(): string
+    {
+        return match ($this) {
+            self::Wedding => 'Wedding Committee',
+            self::Engagement => 'Engagement Committee',
+            self::SendOff => 'Send-Off Committee',
+            self::KitchenParty => 'Kitchen Party Committee',
+            self::Memorial => 'Memorial Committee',
+            self::Birthday => 'Birthday Committee',
+            self::Anniversary => 'Anniversary Committee',
+            self::Graduation => 'Graduation Committee',
+            self::Baptism => 'Baptism Committee',
+            self::PriestlyAnniversary => 'Anniversary Committee',
+            self::Corporate => 'Event Committee',
+            self::SocialGathering => 'Organizing Committee',
+            self::Celebration => 'Celebration Committee',
         };
     }
 

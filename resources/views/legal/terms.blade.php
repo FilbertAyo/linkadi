@@ -4,7 +4,7 @@
 Terms of Service | Linkadi
 @endsection
 
-@section('meta_description', 'Linkadi Terms of Service. Rules and guidelines for using our digital identity and NFC card platform.')
+@section('meta_description', 'Linkadi Terms of Service. Rules and guidelines for using our digital event invitations and NFC card platform.')
 
 @section('content')
     <section class="pt-20 lg:pt-0">

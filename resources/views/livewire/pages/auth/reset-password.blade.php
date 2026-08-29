@@ -10,7 +10,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
-new #[Layout('layouts.guest')] class extends Component
+new #[Layout('layouts.auth')] class extends Component
 {
     #[Locked]
     public string $token = '';
@@ -68,63 +68,43 @@ new #[Layout('layouts.guest')] class extends Component
     }
 }; ?>
 
-<div>
-    <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">
-        Reset your password
-    </h2>
+<div class="grid gap-6">
+    <div class="flex flex-col space-y-2 text-center">
+        <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Reset password</h1>
+        <p class="text-sm text-gray-500">Enter your email and a new password</p>
+    </div>
 
-    <form wire:submit="resetPassword" class="mt-8 space-y-6">
-        <!-- Email Address -->
-        <div>
-            <label for="email" class="text-sm font-medium text-gray-900 block mb-2">Your email</label>
-            <input wire:model="email" 
-                   id="email" 
-                   type="email" 
-                   name="email" 
-                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5" 
-                   placeholder="name@company.com" 
-                   required 
-                   autofocus 
-                   autocomplete="username">
+    <form wire:submit="resetPassword" class="grid gap-4">
+        <div class="grid gap-2">
+            <label for="email" class="text-sm font-medium leading-none text-gray-900">Email</label>
+            <input wire:model="email" id="email" type="email" name="email" class="auth-input" placeholder="name@example.com" required autofocus autocomplete="username">
             @error('email')
-                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                <p class="text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
 
-        <!-- Password -->
-        <div>
-            <label for="password" class="text-sm font-medium text-gray-900 block mb-2">New password</label>
-            <input wire:model="password" 
-                   id="password" 
-                   type="password" 
-                   name="password" 
-                   placeholder="••••••••" 
-                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5" 
-                   required 
-                   autocomplete="new-password">
+        <div class="grid gap-2">
+            <label for="password" class="text-sm font-medium leading-none text-gray-900">New password</label>
+            <input wire:model="password" id="password" type="password" name="password" placeholder="Enter a new password" class="auth-input" required autocomplete="new-password">
             @error('password')
-                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                <p class="text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
 
-        <!-- Confirm Password -->
-        <div>
-            <label for="password_confirmation" class="text-sm font-medium text-gray-900 block mb-2">Confirm password</label>
-            <input wire:model="password_confirmation" 
-                   id="password_confirmation" 
-                   type="password" 
-                   name="password_confirmation" 
-                   placeholder="••••••••" 
-                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5" 
-                   required 
-                   autocomplete="new-password">
+        <div class="grid gap-2">
+            <label for="password_confirmation" class="text-sm font-medium leading-none text-gray-900">Confirm password</label>
+            <input wire:model="password_confirmation" id="password_confirmation" type="password" name="password_confirmation" placeholder="Confirm your password" class="auth-input" required autocomplete="new-password">
             @error('password_confirmation')
-                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                <p class="text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
 
-        <x-primary-button>
-            Reset Password
+        <x-primary-button class="!w-full">
+            Reset password
         </x-primary-button>
     </form>
+
+    <p class="px-8 text-center text-sm text-gray-500">
+        <a href="{{ route('login') }}" class="underline underline-offset-4 hover:text-gray-900" wire:navigate>Back to sign in</a>
+    </p>
 </div>

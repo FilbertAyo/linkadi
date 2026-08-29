@@ -40,7 +40,7 @@ class SeoController extends Controller
                 'priority' => '1.0',
             ],
             [
-                'loc' => route('events'),
+                'loc' => route('cards'),
                 'changefreq' => 'weekly',
                 'priority' => '0.8',
             ],

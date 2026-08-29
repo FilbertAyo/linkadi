@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventCharge;
 use App\Models\EventExpense;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class EventBillingController extends Controller
@@ -16,6 +15,7 @@ class EventBillingController extends Controller
         $this->authorize('viewAny', Event::class);
 
         $query = Event::with(['owner', 'charges', 'expenses'])
+            ->notSample()
             ->withSum('charges', 'amount')
             ->withSum('expenses', 'amount')
             ->latest();

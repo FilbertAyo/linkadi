@@ -51,10 +51,11 @@ class AppServiceProvider extends ServiceProvider
         // Auto-create primary profile when user is created
         User::created(function (User $user) {
             if ($user->profiles()->count() === 0) {
+                $slugBase = filled($user->name) ? $user->name : 'user-'.$user->id;
                 $profile = new Profile([
                     'user_id' => $user->id,
                     'profile_name' => 'My Profile',
-                    'slug' => Profile::generateUniqueSlug($user->name),
+                    'slug' => Profile::generateUniqueSlug($slugBase),
                     'is_public' => true,
                     'is_primary' => true,
                     'display_mode' => 'personal_only',

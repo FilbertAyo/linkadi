@@ -16,6 +16,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                serif: ['"Cormorant Garamond"', ...defaultTheme.fontFamily.serif],
             },
             colors: {
                 brand: {

@@ -10,53 +10,52 @@
             @endcan
         </div>
 
-        <div class="landing-card p-3 mb-6">
-            <form method="GET" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search events…" class="admin-input sm:flex-1">
-                <select name="status" class="admin-input sm:w-36">
-                    <option value="">All Status</option>
-                    @foreach(App\Enums\EventStatus::cases() as $status)
-                        <option value="{{ $status->value }}" {{ request('status') === $status->value ? 'selected' : '' }}>{{ $status->label() }}</option>
-                    @endforeach
-                </select>
-                <select name="event_type" class="admin-input sm:w-40">
-                    <option value="">All Types</option>
-                    @foreach(App\Enums\EventType::cases() as $type)
-                        <option value="{{ $type->value }}" {{ request('event_type') === $type->value ? 'selected' : '' }}>{{ $type->label() }}</option>
-                    @endforeach
-                </select>
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="landing-btn-secondary px-4 py-2 text-sm whitespace-nowrap">Filter</button>
-                    @if(request()->hasAny(['search', 'status', 'event_type']))
-                        <a href="{{ route('admin.events.index') }}" class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 whitespace-nowrap">Clear</a>
-                    @endif
-                </div>
-            </form>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @forelse($events as $event)
-                <div class="landing-card overflow-hidden">
-                    @if($event->poster_url)
-                        <x-event-poster :event="$event" class="h-40 w-full object-cover" />
-                    @else
-                        <div class="h-40 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center">
-                            <span class="text-white text-xl font-semibold">{{ $event->display_name }}</span>
-                        </div>
-                    @endif
-                    <div class="p-4">
-                        <h3 class="font-semibold text-gray-900 dark:text-white">{{ $event->title }}</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ $event->display_name }}</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">{{ $event->event_date->format('M d, Y') }} · {{ $event->venue }}</p>
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:text-gray-300">{{ $event->event_type?->label() ?? 'Event' }}</span>
-                            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full {{ $event->status_badge_color }}">{{ $event->status->label() }}</span>
-                        </div>
-                        @can('view', $event)
-                            <a href="{{ route('admin.events.show', $event) }}" class="mt-4 inline-flex w-full items-center justify-center landing-btn-primary px-4 py-2 text-sm">Manage</a>
-                        @endcan
+                @php
+                    $canView = auth()->user()->can('view', $event);
+                    $cardClass = 'group flex flex-col overflow-hidden landing-card transition-all duration-200';
+                    if ($canView) {
+                        $cardClass .= ' hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-lg';
+                    }
+                @endphp
+                @if($canView)
+                    <a href="{{ route('admin.events.show', $event) }}" class="{{ $cardClass }}">
+                @else
+                    <div class="{{ $cardClass }}">
+                @endif
+                    <div class="relative aspect-video overflow-hidden border-b border-gray-200 bg-gray-50 dark:border-neutral-800 dark:bg-neutral-900">
+                        @if($event->poster_url)
+                            <x-event-poster :event="$event" class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
+                        @else
+                            <div class="flex h-full w-full items-center justify-center">
+                                <img src="{{ $event->invite_icon_url }}" alt="" class="h-16 w-16 object-contain opacity-80">
+                            </div>
+                        @endif
                     </div>
-                </div>
+                    <div class="flex flex-1 flex-col p-5">
+                        <div class="mb-2 flex items-start justify-between gap-3">
+                            <h3 class="min-w-0 line-clamp-2 text-base font-semibold text-gray-900 transition-colors dark:text-white {{ $canView ? 'group-hover:text-brand-600 dark:group-hover:text-brand-400' : '' }}">
+                                {{ $event->title }}
+                            </h3>
+                            @if($canView)
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600 dark:group-hover:text-brand-400" aria-hidden="true">
+                                    <path d="M5 12h14M12 5l7 7-7 7" />
+                                </svg>
+                            @endif
+                        </div>
+                        <p class="line-clamp-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+                            {{ $event->typeLabel() }} · {{ $event->event_date->format('M d, Y') }} · {{ $event->status->label() }}
+                            @if($event->show_on_website)
+                                · On website
+                            @endif
+                        </p>
+                    </div>
+                @if($canView)
+                    </a>
+                @else
+                    </div>
+                @endif
             @empty
                 <div class="col-span-full text-center py-12 text-gray-500 dark:text-gray-400">No events found. Create your first event to get started.</div>
             @endforelse

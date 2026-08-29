@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class TestCardRequest extends Model
+{
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_SENT = 'sent';
+
+    public const STATUS_FAILED = 'failed';
+
+    protected $fillable = [
+        'sample_invitation_id',
+        'name',
+        'phone',
+        'status',
+        'sms_log_id',
+        'ip_address',
+        'sent_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'sent_at' => 'datetime',
+        ];
+    }
+
+    public function sampleInvitation(): BelongsTo
+    {
+        return $this->belongsTo(SampleInvitation::class);
+    }
+
+    public function smsLog(): BelongsTo
+    {
+        return $this->belongsTo(SmsLog::class);
+    }
+
+    public function isSent(): bool
+    {
+        return $this->status === self::STATUS_SENT;
+    }
+}

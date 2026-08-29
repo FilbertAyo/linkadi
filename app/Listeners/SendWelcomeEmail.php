@@ -30,6 +30,10 @@ class SendWelcomeEmail implements ShouldQueue
     public function handle(Registered $event): void
     {
         // Send welcome email from info@ to the newly registered user
+        if (! filled($event->user->email)) {
+            return;
+        }
+
         Mail::mailer('info')
             ->to($event->user->email)
             ->send(new WelcomeEmail($event->user));
@@ -43,7 +47,7 @@ class SendWelcomeEmail implements ShouldQueue
         // Log the error or handle the failure
         \Log::error('Failed to send welcome email', [
             'user_id' => $event->user->id,
-            'error' => $exception->getMessage()
+            'error' => $exception->getMessage(),
         ]);
     }
 }

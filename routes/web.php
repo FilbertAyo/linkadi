@@ -13,10 +13,17 @@ use Illuminate\Support\Facades\Route;
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
-Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
-Route::get('/events', [EventsController::class, 'index'])->name('events');
+Route::get('/', [EventsController::class, 'index'])->name('welcome');
+Route::get('/cards', [WelcomeController::class, 'index'])->name('cards');
+Route::permanentRedirect('/events', '/')->name('events');
 Route::get('/contact', [App\Http\Controllers\ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [App\Http\Controllers\ContactController::class, 'store'])->name('contact.store');
+Route::post('/test-card', [App\Http\Controllers\TestCardController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('test-card.store');
+Route::post('/package-request', [App\Http\Controllers\EventServiceRequestController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('package-request.store');
 Route::get('privacy', [App\Http\Controllers\LegalController::class, 'privacy'])->name('privacy');
 Route::get('terms', [App\Http\Controllers\LegalController::class, 'terms'])->name('terms');
 
@@ -62,7 +69,7 @@ Route::get('e/{event:slug}', [App\Http\Controllers\Public\EventStoryController::
     ->name('event.story');
 
 // Dashboard routes - protected with auth
-Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(function () {
+Route::middleware(['auth', 'phone.verified'])->prefix('dashboard')->name('dashboard.')->group(function () {
     // Cards & Packages
     Route::prefix('cards')->name('cards.')->group(function () {
         Route::get('/packages', [CardController::class, 'packages'])
@@ -104,20 +111,22 @@ Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(func
     Route::view('/help', 'client.help.index')->name('help');
 
     Route::prefix('events')->name('events.')->group(function () {
+        Route::get('managed', [App\Http\Controllers\Admin\EventController::class, 'managed'])
+            ->name('managed');
         require __DIR__.'/event-workspace.php';
     });
 });
 
 Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'phone.verified'])
     ->name('dashboard');
 
 Route::view('profile', 'profile')
-    ->middleware(['auth'])
+    ->middleware(['auth', 'phone.verified'])
     ->name('profile');
 
 // Profile Builder routes - CRUD style
-Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth'])->group(function () {
+Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth', 'phone.verified'])->group(function () {
     Route::get('/', [App\Http\Controllers\ProfileBuilderController::class, 'index'])
         ->name('index');
     Route::get('/create', [App\Http\Controllers\ProfileBuilderController::class, 'create'])
@@ -127,7 +136,7 @@ Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth'])
 });
 
 // Profile Package Selection routes
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'phone.verified'])->group(function () {
     Route::get('profile/{profile}/select-package', [App\Http\Controllers\Client\ProfilePackageController::class, 'selectPackage'])
         ->name('profile.select-package');
     Route::get('profile/{profile}/order/{package}', [App\Http\Controllers\Client\ProfilePackageController::class, 'orderForm'])
@@ -137,7 +146,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // Profile publishing routes
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'phone.verified'])->group(function () {
     Route::post('profile/publish', [App\Http\Controllers\ProfileController::class, 'publish'])
         ->name('profile.publish');
     Route::post('profile/unpublish', [App\Http\Controllers\ProfileController::class, 'unpublish'])
@@ -276,6 +285,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('/legal', [App\Http\Controllers\Admin\SettingsController::class, 'updateLegal'])
             ->name('legal.update');
     });
+
+    Route::prefix('event-settings')->name('event-settings.')->group(function () {
+        Route::get('types', [App\Http\Controllers\Admin\EventTypeSettingsController::class, 'index'])->name('types.index');
+        Route::put('types/{eventType}', [App\Http\Controllers\Admin\EventTypeSettingsController::class, 'update'])->name('types.update');
+        Route::get('sample-cards', [App\Http\Controllers\Admin\SampleInvitationController::class, 'index'])->name('sample-cards.index');
+    });
+
+    Route::get('event-service-requests', [App\Http\Controllers\Admin\EventServiceRequestController::class, 'index'])
+        ->name('event-service-requests.index');
 
     // Event Billing Panel (Linkadi charges & staff payments per event)
     Route::prefix('event-billing')->name('event-billing.')->group(function () {

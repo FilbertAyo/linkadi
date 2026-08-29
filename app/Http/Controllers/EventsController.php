@@ -2,13 +2,112 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
+use App\Models\SampleInvitation;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
 class EventsController extends Controller
 {
     /**
-     * Display the event services marketing page.
+     * Display the event services marketing page (public homepage).
      */
     public function index()
     {
-        return view('events');
+        return view('events', [
+            'sampleDemo' => $this->sampleDemo(),
+            'showcaseEvents' => $this->showcaseEvents(),
+        ]);
+    }
+
+    /**
+     * Hero phone demo content, using the live sample wedding when it exists.
+     *
+     * @return array{names: string, type: string, honoreeLabel: string, date: string, time: string, venue: string, guest: string, category: string, guestCode: ?string, icon: string, poster: ?string, qr: ?string, description: string, sms: string}
+     */
+    protected function sampleDemo(): array
+    {
+        $fallback = [
+            'names' => 'Mrs. LINKADI & Mr. LINKADI',
+            'type' => 'Wedding',
+            'honoreeLabel' => 'Couple',
+            'date' => 'Sat, Jun 20, 2027',
+            'time' => '4:00 PM',
+            'venue' => 'Hyatt Regency, Dar es Salaam',
+            'guest' => 'Honoured Guest',
+            'category' => 'Double',
+            'guestCode' => null,
+            'icon' => asset('images/events/wedding.svg'),
+            'poster' => null,
+            'qr' => null,
+            'description' => 'Join us for the ceremony and reception as we begin this new chapter together.',
+            'sms' => 'Habari Amina, hii ni mfano wa invitation ya Linkadi.',
+        ];
+
+        if (! Schema::hasTable('sample_invitations')) {
+            return $fallback;
+        }
+
+        $sample = SampleInvitation::query()
+            ->active()
+            ->where('slug', SampleInvitation::SLUG_WEDDING)
+            ->with(['event.eventTypeSetting', 'event.guests.qrCode'])
+            ->first();
+
+        $event = $sample?->event;
+        $guest = $sample?->sampleGuest();
+
+        if (! $event) {
+            return $fallback;
+        }
+
+        $qrPath = $guest?->qrCode?->qr_image_path;
+
+        return [
+            'names' => $event->display_name ?: $fallback['names'],
+            'type' => $event->typeLabel() ?: $fallback['type'],
+            'honoreeLabel' => $event->typeHonoreeLabel() ?: $fallback['honoreeLabel'],
+            'date' => $event->event_date?->format('D, M j, Y') ?: $fallback['date'],
+            'time' => $event->event_date?->format('g:i A') ?: $fallback['time'],
+            'venue' => $event->venue ?: $fallback['venue'],
+            'guest' => $guest?->full_name ?: $fallback['guest'],
+            'category' => $guest?->guest_category ?: $fallback['category'],
+            'guestCode' => $guest?->guest_code,
+            'icon' => $event->invite_icon_url ?: $fallback['icon'],
+            'poster' => $event->poster_url,
+            'qr' => $qrPath ? asset('storage/'.$qrPath) : null,
+            'description' => $this->sampleDescription($event->description) ?: $fallback['description'],
+            'sms' => $fallback['sms'],
+        ];
+    }
+
+    protected function sampleDescription(?string $description): ?string
+    {
+        $text = Str::of((string) $description)->replaceMatches('/[ \t]+/', ' ')->trim();
+
+        if ($text->isEmpty()) {
+            return null;
+        }
+
+        return $text->limit(220)->toString();
+    }
+
+    /**
+     * @return Collection<int, Event>
+     */
+    protected function showcaseEvents(): Collection
+    {
+        if (! Schema::hasColumn('events', 'show_on_website')) {
+            return collect();
+        }
+
+        return Event::query()
+            ->showOnWebsite()
+            ->with('eventTypeSetting')
+            ->orderByDesc('event_date')
+            ->orderByDesc('id')
+            ->limit(12)
+            ->get();
     }
 }

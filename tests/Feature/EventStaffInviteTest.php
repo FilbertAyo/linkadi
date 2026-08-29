@@ -173,9 +173,16 @@ class EventStaffInviteTest extends TestCase
         ]);
 
         $staff = User::where('email', 'kelvin@example.com')->first();
+        $this->withVerifiedPhone($staff);
 
         $this->actingAs($staff)
             ->get(route('dashboard.events.index'))
+            ->assertOk()
+            ->assertDontSee($this->event->title)
+            ->assertDontSee($otherEvent->title);
+
+        $this->actingAs($staff)
+            ->get(route('dashboard.events.managed'))
             ->assertOk()
             ->assertSee($this->event->title)
             ->assertDontSee($otherEvent->title);

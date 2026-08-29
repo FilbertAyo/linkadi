@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->string('poster_path')->nullable();
+            $table->string('invite_icon_path')->nullable();
             $table->dateTime('event_date');
             $table->string('venue');
             $table->string('location_map_url')->nullable();
@@ -28,6 +29,8 @@ return new class extends Migration
             $table->string('organizer_name')->nullable();
             $table->json('contact_phones')->nullable();
             $table->json('settings')->nullable();
+            $table->text('whatsapp_template')->nullable();
+            $table->text('sms_template')->nullable();
             $table->timestamp('published_at')->nullable();
             $table->timestamps();
             $table->softDeletes();

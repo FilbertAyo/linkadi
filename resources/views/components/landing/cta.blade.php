@@ -14,7 +14,7 @@
                             Go to Dashboard
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="landing-btn-primary mt-8 inline-flex px-8 py-3.5">
+                        <a href="{{ route('register') }}" class="landing-btn-primary mt-8 inline-flex px-8 py-3.5">
                             Get Started
                         </a>
                     @endauth

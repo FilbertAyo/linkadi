@@ -22,6 +22,18 @@ class EventTypeTest extends TestCase
         $this->assertSame(EventType::Wedding->badgeClass(), EventType::Memorial->badgeClass());
     }
 
+    public function test_every_type_has_a_committee_label(): void
+    {
+        foreach (EventType::cases() as $type) {
+            $this->assertNotSame('', $type->committeeLabel());
+            $this->assertStringContainsString('Committee', $type->committeeLabel());
+        }
+
+        $this->assertSame('Wedding Committee', EventType::Wedding->committeeLabel());
+        $this->assertSame('Send-Off Committee', EventType::SendOff->committeeLabel());
+        $this->assertSame('Celebration Committee', EventType::Celebration->committeeLabel());
+    }
+
     public function test_every_type_has_badge_class_and_default_invite_icon_asset(): void
     {
         foreach (EventType::cases() as $type) {

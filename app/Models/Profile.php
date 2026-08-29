@@ -163,11 +163,11 @@ class Profile extends Model
      */
     public function getProfileImageUrlAttribute(): ?string
     {
-        if (!$this->profile_image) {
+        if (! $this->profile_image) {
             return null;
         }
 
-        return asset('storage/' . $this->profile_image);
+        return asset('storage/'.$this->profile_image);
     }
 
     /**
@@ -175,11 +175,11 @@ class Profile extends Model
      */
     public function getCoverImageUrlAttribute(): ?string
     {
-        if (!$this->cover_image) {
+        if (! $this->cover_image) {
             return null;
         }
 
-        return asset('storage/' . $this->cover_image);
+        return asset('storage/'.$this->cover_image);
     }
 
     /**
@@ -189,18 +189,22 @@ class Profile extends Model
     public static function generateUniqueSlug(string $base, ?int $excludeProfileId = null): string
     {
         $slug = Str::slug($base);
+
+        if ($slug === '') {
+            $slug = 'profile';
+        }
         $originalSlug = $slug;
         $counter = 1;
 
         $query = static::query();
-        
+
         // If profileId is provided, exclude it from uniqueness check (for updates)
         if ($excludeProfileId) {
             $query->where('id', '!=', $excludeProfileId);
         }
 
         while ($query->where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $originalSlug.'-'.$counter;
             $counter++;
         }
 
@@ -212,7 +216,7 @@ class Profile extends Model
      */
     public function getPublicUrlAttribute(): string
     {
-        return url('/p/' . $this->slug);
+        return url('/p/'.$this->slug);
     }
 
     /**
@@ -220,7 +224,7 @@ class Profile extends Model
      */
     public function getQrCodeUrlAttribute(?int $size = 200): string
     {
-        return 'https://api.qrserver.com/v1/create-qr-code/?size=' . $size . 'x' . $size . '&data=' . urlencode($this->public_url);
+        return 'https://api.qrserver.com/v1/create-qr-code/?size='.$size.'x'.$size.'&data='.urlencode($this->public_url);
     }
 
     /**
@@ -292,7 +296,7 @@ class Profile extends Model
      */
     public function canPublish(): bool
     {
-        return $this->status === 'paid' && !$this->isSuspended();
+        return $this->status === 'paid' && ! $this->isSuspended();
     }
 
     /**
@@ -311,10 +315,11 @@ class Profile extends Model
      */
     public function isExpiringSoon(): bool
     {
-        if (!$this->expires_at) {
+        if (! $this->expires_at) {
             return false;
         }
-        return $this->expires_at->isFuture() 
+
+        return $this->expires_at->isFuture()
             && $this->expires_at->diffInDays(now()) <= 30;
     }
 
@@ -326,7 +331,7 @@ class Profile extends Model
         $startDate = $this->expires_at && $this->expires_at->isFuture()
             ? $this->expires_at
             : now();
-            
+
         $this->expires_at = $startDate->addMonths($months);
         $this->status = 'published';
         $this->save();
@@ -373,7 +378,7 @@ class Profile extends Model
      */
     public function canEdit(): bool
     {
-        return !$this->isSuspended();
+        return ! $this->isSuspended();
     }
 
     /**
@@ -382,12 +387,12 @@ class Profile extends Model
     public function isPubliclyAccessible(): bool
     {
         // Must be published (not draft, ready, pending_payment, paid, expired, or suspended)
-        if (!$this->isPublished()) {
+        if (! $this->isPublished()) {
             return false;
         }
 
         // Must have is_public flag set to true
-        if (!$this->is_public) {
+        if (! $this->is_public) {
             return false;
         }
 
@@ -404,11 +409,11 @@ class Profile extends Model
         // If there's an order_id, the order must be paid
         if ($this->order_id) {
             // Load order if not already loaded
-            if (!$this->relationLoaded('order')) {
+            if (! $this->relationLoaded('order')) {
                 $this->load('order');
             }
-            
-            if ($this->order && !$this->order->isPaymentPaid()) {
+
+            if ($this->order && ! $this->order->isPaymentPaid()) {
                 return false;
             }
         }
@@ -422,7 +427,7 @@ class Profile extends Model
     public function canBePublic(): bool
     {
         return in_array($this->status, ['active', 'published'])
-            && (!$this->expires_at || $this->expires_at->isFuture());
+            && (! $this->expires_at || $this->expires_at->isFuture());
     }
 
     /**
@@ -430,7 +435,7 @@ class Profile extends Model
      */
     public function getStatusBadgeColorAttribute(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'draft' => 'gray',
             'ready' => 'indigo',
             'pending_payment' => 'yellow',
@@ -448,7 +453,7 @@ class Profile extends Model
      */
     public function getStatusDisplayAttribute(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'draft' => 'Draft',
             'ready' => 'Ready',
             'pending_payment' => 'Pending Payment',
@@ -525,16 +530,17 @@ class Profile extends Model
         if ($this->isBusiness()) {
             // For business: show contact person if available
             if ($this->title) {
-                return $this->title . ($this->user->name ? ' - ' . $this->user->name : '');
+                return $this->title.($this->user->name ? ' - '.$this->user->name : '');
             }
+
             return $this->user->name;
         }
-        
+
         // For individual: show title at company
         if ($this->title && $this->company) {
-            return $this->title . ' at ' . $this->company;
+            return $this->title.' at '.$this->company;
         }
-        
+
         return $this->title ?: $this->company;
     }
 
@@ -587,14 +593,14 @@ class Profile extends Model
         if ($this->profile_name) {
             return $this->profile_name;
         }
-        
+
         // Second priority: business name for business profiles
         if ($this->isBusiness() && $this->business_name) {
             return $this->business_name;
         }
-        
+
         // Fallback: user name with profile type
-        return $this->user->name . ' - ' . ucfirst($this->profile_type ?? 'individual');
+        return $this->user->name.' - '.ucfirst($this->profile_type ?? 'individual');
     }
 
     /**
@@ -614,7 +620,7 @@ class Profile extends Model
         static::where('user_id', $this->user_id)
             ->where('id', '!=', $this->id)
             ->update(['is_primary' => false]);
-        
+
         // Set this as primary
         $this->update(['is_primary' => true]);
     }
