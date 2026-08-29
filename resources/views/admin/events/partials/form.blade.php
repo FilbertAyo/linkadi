@@ -397,7 +397,7 @@
             <input type="checkbox" name="show_on_website" value="1" id="show_on_website" class="mt-0.5" {{ old('show_on_website', $event?->show_on_website ?? false) ? 'checked' : '' }}>
             <label for="show_on_website" class="text-sm text-gray-700 dark:text-gray-300">
                 Show this event on the public events page
-                <span class="block text-xs text-gray-500">Only selected events appear in the events we did section on the website.</span>
+                <span class="block text-xs text-gray-500">Only selected events appear in the event gallery on the website.</span>
             </label>
         </div>
         @endif

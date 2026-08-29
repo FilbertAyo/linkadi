@@ -31,7 +31,7 @@ class SeoTest extends TestCase
             ->assertSee('Mrs. LINKADI', false)
             ->assertSee('Send-Offs', false)
             ->assertSee('Kitchen Parties', false)
-            ->assertSee('Some of the events we did', false)
+            ->assertSee('A selection of our events', false)
             ->assertSee('TZS 1,000', false)
             ->assertSee('TZS 1,500', false)
             ->assertSee('TZS 2,000', false)

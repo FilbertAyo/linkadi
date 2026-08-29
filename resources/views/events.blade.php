@@ -140,7 +140,7 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mb-12 space-y-4 text-center">
                 <h2 class="text-3xl font-bold leading-tight text-gray-900 dark:text-white md:text-5xl">
-                    Some of the events we did
+                    A selection of our events
                 </h2>
                 <p class="mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-400">
                     Weddings, send-offs, and kitchen parties we have brought online.
