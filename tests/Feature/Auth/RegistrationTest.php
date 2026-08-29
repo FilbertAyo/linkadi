@@ -46,6 +46,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('sms_logs', [
             'context_type' => OtpChallenge::class,
             'message' => config('otp.sms_log_message'),
+            'status' => SmsLog::STATUS_SENT,
         ]);
         $this->assertFalse(str_contains((string) SmsLog::query()->latest('id')->value('message'), $code));
 
@@ -82,5 +83,18 @@ class RegistrationTest extends TestCase
             ->set('phone', '0712345678')
             ->call('sendCode')
             ->assertHasErrors(['phone']);
+    }
+
+    public function test_registration_shows_an_error_when_sms_cannot_be_sent(): void
+    {
+        $this->fakeBeemSmsFailure();
+
+        Volt::test('pages.auth.register')
+            ->set('phone', '0755237692')
+            ->call('sendCode')
+            ->assertHasErrors(['phone'])
+            ->assertSet('step', 'phone');
+
+        $this->assertDatabaseCount('jobs', 0);
     }
 }

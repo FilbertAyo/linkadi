@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\OtpChallenge;
+use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +56,12 @@ class PasswordResetTest extends TestCase
 
         $challenge = OtpChallenge::query()->latest('id')->first();
         $code = app(OtpService::class)->plaintextForTests($challenge);
+
+        $this->assertDatabaseHas('sms_logs', [
+            'status' => SmsLog::STATUS_SENT,
+            'phone' => '255712345678',
+            'context_type' => OtpChallenge::class,
+        ]);
 
         $component
             ->set('code', $code)

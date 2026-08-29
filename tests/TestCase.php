@@ -50,6 +50,8 @@ abstract class TestCase extends BaseTestCase
 
     protected function fakeBeemSms(): void
     {
+        $this->resetHttpClient();
+
         config([
             'beem.api_key' => 'test-key',
             'beem.secret_key' => 'test-secret',
@@ -65,5 +67,32 @@ abstract class TestCase extends BaseTestCase
 
             return Http::response(['unexpected' => $request->url()], 500);
         });
+    }
+
+    protected function fakeBeemSmsFailure(): void
+    {
+        $this->resetHttpClient();
+
+        config([
+            'beem.api_key' => 'test-key',
+            'beem.secret_key' => 'test-secret',
+            'beem.sender_id' => 'Linkadi',
+            'beem.base_url' => 'https://apisms.beem.africa/v1',
+            'beem.link_base_url' => 'https://www.linkadi.co.tz',
+        ]);
+
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), '/send')) {
+                return Http::response(['message' => 'Insufficient credit'], 400);
+            }
+
+            return Http::response(['unexpected' => $request->url()], 500);
+        });
+    }
+
+    protected function resetHttpClient(): void
+    {
+        $this->app->forgetInstance(\Illuminate\Http\Client\Factory::class);
+        Http::clearResolvedInstances();
     }
 }

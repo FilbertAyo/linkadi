@@ -15,6 +15,8 @@ class PhoneNumberServiceTest extends TestCase
         $this->assertSame('+255712345678', $phones->normalize('712345678'));
         $this->assertSame('+255712345678', $phones->normalize('255712345678'));
         $this->assertSame('+255712345678', $phones->normalize('+255712345678'));
+        $this->assertSame('+255755237692', $phones->normalize('255755237692'));
+        $this->assertSame('255755237692', $phones->toSms('255755237692'));
         $this->assertSame('255712345678', $phones->toSms('0712345678'));
         $this->assertNull($phones->normalize('0212345678'));
     }

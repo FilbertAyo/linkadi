@@ -4,12 +4,12 @@ namespace App\Services;
 
 use App\Enums\OtpChannel;
 use App\Enums\OtpPurpose;
-use App\Jobs\SendOtpSmsJob;
 use App\Mail\SendOtpMail;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -51,12 +51,56 @@ class OtpService
             phone: $normalized,
         );
 
-        SendOtpSmsJob::dispatch($challenge->id, $plain);
+        $delivered = $this->deliverSms($challenge, $plain);
+
+        if (! $delivered['ok']) {
+            $challenge->forceFill(['consumed_at' => now()])->save();
+            $this->touchCooldown('sms:'.$normalized, $purpose);
+
+            return [
+                'ok' => false,
+                'challenge' => null,
+                'error' => $this->publicSmsError($delivered['error'] ?? null),
+                'silent' => false,
+            ];
+        }
 
         $this->hitRateLimits('sms:'.$normalized, $purpose);
         $this->rememberPlaintextForTests($challenge, $plain);
 
         return ['ok' => true, 'challenge' => $challenge, 'error' => null, 'silent' => false];
+    }
+
+    /**
+     * Send the OTP SMS immediately. Auth codes must not wait on a queue worker.
+     *
+     * @return array{ok: bool, error: string|null}
+     */
+    public function deliverSms(OtpChallenge $challenge, string $plain): array
+    {
+        if ($challenge->phone === null) {
+            return ['ok' => false, 'error' => 'Enter a valid phone number.'];
+        }
+
+        $minutes = max(1, (int) ceil(((int) config('otp.ttl_seconds', 300)) / 60));
+        $message = str_replace(
+            [':code', ':minutes'],
+            [$plain, (string) $minutes],
+            (string) config('otp.sms_template'),
+        );
+
+        $result = $this->beem->sendSms($challenge->phone, $message, [
+            'context_type' => OtpChallenge::class,
+            'context_id' => $challenge->id,
+            'user_id' => $challenge->user_id,
+            'log_message' => (string) config('otp.sms_log_message'),
+        ]);
+
+        if (! $result['ok']) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'Unable to send a verification code.'];
+        }
+
+        return ['ok' => true, 'error' => null];
     }
 
     /**
@@ -86,7 +130,25 @@ class OtpService
         );
 
         $minutes = max(1, (int) ceil(((int) config('otp.ttl_seconds', 300)) / 60));
-        Mail::to($email)->send(new SendOtpMail($plain, $minutes));
+
+        try {
+            Mail::to($email)->send(new SendOtpMail($plain, $minutes));
+        } catch (\Throwable $e) {
+            Log::error('OTP email send failed', [
+                'challenge_id' => $challenge->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $challenge->forceFill(['consumed_at' => now()])->save();
+            $this->touchCooldown('email:'.$email, $purpose);
+
+            return [
+                'ok' => false,
+                'challenge' => null,
+                'error' => 'Unable to send a verification code right now. Please try again later.',
+                'silent' => false,
+            ];
+        }
 
         $this->hitRateLimits('email:'.$email, $purpose);
         $this->rememberPlaintextForTests($challenge, $plain);
@@ -248,11 +310,27 @@ class OtpService
 
     protected function hitRateLimits(string $destinationKey, OtpPurpose $purpose): void
     {
-        $cooldown = (int) config('otp.resend_cooldown_seconds', 60);
-        Cache::put($this->cooldownKey($destinationKey, $purpose), time() + $cooldown, $cooldown);
+        $this->touchCooldown($destinationKey, $purpose);
 
         RateLimiter::hit($this->destinationLimiterKey($destinationKey), 3600);
         RateLimiter::hit($this->ipLimiterKey(), 3600);
+    }
+
+    protected function touchCooldown(string $destinationKey, OtpPurpose $purpose): void
+    {
+        $cooldown = (int) config('otp.resend_cooldown_seconds', 60);
+        Cache::put($this->cooldownKey($destinationKey, $purpose), time() + $cooldown, $cooldown);
+    }
+
+    protected function publicSmsError(?string $error): string
+    {
+        $error = trim((string) $error);
+
+        if ($error === 'Enter a valid phone number.' || $error === 'Invalid phone number') {
+            return 'Enter a valid phone number.';
+        }
+
+        return 'Unable to send a verification code right now. Please try again later.';
     }
 
     protected function cooldownKey(string $destinationKey, OtpPurpose $purpose): string
@@ -262,12 +340,12 @@ class OtpService
 
     protected function destinationLimiterKey(string $destinationKey): string
     {
-        return 'otp:sends:'.$destinationKey;
+        return 'otp:sends:v2:'.$destinationKey;
     }
 
     protected function ipLimiterKey(): string
     {
-        return 'otp:sends:ip:'.(request()->ip() ?: 'unknown');
+        return 'otp:sends:ip:v2:'.(request()->ip() ?: 'unknown');
     }
 
     protected function rememberPlaintextForTests(OtpChallenge $challenge, string $plain): void
