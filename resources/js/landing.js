@@ -483,7 +483,8 @@ function initSampleCardDemo() {
         { name: 'scan-enter', ms: 800 },
         { name: 'scanning', ms: 1800 },
         { name: 'checkin', ms: 700 },
-        { name: 'checkin-hold', ms: 2400 },
+        { name: 'checkin-hold', ms: 1800 },
+        { name: 'events', ms: 4500 },
         { name: 'reset', ms: 700 },
     ];
 
@@ -572,7 +573,7 @@ function initSampleCardDemo() {
             animateScroll();
         }
 
-        if (name === 'qr-focus' || name === 'scan-enter' || name === 'scanning' || name === 'checkin' || name === 'checkin-hold') {
+        if (name === 'qr-focus' || name === 'scan-enter' || name === 'scanning' || name === 'checkin' || name === 'checkin-hold' || name === 'events') {
             pinToQr();
         }
     }

@@ -145,6 +145,24 @@
                     <p class="sample-demo-checkin-sub">You're all checked in</p>
                 </div>
             </div>
+
+            <div class="sample-demo-events" data-demo-events>
+                <div class="sample-demo-events-card">
+                    <p class="sample-demo-events-kicker">Events we hold</p>
+                    <ul class="sample-demo-events-list">
+                        @foreach (['Wedding', 'Kitchen party', 'Send-Offs', 'Corporate', 'All Other'] as $eventType)
+                            <li class="sample-demo-events-item">
+                                <span class="sample-demo-events-check" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                </span>
+                                <span class="sample-demo-events-name">{{ $eventType }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
         </div>
     </div>
 </div>
