@@ -982,19 +982,32 @@
 }
 
 .invite-hero-has-media {
-    height: 100svh;
-    min-height: 28rem;
+    height: auto;
+    min-height: 0;
     background: #160808;
 }
 
 .invite-hero-media {
-    position: absolute;
-    inset: 0;
+    position: relative;
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    object-fit: contain;
     object-position: center center;
+}
+
+@media (min-width: 768px) {
+    .invite-hero-has-media {
+        height: 100svh;
+        min-height: 28rem;
+    }
+
+    .invite-hero-media {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        object-fit: cover;
+    }
 }
 
 .invite-hero-fallback {
