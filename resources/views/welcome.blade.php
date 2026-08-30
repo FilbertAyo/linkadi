@@ -42,7 +42,7 @@ Linkadi | NFC Digital Cards & Profiles
                 'No need to reprogram your card',
                 'Control your privacy settings',
             ]"
-            :image="asset('images/hero.png')"
+            :image="asset('images/hero.jpg')"
             image-alt="Linkadi NFC card sharing a digital profile"
             image-side="left"
             image-class="w-full max-h-[420px] rounded-2xl object-contain drop-shadow-2xl"

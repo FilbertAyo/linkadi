@@ -67,6 +67,23 @@ class AdminAuthenticationTest extends TestCase
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
+    public function test_admin_can_login_with_password_only_in_local_environment(): void
+    {
+        Mail::fake();
+        $this->app['env'] = 'local';
+
+        Volt::test('pages.auth.admin.login')
+            ->set('email', $this->admin->email)
+            ->set('password', 'password')
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.dashboard', absolute: false));
+
+        Mail::assertNothingSent();
+        $this->assertAuthenticatedAs($this->admin);
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
     public function test_admin_can_login_with_password_only_when_email_otp_is_disabled(): void
     {
         Mail::fake();

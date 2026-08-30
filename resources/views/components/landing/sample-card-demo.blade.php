@@ -46,10 +46,10 @@
             <div class="sample-demo-invite" data-demo-invite>
                 <div class="sample-demo-invite-scroll" data-demo-invite-scroll>
                     @if ($poster)
-                        <img src="{{ $poster }}" alt="" class="h-36 w-full object-cover object-top">
+                        <img src="{{ $poster }}" alt="" class="h-36 w-full object-cover object-top" width="300" height="144" decoding="async" fetchpriority="high">
                     @else
                         <div class="relative flex h-36 items-center justify-center bg-gradient-to-br from-brand-600 to-brand-900 px-4 text-center">
-                            <img src="{{ $iconUrl }}" alt="" class="absolute inset-0 h-full w-full object-contain p-8 opacity-20 brightness-0 invert">
+                            <img src="{{ $iconUrl }}" alt="" class="absolute inset-0 h-full w-full object-contain p-8 opacity-20 brightness-0 invert" width="120" height="120" decoding="async">
                             <div class="relative">
                                 <p class="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/80">You are invited</p>
                                 <p class="mt-1 font-serif text-lg leading-tight text-white">{{ $names }}</p>
@@ -88,7 +88,7 @@
                         <div class="rounded-lg bg-gray-50 px-3 py-3 text-center" data-demo-qr>
                             <p class="text-[10px] font-medium text-gray-700">Your Entry Pass</p>
                             @if ($qr)
-                                <img src="{{ $qr }}" alt="" class="sample-demo-qr-img mx-auto mt-2">
+                                <img src="{{ $qr }}" alt="" class="sample-demo-qr-img mx-auto mt-2" width="88" height="88" decoding="async">
                             @else
                                 <div class="sample-demo-qr mx-auto mt-2" aria-hidden="true"></div>
                             @endif
@@ -114,7 +114,7 @@
                         <p class="sample-scanner-label">Scan guest</p>
                         <div class="sample-scanner-finder">
                             @if ($qr)
-                                <img src="{{ $qr }}" alt="" class="sample-demo-qr-img sample-scanner-qr">
+                                <img src="{{ $qr }}" alt="" class="sample-demo-qr-img sample-scanner-qr" width="88" height="88" decoding="async">
                             @else
                                 <div class="sample-demo-qr sample-scanner-qr" aria-hidden="true"></div>
                             @endif

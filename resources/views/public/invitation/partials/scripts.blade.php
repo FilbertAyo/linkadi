@@ -275,3 +275,73 @@
         window.addEventListener('pagehide', stopPolling);
     })();
 </script>
+
+<script>
+    (() => {
+        const root = document.documentElement;
+        const boot = document.querySelector('[data-invite-boot]');
+        const key = root.getAttribute('data-invite-boot-key');
+        const storageKey = key ? 'linkadi:invite-ready:' + key : '';
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let done = false;
+
+        const reveal = () => {
+            if (done) return;
+            done = true;
+
+            const open = () => {
+                root.classList.remove('invite-booting');
+                root.classList.add('invite-ready');
+                try { if (storageKey) sessionStorage.setItem(storageKey, '1'); } catch (_) {}
+                window.dispatchEvent(new Event('invite-ready'));
+                boot?.remove();
+            };
+
+            if (!boot || root.classList.contains('invite-ready') || reduced) {
+                open();
+                return;
+            }
+
+            boot.classList.add('is-leaving');
+            window.setTimeout(open, 450);
+        };
+
+        if (!boot || root.classList.contains('invite-ready')) {
+            reveal();
+            return;
+        }
+
+        window.setTimeout(reveal, reduced ? 400 : 2300);
+        window.setTimeout(reveal, 4000);
+    })();
+</script>
+
+<script>
+    (() => {
+        const jump = document.querySelector('[data-invite-pass-jump]');
+        const pass = document.querySelector('[data-entry-pass]');
+        if (!jump || !pass) return;
+
+        const update = () => {
+            if (pass.classList.contains('hidden')) {
+                jump.classList.remove('is-visible');
+                return;
+            }
+
+            const rect = pass.getBoundingClientRect();
+            const inView = rect.top < (window.innerHeight - 72) && rect.bottom > 88;
+            jump.classList.toggle('is-visible', window.scrollY > 88 && !inView);
+        };
+
+        jump.addEventListener('click', (event) => {
+            event.preventDefault();
+            pass.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update, { passive: true });
+        window.addEventListener('invite-ready', update);
+        new MutationObserver(update).observe(pass, { attributes: true, attributeFilter: ['class'] });
+        update();
+    })();
+</script>

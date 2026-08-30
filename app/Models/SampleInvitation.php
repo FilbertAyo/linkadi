@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LandingCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,12 @@ class SampleInvitation extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => LandingCache::forget());
+        static::deleted(fn () => LandingCache::forget());
     }
 
     public function event(): BelongsTo

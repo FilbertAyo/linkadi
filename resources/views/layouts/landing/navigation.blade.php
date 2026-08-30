@@ -1,8 +1,8 @@
 <header class="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-neutral-800 dark:bg-neutral-950/95 dark:supports-[backdrop-filter]:bg-neutral-950/80">
     <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a href="{{ route('welcome') }}" class="flex items-center">
-            <img src="{{ asset('images/logo-dark.svg') }}" class="h-7 dark:hidden sm:h-8" alt="Linkadi Logo" />
-            <img src="{{ asset('images/logo-white.svg') }}" class="hidden h-7 dark:block sm:h-8" alt="Linkadi Logo" />
+            <img src="{{ asset('images/logo-dark.svg') }}" class="h-7 dark:hidden sm:h-8" alt="Linkadi Logo" width="140" height="32" decoding="async" />
+            <img src="{{ asset('images/logo-white.svg') }}" class="hidden h-7 dark:block sm:h-8" alt="Linkadi Logo" width="140" height="32" decoding="async" />
         </a>
 
         <div class="hidden items-center gap-6 text-sm font-medium md:flex">

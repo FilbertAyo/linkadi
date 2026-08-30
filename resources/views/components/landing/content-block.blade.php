@@ -35,7 +35,7 @@
                 @endif
             </div>
             <div @class(['lg:col-start-1' => $imageSide === 'left'])>
-                <img src="{{ $image }}" alt="{{ $imageAlt }}" class="{{ $imageClass }}" loading="lazy" />
+                <img src="{{ $image }}" alt="{{ $imageAlt }}" class="{{ $imageClass }}" width="840" height="710" loading="lazy" decoding="async" />
             </div>
         </div>
     </div>

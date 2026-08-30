@@ -21,6 +21,7 @@
         '@type' => 'Organization',
         '@id' => url('/#organization'),
         'name' => $siteName,
+        'slogan' => config('seo.motto'),
         'url' => url('/'),
         'logo' => [
             '@type' => 'ImageObject',

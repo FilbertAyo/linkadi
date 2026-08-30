@@ -10,6 +10,7 @@
         $seoDescription = trim($__env->yieldContent('meta_description')) ?: config('seo.description');
         $seoCanonical = trim($__env->yieldContent('canonical')) ?: url()->current();
         $seoImage = trim($__env->yieldContent('og_image')) ?: asset(config('seo.og_image'));
+        $figtree = 'https://fonts.bunny.net/css?family=figtree:400,600,700&display=swap';
     @endphp
     <x-seo
         :title="$seoTitle"
@@ -33,10 +34,12 @@
         })();
     </script>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+    <link rel="preload" as="style" href="{{ $figtree }}">
+    <link rel="stylesheet" href="{{ $figtree }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ $figtree }}"></noscript>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/landing.css', 'resources/js/landing-page.js'])
 </head>
 <body class="landing-bg antialiased font-sans @yield('body_class', '')">
 

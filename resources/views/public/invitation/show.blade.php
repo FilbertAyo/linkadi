@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-invite-boot-key="{{ $inviteCode ?? $guest->uuid }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,29 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/invite-map.js'])
+    <script>
+        (() => {
+            const key = document.documentElement.getAttribute('data-invite-boot-key');
+            try {
+                if (key && sessionStorage.getItem('linkadi:invite-ready:' + key) === '1') {
+                    document.documentElement.classList.add('invite-ready');
+                    return;
+                }
+            } catch (_) {}
+            document.documentElement.classList.add('invite-booting');
+        })();
+    </script>
+    <style>
+        html.invite-booting, html.invite-booting body { overflow: hidden; }
+        html.invite-ready .invite-boot { display: none !important; }
+        .invite-boot { position: fixed; inset: 0; z-index: 80; background: #1a0a0a; }
+    </style>
+    <noscript>
+        <style>
+            html { overflow: auto !important; }
+            .invite-boot { display: none !important; }
+        </style>
+    </noscript>
 </head>
 @php
     $committee = $event->committeeMembers;
@@ -18,6 +41,8 @@
     $mcs = $event->mcs;
 @endphp
 <body class="invite-page font-sans antialiased">
+    @include('public.invitation.partials.boot')
+
     <header class="invite-hero {{ $event->poster_url ? 'invite-hero-has-media' : 'invite-hero-empty' }}">
         @if($event->poster_url)
             <x-event-poster :event="$event" class="invite-hero-media" />
@@ -263,7 +288,8 @@
         </div>
 
         @if($guest->qrCode && $guest->qrCode->qr_image_path)
-        <div data-entry-pass
+        <div id="invite-entry-pass"
+             data-entry-pass
              class="invite-section text-center {{ $guest->isCheckedIn() ? 'hidden' : '' }}">
             <p class="invite-kicker">Your entry pass</p>
             <div class="relative mx-auto mt-6 inline-block">
@@ -347,7 +373,22 @@
         @endif
     </main>
 
-    <p class="text-center text-xs text-gray-400 px-4 pb-8">Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a></p>
+    <p class="text-center text-xs text-gray-400 px-4 pb-8">
+        <span class="mb-1 block font-semibold uppercase tracking-[0.18em] text-brand-600/80">{{ config('seo.motto') }}</span>
+        Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a>
+    </p>
+
+    @if($guest->qrCode && $guest->qrCode->qr_image_path && ! $guest->isCheckedIn())
+        <a href="#invite-entry-pass" class="invite-pass-jump" data-invite-pass-jump aria-label="Jump to your entry pass">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3zM20 14v6M14 20h3"></path>
+            </svg>
+            <span>Entry<br>pass</span>
+        </a>
+    @endif
 
     @include('public.invitation.partials.scripts')
 </body>

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\SampleInvitation;
+use App\Support\LandingCache;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -16,8 +18,8 @@ class EventsController extends Controller
     public function index()
     {
         return view('events', [
-            'sampleDemo' => $this->sampleDemo(),
-            'showcaseEvents' => $this->showcaseEvents(),
+            'sampleDemo' => $this->remember(LandingCache::SAMPLE_DEMO, fn () => $this->sampleDemo()),
+            'showcaseEvents' => $this->remember(LandingCache::SHOWCASE_EVENTS, fn () => $this->showcaseEvents()),
         ]);
     }
 
@@ -52,7 +54,7 @@ class EventsController extends Controller
         $sample = SampleInvitation::query()
             ->active()
             ->where('slug', SampleInvitation::SLUG_WEDDING)
-            ->with(['event.eventTypeSetting', 'event.guests.qrCode'])
+            ->with(['event.eventTypeSetting'])
             ->first();
 
         $event = $sample?->event;
@@ -109,5 +111,14 @@ class EventsController extends Controller
             ->orderByDesc('id')
             ->limit(12)
             ->get();
+    }
+
+    protected function remember(string $key, callable $callback): mixed
+    {
+        if (app()->runningUnitTests()) {
+            return $callback();
+        }
+
+        return Cache::remember($key, 120, $callback);
     }
 }

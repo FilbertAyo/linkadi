@@ -23,9 +23,9 @@
         <div class="landing-card sample-invite-card">
             <div class="sample-invite-image">
                 @if($previewEvent?->poster_url)
-                    <x-event-poster :event="$previewEvent" />
+                    <x-event-poster :event="$previewEvent" loading="lazy" decoding="async" />
                 @else
-                    <img src="{{ $previewIcon }}" alt="" class="sample-invite-fallback" />
+                    <img src="{{ $previewIcon }}" alt="" class="sample-invite-fallback" width="400" height="320" loading="lazy" decoding="async" />
                 @endif
             </div>
             <div class="sample-invite-caption">
@@ -79,7 +79,7 @@
         <div class="overflow-hidden rounded-[1.75rem] border border-gray-200 bg-white shadow-2xl shadow-brand-600/10 dark:border-neutral-800 dark:bg-neutral-950">
             <div class="relative flex h-40 items-center justify-center bg-gradient-to-br from-brand-600 to-brand-900 px-6 text-center">
                 <div class="absolute inset-0 opacity-20">
-                    <img src="{{ asset($icon) }}" alt="" class="h-full w-full object-contain p-8 brightness-0 invert" />
+                    <img src="{{ asset($icon) }}" alt="" class="h-full w-full object-contain p-8 brightness-0 invert" width="160" height="160" loading="lazy" decoding="async" />
                 </div>
                 <div class="relative">
                     <p class="text-xs font-semibold uppercase tracking-[0.25em] text-white/80">{{ $heading }}</p>

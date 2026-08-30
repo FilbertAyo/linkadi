@@ -22,6 +22,10 @@ class AppSetting extends Model
 
     public static function isAdminEmailOtpEnabled(): bool
     {
+        if (app()->environment('local')) {
+            return false;
+        }
+
         $value = static::query()->where('key', self::ADMIN_EMAIL_OTP_ENABLED)->value('value');
 
         if ($value === null) {

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EventStaffRole;
 use App\Enums\EventStatus;
 use App\Enums\EventType as EventTypeEnum;
+use App\Support\LandingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -72,6 +73,9 @@ class Event extends Model
                 $event->slug = static::generateUniqueSlug($event->title);
             }
         });
+
+        static::saved(fn () => LandingCache::forget());
+        static::deleted(fn () => LandingCache::forget());
     }
 
     public function getRouteKeyName(): string

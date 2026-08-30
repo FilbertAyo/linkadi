@@ -51,8 +51,9 @@
         <hr class="my-8 border-gray-800 dark:border-neutral-800">
         <div class="text-center">
             <a href="{{ route('welcome') }}" class="mb-4 inline-flex items-center justify-center">
-                <img src="{{ asset('images/logo-white.svg') }}" class="h-7 sm:h-8" alt="Linkadi Logo" />
+                <img src="{{ asset('images/logo-white.svg') }}" class="h-7 sm:h-8" alt="Linkadi Logo" width="140" height="32" loading="lazy" decoding="async" />
             </a>
+            <x-brand-motto class="mb-3 text-xs text-gray-500" />
             <p class="text-sm text-gray-500">
                 &copy; {{ date('Y') }} Linkadi. Powered by <a href="https://soscom.co.tz" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white hover:underline">Soscom Technologies</a>
             </p>

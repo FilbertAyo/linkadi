@@ -17,19 +17,19 @@
 ])>
     <div class="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-[0.07] dark:opacity-[0.12]">
         <svg class="h-[min(80vw,600px)] w-[min(80vw,600px)] text-gray-900 dark:text-gray-100" viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            @for ($y = 0; $y < 20; $y++)
-                @for ($x = 0; $x < 20; $x++)
-                    @php
-                        $cx = 10; $cy = 10;
-                        $dx = $x - $cx; $dy = $y - $cy;
-                        $dist = sqrt($dx * $dx + $dy * $dy);
-                        $opacity = max(0, min(1, (1 - $dist / 14) * 0.8));
-                    @endphp
-                    @if ($opacity > 0.05)
-                        <rect x="{{ $x * 35 }}" y="{{ $y * 35 }}" width="28" height="28" rx="3" fill="currentColor" opacity="{{ number_format($opacity, 2) }}" />
-                    @endif
-                @endfor
-            @endfor
+            <defs>
+                <pattern id="hero-grid" width="35" height="35" patternUnits="userSpaceOnUse">
+                    <rect width="28" height="28" rx="3" fill="currentColor" />
+                </pattern>
+                <radialGradient id="hero-fade" cx="50%" cy="50%" r="70%">
+                    <stop offset="0%" stop-color="#fff" stop-opacity="0.8" />
+                    <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+                </radialGradient>
+                <mask id="hero-mask">
+                    <rect width="700" height="700" fill="url(#hero-fade)" />
+                </mask>
+            </defs>
+            <rect width="700" height="700" fill="url(#hero-grid)" mask="url(#hero-mask)" />
         </svg>
     </div>
 
@@ -85,6 +85,8 @@
                             class="max-h-[420px] w-full max-w-md rounded-2xl object-contain drop-shadow-2xl"
                             width="480"
                             height="420"
+                            decoding="async"
+                            fetchpriority="high"
                         />
                     @endisset
                 </div>

@@ -7,7 +7,10 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
 @section('canonical', url('/'))
 
 @push('meta')
-<script type="application/ld+json">
+    @if (! empty($sampleDemo['poster']))
+        <link rel="preload" as="image" href="{{ $sampleDemo['poster'] }}" fetchpriority="high">
+    @endif
+    <script type="application/ld+json">
 {!! json_encode([
     '@context' => 'https://schema.org',
     '@type' => 'Service',
@@ -133,6 +136,12 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <section class="bg-brand-600 py-8 md:py-10">
+        <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+            <x-brand-motto class="text-base text-white sm:text-lg" />
         </div>
     </section>
 

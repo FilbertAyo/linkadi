@@ -25,6 +25,8 @@ class SeoTest extends TestCase
             ->assertSee('og:image', false)
             ->assertSee('Linkadi | Digital Event Invitations, RSVP &amp; Guest Management', false)
             ->assertSee('Your event, beautifully online.', false)
+            ->assertSee('You Celebrate. We Connect', false)
+            ->assertSee('"slogan":"You Celebrate. We Connect"', false)
             ->assertSee('Send Test Card', false)
             ->assertSee('send-test-card-modal', false)
             ->assertSee('data-sample-card-demo', false)
@@ -70,8 +72,8 @@ class SeoTest extends TestCase
             ->assertOk()
             ->assertSee('Linkadi | NFC Digital Cards &amp; Profiles', false)
             ->assertSee('One Profile, Endless Connections', false)
-            ->assertSee(asset('images/hero.png'), false)
-            ->assertSee('Linkadi — your digital identity.', false);
+            ->assertSee(asset('images/hero.jpg'), false)
+            ->assertSee('Your digital identity.', false);
     }
 
     public function test_legacy_events_url_permanently_redirects_to_the_homepage(): void

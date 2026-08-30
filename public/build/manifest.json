@@ -1,4 +1,8 @@
 {
+  "_landing-BhPcisoa.js": {
+    "file": "assets/landing-BhPcisoa.js",
+    "name": "landing"
+  },
   "node_modules/leaflet/dist/images/layers-2x.png": {
     "file": "assets/layers-2x-Bpkbi35X.png",
     "src": "node_modules/leaflet/dist/images/layers-2x.png"
@@ -12,7 +16,7 @@
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-MOUXnNko.css",
+    "file": "assets/app-DHDzikpI.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -20,14 +24,26 @@
       "app.css"
     ]
   },
+  "resources/css/landing.css": {
+    "file": "assets/landing-ChUa0wqK.css",
+    "src": "resources/css/landing.css",
+    "isEntry": true,
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ]
+  },
   "resources/js/app.js": {
-    "file": "assets/app-BIp1aooH.js",
+    "file": "assets/app-uAj-Zhll.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_landing-BhPcisoa.js"
+    ]
   },
   "resources/js/invite-map.js": {
-    "file": "assets/invite-map-CMNGmcYt.js",
+    "file": "assets/invite-map-CRlMYfj8.js",
     "name": "invite-map",
     "src": "resources/js/invite-map.js",
     "isEntry": true,
@@ -38,6 +54,15 @@
       "assets/layers-BWBAp2CZ.png",
       "assets/layers-2x-Bpkbi35X.png",
       "assets/marker-icon-hN30_KVU.png"
+    ]
+  },
+  "resources/js/landing-page.js": {
+    "file": "assets/landing-page-D5eA7w4t.js",
+    "name": "landing-page",
+    "src": "resources/js/landing-page.js",
+    "isEntry": true,
+    "imports": [
+      "_landing-BhPcisoa.js"
     ]
   }
 }

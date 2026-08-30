@@ -81,6 +81,11 @@ class EventVerificationTest extends TestCase
         $response->assertSee('Wedding');
         $response->assertDontSee('data-scanned-badge', false);
         $response->assertSee('invite-countdown', false);
+        $response->assertSee('data-invite-boot', false);
+        $response->assertSee('Preparing your invitation');
+        $response->assertSee('Jump to your entry pass');
+        $response->assertSee('id="invite-entry-pass"', false);
+        $response->assertSee('data-invite-pass-jump', false);
     }
 
     public function test_invitation_shows_description_without_about_heading(): void
