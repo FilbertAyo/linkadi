@@ -280,39 +280,79 @@
     (() => {
         const root = document.documentElement;
         const boot = document.querySelector('[data-invite-boot]');
+        const envelope = document.querySelector('[data-invite-envelope]');
         const key = root.getAttribute('data-invite-boot-key');
         const storageKey = key ? 'linkadi:invite-ready:' + key : '';
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let done = false;
+        let prepared = false;
+        let opened = false;
 
-        const reveal = () => {
-            if (done) return;
-            done = true;
+        const markPrepared = () => {
+            try { if (storageKey) sessionStorage.setItem(storageKey, '1'); } catch (_) {}
+        };
 
-            const open = () => {
+        const showEnvelope = () => {
+            if (prepared) return;
+            prepared = true;
+
+            const seal = () => {
                 root.classList.remove('invite-booting');
-                root.classList.add('invite-ready');
-                try { if (storageKey) sessionStorage.setItem(storageKey, '1'); } catch (_) {}
-                window.dispatchEvent(new Event('invite-ready'));
+                root.classList.add('invite-sealed');
+                markPrepared();
                 boot?.remove();
             };
 
-            if (!boot || root.classList.contains('invite-ready') || reduced) {
-                open();
+            if (!boot || root.classList.contains('invite-sealed') || root.classList.contains('invite-ready') || reduced) {
+                seal();
                 return;
             }
 
             boot.classList.add('is-leaving');
-            window.setTimeout(open, 450);
+            window.setTimeout(seal, 450);
         };
 
-        if (!boot || root.classList.contains('invite-ready')) {
-            reveal();
+        const openInvitation = () => {
+            if (opened) return;
+            opened = true;
+
+            const reveal = () => {
+                root.classList.remove('invite-booting', 'invite-sealed');
+                root.classList.add('invite-ready');
+                window.dispatchEvent(new Event('invite-ready'));
+                envelope?.remove();
+                boot?.remove();
+            };
+
+            if (!envelope || reduced) {
+                reveal();
+                return;
+            }
+
+            envelope.classList.add('is-opening');
+            window.setTimeout(() => {
+                envelope.classList.add('is-leaving');
+                window.setTimeout(reveal, 380);
+            }, 720);
+        };
+
+        if (envelope) {
+            envelope.addEventListener('click', openInvitation);
+        }
+
+        if (root.classList.contains('invite-ready')) {
+            opened = true;
+            envelope?.remove();
+            boot?.remove();
             return;
         }
 
-        window.setTimeout(reveal, reduced ? 400 : 2300);
-        window.setTimeout(reveal, 4000);
+        if (root.classList.contains('invite-sealed') || !boot) {
+            showEnvelope();
+            return;
+        }
+
+        window.setTimeout(showEnvelope, reduced ? 400 : 2300);
+        window.setTimeout(showEnvelope, 4000);
     })();
 </script>
 

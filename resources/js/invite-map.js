@@ -60,7 +60,10 @@ const startInviteMap = () => {
         });
 };
 
-if (document.documentElement.classList.contains('invite-ready') || !document.querySelector('[data-invite-boot]')) {
+if (
+    document.documentElement.classList.contains('invite-ready')
+    || (!document.querySelector('[data-invite-boot]') && !document.querySelector('[data-invite-envelope]'))
+) {
     startInviteMap();
 } else {
     window.addEventListener('invite-ready', startInviteMap, { once: true });

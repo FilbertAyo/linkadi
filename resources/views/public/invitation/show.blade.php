@@ -15,7 +15,7 @@
             const key = document.documentElement.getAttribute('data-invite-boot-key');
             try {
                 if (key && sessionStorage.getItem('linkadi:invite-ready:' + key) === '1') {
-                    document.documentElement.classList.add('invite-ready');
+                    document.documentElement.classList.add('invite-sealed');
                     return;
                 }
             } catch (_) {}
@@ -23,14 +23,19 @@
         })();
     </script>
     <style>
-        html.invite-booting, html.invite-booting body { overflow: hidden; }
-        html.invite-ready .invite-boot { display: none !important; }
-        .invite-boot { position: fixed; inset: 0; z-index: 80; background: #1a0a0a; }
+        html.invite-booting, html.invite-booting body,
+        html.invite-sealed, html.invite-sealed body { overflow: hidden; }
+        html.invite-ready .invite-boot,
+        html.invite-ready .invite-envelope,
+        html.invite-sealed .invite-boot { display: none !important; }
+        .invite-boot { position: fixed; inset: 0; z-index: 81; background: #1a0a0a; }
+        .invite-envelope { position: fixed; inset: 0; z-index: 80; background: #f2efe9; }
     </style>
     <noscript>
         <style>
             html { overflow: auto !important; }
-            .invite-boot { display: none !important; }
+            .invite-boot,
+            .invite-envelope { display: none !important; }
         </style>
     </noscript>
 </head>
@@ -42,6 +47,7 @@
 @endphp
 <body class="invite-page font-sans antialiased">
     @include('public.invitation.partials.boot')
+    @include('public.invitation.partials.envelope')
 
     <header class="invite-hero {{ $event->poster_url ? 'invite-hero-has-media' : 'invite-hero-empty' }}">
         @if($event->poster_url)
