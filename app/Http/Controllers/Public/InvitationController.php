@@ -37,7 +37,7 @@ class InvitationController extends Controller
             abort(404, 'This event is not yet available.');
         }
 
-        $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs']);
+        $this->loadInvitationRelations($event, $guest);
 
         return response()
             ->view('public.invitation.show', [
@@ -124,15 +124,17 @@ class InvitationController extends Controller
 
         $guest = Guest::where('uuid', $guestUuid)
             ->where('event_id', $event->id)
-            ->with(['contribution', 'rsvp', 'event', 'qrCode', 'checkIn'])
+            ->with(['contribution', 'rsvp', 'event', 'qrCode', 'checkIn', 'table', 'seat'])
             ->firstOrFail();
 
         if (! $this->qrCodeService->findGuestByToken($event, $token)) {
             abort(403, 'Invalid invitation token.');
         }
 
+        $this->loadInvitationRelations($event, $guest);
+
         return view('public.invitation.show', [
-            'event' => $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs']),
+            'event' => $event,
             'guest' => $guest,
             'token' => $token,
             'inviteCode' => $guest->qrCode?->invite_code,
@@ -205,5 +207,11 @@ class InvitationController extends Controller
         }
 
         return null;
+    }
+
+    protected function loadInvitationRelations(Event $event, Guest $guest): void
+    {
+        $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs', 'story']);
+        $guest->loadMissing(['table', 'seat', 'qrCode', 'rsvp', 'checkIn']);
     }
 }

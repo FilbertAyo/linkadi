@@ -103,9 +103,12 @@ class GuestQrCodeService
                 'guest.checkIn',
                 'guest.rsvp',
                 'guest.qrCode',
+                'guest.table',
+                'guest.seat',
                 'guest.event.eventTypeSetting',
                 'guest.event.committeeMembers',
                 'guest.event.mcs',
+                'guest.event.story',
             ])
             ->first();
 

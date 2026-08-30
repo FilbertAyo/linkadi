@@ -16,7 +16,7 @@
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CZSiBtMA.css",
+    "file": "assets/app-CrQ66Vg_.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -43,7 +43,7 @@
     ]
   },
   "resources/js/invite-map.js": {
-    "file": "assets/invite-map-BAcmXWxK.js",
+    "file": "assets/invite-map-Dr0NkbdB.js",
     "name": "invite-map",
     "src": "resources/js/invite-map.js",
     "isEntry": true,

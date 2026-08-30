@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\EventStatus;
+use App\Enums\InviteTheme;
 use App\Http\Controllers\Controller;
 use App\Mail\EventOwnerInviteMail;
 use App\Models\AuditLog;
@@ -106,7 +107,7 @@ class EventController extends Controller
             $validated['invite_icon_path'] = $this->storeInviteIcon($request->file('invite_icon'));
         }
 
-        $validated['settings'] = ['rsvp_enabled' => $request->boolean('rsvp_enabled', true)];
+        $validated['settings'] = $this->eventSettings($request);
         $validated['show_on_website'] = $request->user()->isPlatformStaff() && $request->boolean('show_on_website');
         unset(
             $validated['poster'],
@@ -117,6 +118,7 @@ class EventController extends Controller
             $validated['dress_code_poster'],
             $validated['dress_code_description'],
             $validated['remove_dress_code_poster'],
+            $validated['invite_theme'],
         );
 
         $event = DB::transaction(function () use ($validated, $request) {
@@ -234,10 +236,9 @@ class EventController extends Controller
             $validated['dress_code_poster'],
             $validated['dress_code_description'],
             $validated['remove_dress_code_poster'],
+            $validated['invite_theme'],
         );
-        $validated['settings'] = array_merge($event->settings ?? [], [
-            'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
-        ]);
+        $validated['settings'] = $this->eventSettings($request, $event->settings ?? []);
 
         if ($request->user()->isPlatformStaff()) {
             $validated['show_on_website'] = $request->boolean('show_on_website');
@@ -310,6 +311,7 @@ class EventController extends Controller
             'person_name' => [$requiresPerson ? 'required' : 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'host_note' => ['nullable', 'string', 'max:1000'],
             'event_date' => ['required', 'date'],
             'venue' => ['required', 'string', 'max:255'],
             'location_map_url' => ['nullable', 'url', 'max:500'],
@@ -339,6 +341,7 @@ class EventController extends Controller
             'remove_dress_code_poster' => ['nullable', 'boolean'],
             'show_on_website' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
+            'invite_theme' => ['nullable', Rule::enum(InviteTheme::class)],
         ]);
     }
 
@@ -363,6 +366,21 @@ class EventController extends Controller
         }
 
         return $validated;
+    }
+
+    /**
+     * @param  array<string, mixed>  $existing
+     * @return array<string, mixed>
+     */
+    protected function eventSettings(Request $request, array $existing = []): array
+    {
+        $theme = InviteTheme::tryFrom((string) $request->input('invite_theme'))
+            ?? InviteTheme::default();
+
+        return array_merge($existing, [
+            'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
+            'invite_theme' => $theme->value,
+        ]);
     }
 
     protected function storePoster($file): string

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EventStaffRole;
 use App\Enums\EventStatus;
 use App\Enums\EventType as EventTypeEnum;
+use App\Enums\InviteTheme;
 use App\Support\LandingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +30,7 @@ class Event extends Model
         'person_name',
         'title',
         'description',
+        'host_note',
         'poster_path',
         'invite_icon_path',
         'dress_code_poster_path',
@@ -263,6 +265,16 @@ class Event extends Model
         return $this->mcs()->exists();
     }
 
+    public function hasHostNote(): bool
+    {
+        return filled($this->host_note);
+    }
+
+    public function hasProgramSchedule(): bool
+    {
+        return $this->story?->programItems()->isNotEmpty() ?? false;
+    }
+
     public function hasDressCode(): bool
     {
         return filled($this->dress_code_poster_path) || filled($this->dress_code_description);
@@ -398,6 +410,11 @@ class Event extends Model
     public function isRsvpEnabled(): bool
     {
         return (bool) ($this->settings['rsvp_enabled'] ?? true);
+    }
+
+    public function inviteTheme(): InviteTheme
+    {
+        return InviteTheme::fromSettings($this->settings['invite_theme'] ?? null);
     }
 
     public function getStatusBadgeColorAttribute(): string

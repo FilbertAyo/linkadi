@@ -81,7 +81,7 @@ class Guest extends Model
     {
         $count = static::withTrashed()->where('event_id', $eventId)->count() + 1;
 
-        return 'G-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        return 'G-'.str_pad((string) $count, 5, '0', STR_PAD_LEFT);
     }
 
     public function event(): BelongsTo
@@ -148,6 +148,11 @@ class Guest extends Model
     public function table(): BelongsTo
     {
         return $this->belongsTo(EventTable::class, 'event_table_id');
+    }
+
+    public function hasAssignedTable(): bool
+    {
+        return $this->event_table_id !== null && $this->table !== null;
     }
 
     public function seat(): HasOne

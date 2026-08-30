@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { startInviteReveal } from './invite-reveal';
 
 let started = false;
 
@@ -43,12 +44,18 @@ const startInviteMap = () => {
             const lon = place ? Number(place.lon) : null;
 
             if (Number.isFinite(lat) && Number.isFinite(lon)) {
+                const page = document.querySelector('.invite-page');
+                const accent = page
+                    ? getComputedStyle(page).getPropertyValue('--invite-accent').trim()
+                    : '';
+                const markerColor = accent || '#8e1616';
+
                 map.setView([lat, lon], 15);
                 L.circleMarker([lat, lon], {
                     radius: 11,
-                    color: '#8e1616',
+                    color: markerColor,
                     weight: 2,
-                    fillColor: '#8e1616',
+                    fillColor: markerColor,
                     fillOpacity: 0.85,
                 }).addTo(map);
             }
@@ -60,12 +67,17 @@ const startInviteMap = () => {
         });
 };
 
+const startInviteEnhancements = () => {
+    startInviteMap();
+    startInviteReveal();
+};
+
 if (
     document.documentElement.classList.contains('invite-ready')
     || (!document.querySelector('[data-invite-boot]') && !document.querySelector('[data-invite-envelope]'))
 ) {
-    startInviteMap();
+    startInviteEnhancements();
 } else {
-    window.addEventListener('invite-ready', startInviteMap, { once: true });
-    window.setTimeout(startInviteMap, 5000);
+    window.addEventListener('invite-ready', startInviteEnhancements, { once: true });
+    window.setTimeout(startInviteEnhancements, 5000);
 }

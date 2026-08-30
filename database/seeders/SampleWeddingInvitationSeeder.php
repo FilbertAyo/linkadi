@@ -40,6 +40,7 @@ class SampleWeddingInvitationSeeder extends Seeder
             'groom_name' => 'Mr. LINKADI',
             'title' => 'The Wedding of Mr. LINKADI & Mrs. LINKADI',
             'description' => "With joyful hearts we invite you to celebrate the wedding of Mr. LINKADI and Mrs. LINKADI.\n\nJoin us for the ceremony and reception as we begin this new chapter together.",
+            'host_note' => 'Dear friends, we would be honoured to have you with us on our wedding day. Your presence will make the celebration complete.',
             'event_date' => now()->addYear()->setMonth(6)->setDay(20)->setTime(16, 0),
             'venue' => 'Hyatt Regency, Dar es Salaam',
             'location_map_url' => 'https://maps.google.com/?q=Hyatt+Regency+Dar+es+Salaam',
@@ -125,6 +126,26 @@ class SampleWeddingInvitationSeeder extends Seeder
             $event->update([
                 'dress_code_description' => "Ivory, gold, and deep burgundy.\nGuests are invited to dress in these colors, with gold as the accent.",
             ]);
+        }
+
+        if (! filled($event->host_note)) {
+            $event->update([
+                'host_note' => 'Dear friends, we would be honoured to have you with us on our wedding day. Your presence will make the celebration complete.',
+            ]);
+        }
+
+        if (! $event->hasProgramSchedule()) {
+            $event->story()->updateOrCreate(
+                ['event_id' => $event->id],
+                [
+                    'program_schedule' => [
+                        ['time' => '4:00 PM', 'activity' => 'Guest arrival'],
+                        ['time' => '4:30 PM', 'activity' => 'Ceremony'],
+                        ['time' => '6:00 PM', 'activity' => 'Reception and dinner'],
+                        ['time' => '9:00 PM', 'activity' => 'Dancing'],
+                    ],
+                ]
+            );
         }
 
         if ($event->mcs()->doesntExist()) {

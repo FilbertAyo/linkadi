@@ -154,6 +154,15 @@
             <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
         </div>
 
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Host note</label>
+            <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">Two to four sentences shown to every guest on the invitation.</p>
+            <textarea name="host_note" rows="4" maxlength="1000" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('host_note', $event?->host_note ?? '') }}</textarea>
+            @error('host_note')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Event Date *</label>
@@ -386,6 +395,29 @@
             </select>
         </div>
         @endif
+
+        @php
+            $selectedTheme = old('invite_theme', $event?->inviteTheme()->value ?? \App\Enums\InviteTheme::default()->value);
+        @endphp
+        <div>
+            <p class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Invitation mood</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">This changes paper, ink, and the envelope on the guest link.</p>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                @foreach(\App\Enums\InviteTheme::cases() as $theme)
+                    <label class="relative cursor-pointer">
+                        <input type="radio" name="invite_theme" value="{{ $theme->value }}" class="peer sr-only" {{ $selectedTheme === $theme->value ? 'checked' : '' }}>
+                        <span class="flex h-full flex-col gap-2 rounded-xl border border-gray-200 p-3 transition peer-checked:border-brand-600 peer-checked:ring-2 peer-checked:ring-brand-600/20 dark:border-neutral-700">
+                            <span class="flex gap-1">
+                                @foreach($theme->swatches() as $hex)
+                                    <span class="h-6 w-6 rounded-full ring-1 ring-black/10" style="background: {{ $hex }}"></span>
+                                @endforeach
+                            </span>
+                            <span class="text-xs font-medium text-gray-800 dark:text-gray-200">{{ $theme->label() }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
 
         <div class="flex items-center gap-2">
             <input type="checkbox" name="rsvp_enabled" value="1" id="rsvp_enabled" {{ old('rsvp_enabled', $event?->settings['rsvp_enabled'] ?? true) ? 'checked' : '' }}>

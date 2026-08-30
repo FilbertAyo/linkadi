@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Enums\InviteTheme;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\GuestQrCodeService;
@@ -145,7 +146,11 @@ class EventInviteDetailsTest extends TestCase
             ->assertOk()
             ->assertDontSee('Master of ceremonies')
             ->assertDontSee('Dress code')
-            ->assertDontSee('Colors of the day');
+            ->assertDontSee('Colors of the day')
+            ->assertDontSee('The day')
+            ->assertDontSee('Program')
+            ->assertDontSee('You are seated')
+            ->assertDontSee('Seating');
     }
 
     public function test_send_off_uses_send_off_committee_label(): void
@@ -206,6 +211,278 @@ class EventInviteDetailsTest extends TestCase
         $this->assertSame('Navy and cream.', $event->dress_code_description);
     }
 
+    public function test_admin_can_store_host_note(): void
+    {
+        $note = 'We cannot wait to celebrate with you. Please come hungry and ready to dance.';
+
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'host_note' => $note,
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::first();
+        $this->assertNotNull($event);
+        $this->assertSame($note, $event->host_note);
+        $this->assertTrue($event->hasHostNote());
+    }
+
+    public function test_invitation_shows_host_note_when_set(): void
+    {
+        $note = 'Dear friends, we would be honoured to have you with us.';
+        [$inviteCode] = $this->publishedInvitation(['host_note' => $note]);
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee($note);
+    }
+
+    public function test_invitation_hides_host_note_when_empty(): void
+    {
+        $note = 'Dear friends, we would be honoured to have you with us.';
+        [$inviteCode] = $this->publishedInvitation();
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertDontSee($note);
+    }
+
+    public function test_invitation_shows_program_when_scheduled(): void
+    {
+        [$inviteCode, $event] = $this->publishedInvitation();
+
+        $event->story()->updateOrCreate(
+            ['event_id' => $event->id],
+            [
+                'program_schedule' => [
+                    ['time' => '3:00 PM', 'activity' => 'Arrival'],
+                    ['time' => '4:00 PM', 'activity' => 'Ceremony'],
+                ],
+            ]
+        );
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('Program')
+            ->assertSee('3:00 PM')
+            ->assertSee('Arrival')
+            ->assertSee('4:00 PM')
+            ->assertSee('Ceremony')
+            ->assertSeeInOrder(['You are invited', 'Program']);
+    }
+
+    public function test_invitation_hides_program_when_empty(): void
+    {
+        [$inviteCode] = $this->publishedInvitation();
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertDontSee('The day')
+            ->assertDontSee('Program');
+    }
+
+    public function test_invitation_shows_program_image_beside_timetable(): void
+    {
+        Storage::fake('public');
+
+        [$inviteCode, $event] = $this->publishedInvitation();
+
+        $path = UploadedFile::fake()->image('program.jpg')->store('event-programs', 'public');
+
+        $event->story()->updateOrCreate(
+            ['event_id' => $event->id],
+            [
+                'program_schedule' => [
+                    ['time' => '3:00 PM', 'activity' => 'Arrival'],
+                ],
+                'program_image_path' => $path,
+            ]
+        );
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('The day')
+            ->assertSee('Program')
+            ->assertSee('storage/'.$path, false)
+            ->assertSee('invite-program-layout--with-media', false);
+    }
+
+    public function test_invitation_hides_the_day_when_timetable_is_empty_even_with_image(): void
+    {
+        Storage::fake('public');
+
+        [$inviteCode, $event] = $this->publishedInvitation();
+
+        $path = UploadedFile::fake()->image('program.jpg')->store('event-programs', 'public');
+
+        $event->story()->updateOrCreate(
+            ['event_id' => $event->id],
+            [
+                'program_schedule' => [],
+                'program_image_path' => $path,
+            ]
+        );
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertDontSee('The day')
+            ->assertDontSee('Program')
+            ->assertDontSee('storage/'.$path, false);
+    }
+
+    public function test_admin_can_upload_program_image(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload());
+
+        $event = Event::first();
+
+        $this->actingAs($this->admin)->put(route('admin.events.story.update', $event), [
+            'program_schedule' => [
+                ['time' => '4:00 PM', 'activity' => 'Ceremony'],
+            ],
+            'program_image' => UploadedFile::fake()->image('program.jpg'),
+        ])->assertSessionHasNoErrors();
+
+        $event->refresh()->load('story');
+        $this->assertTrue($event->story->hasProgramImage());
+        Storage::disk('public')->assertExists($event->story->program_image_path);
+    }
+
+    public function test_invitation_shows_table_when_assigned(): void
+    {
+        [$inviteCode, $event, $guest] = $this->publishedInvitation();
+
+        $table = $event->tables()->create([
+            'name' => 'Jasmine',
+            'capacity' => 8,
+        ]);
+        $guest->update(['event_table_id' => $table->id]);
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('Seating')
+            ->assertSee('You are seated at Jasmine')
+            ->assertDontSee(', seat');
+    }
+
+    public function test_invitation_hides_seating_when_unassigned(): void
+    {
+        [$inviteCode] = $this->publishedInvitation();
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertDontSee('You are seated')
+            ->assertDontSee('Seating');
+    }
+
+    public function test_invitation_shows_seat_number_when_assigned(): void
+    {
+        [$inviteCode, $event, $guest] = $this->publishedInvitation();
+
+        $table = $event->tables()->create([
+            'name' => 'Jasmine',
+            'capacity' => 8,
+        ]);
+        $guest->update(['event_table_id' => $table->id]);
+        $guest->seat()->create([
+            'event_table_id' => $table->id,
+            'seat_number' => '7',
+        ]);
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('You are seated at Jasmine, seat 7');
+    }
+
+    public function test_story_save_drops_empty_program_rows(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload());
+
+        $event = Event::first();
+
+        $this->actingAs($this->admin)->put(route('admin.events.story.update', $event), [
+            'program_schedule' => [
+                ['time' => '4:00 PM', 'activity' => 'Ceremony'],
+                ['time' => '', 'activity' => ''],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $event->refresh()->load('story');
+        $this->assertCount(1, $event->story->program_schedule);
+        $this->assertSame('4:00 PM', $event->story->program_schedule[0]['time']);
+        $this->assertTrue($event->hasProgramSchedule());
+    }
+
+    public function test_settings_save_stores_invite_theme(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'invite_theme' => InviteTheme::IvoryGold->value,
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::query()->first();
+        $this->assertNotNull($event);
+        $this->assertSame(InviteTheme::IvoryGold->value, $event->settings['invite_theme']);
+        $this->assertTrue($event->isRsvpEnabled());
+        $this->assertSame(InviteTheme::IvoryGold, $event->inviteTheme());
+    }
+
+    public function test_invalid_invite_theme_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'invite_theme' => 'neon',
+        ]))->assertSessionHasErrors('invite_theme');
+
+        $this->assertSame(0, Event::query()->count());
+    }
+
+    public function test_update_merges_invite_theme_without_wiping_settings(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'invite_theme' => InviteTheme::IvoryGold->value,
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::query()->firstOrFail();
+        $event->update([
+            'settings' => array_merge($event->settings ?? [], ['custom_flag' => true]),
+        ]);
+
+        $this->actingAs($this->admin)->put(route('admin.events.update', $event), $this->ownerPayload([
+            'status' => EventStatus::Draft->value,
+            'invite_theme' => InviteTheme::GardenGreen->value,
+        ]))->assertSessionHasNoErrors();
+
+        $event->refresh();
+        $this->assertSame(InviteTheme::GardenGreen->value, $event->settings['invite_theme']);
+        $this->assertTrue($event->settings['custom_flag']);
+        $this->assertTrue($event->isRsvpEnabled());
+    }
+
+    public function test_invitation_includes_chosen_theme_attribute(): void
+    {
+        [$inviteCode] = $this->publishedInvitation([
+            'invite_theme' => InviteTheme::IvoryGold->value,
+        ]);
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('data-invite-theme="ivory_gold"', false);
+    }
+
+    public function test_missing_invite_theme_renders_burgundy(): void
+    {
+        [$inviteCode, $event] = $this->publishedInvitation();
+
+        $event->update([
+            'settings' => ['rsvp_enabled' => true],
+        ]);
+
+        $this->assertSame(InviteTheme::Burgundy, $event->fresh()->inviteTheme());
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('data-invite-theme="burgundy"', false);
+    }
+
     public function test_map_embed_url_uses_the_maps_query(): void
     {
         $event = new Event([
@@ -220,6 +497,30 @@ class EventInviteDetailsTest extends TestCase
         $this->assertNotNull($embed);
         $this->assertStringContainsString('output=embed', $embed);
         $this->assertStringContainsString('Hyatt', $embed);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{0: string, 1: Event, 2: \App\Models\Guest}
+     */
+    protected function publishedInvitation(array $payload = []): array
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload($payload));
+
+        $event = Event::query()->firstOrFail();
+        $event->update(['status' => EventStatus::Published]);
+
+        $guest = $event->guests()->create([
+            'full_name' => 'Honoured Guest',
+            'guest_category' => 'Double',
+        ]);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        return [$result['invite_code'], $event->fresh(), $guest->fresh()];
     }
 
     /**
