@@ -1,6 +1,6 @@
 <header class="invite-hero {{ $event->poster_url ? 'invite-hero-has-media' : 'invite-hero-empty' }}">
     @if($event->poster_url)
-        <x-event-poster :event="$event" class="invite-hero-media" />
+        <x-event-poster :event="$event" class="invite-hero-media" preload="metadata" />
     @else
         <img src="{{ $event->invite_icon_url }}" alt="" class="invite-hero-fallback">
     @endif

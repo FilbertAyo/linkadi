@@ -21,11 +21,13 @@
         <img class="invite-envelope__pattern invite-envelope__pattern--top"
              src="{{ $envelopeAsset('top-pattern') }}"
              alt=""
-             aria-hidden="true">
+             aria-hidden="true"
+             decoding="async">
         <img class="invite-envelope__pattern invite-envelope__pattern--bottom"
              src="{{ $envelopeAsset('bottom-pattern') }}"
              alt=""
-             aria-hidden="true">
+             aria-hidden="true"
+             decoding="async">
         <span class="invite-envelope__names">
             @if($isCouple)
                 <span class="invite-envelope__name">{{ $event->groom_name }}</span>
@@ -47,6 +49,8 @@
         <img class="invite-envelope__seal"
              src="{{ $envelopeAsset('wax-seal') }}"
              alt=""
-             aria-hidden="true">
+             aria-hidden="true"
+             decoding="async"
+             fetchpriority="high">
     </span>
 </button>

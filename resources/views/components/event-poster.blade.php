@@ -1,4 +1,4 @@
-@props(['event', 'alt' => null])
+@props(['event', 'alt' => null, 'preload' => 'auto'])
 
 @if($event->poster_url)
     @if($event->posterIsVideo())
@@ -9,7 +9,7 @@
                loop
                muted
                playsinline
-               preload="auto"
+               preload="{{ $preload }}"
                disablepictureinpicture
                tabindex="-1"
                aria-hidden="true"></video>

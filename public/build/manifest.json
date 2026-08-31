@@ -3,6 +3,11 @@
     "file": "assets/landing-BhPcisoa.js",
     "name": "landing"
   },
+  "_leaflet-src-CjPBq9Bq.js": {
+    "file": "assets/leaflet-src-CjPBq9Bq.js",
+    "name": "leaflet-src",
+    "isDynamicEntry": true
+  },
   "node_modules/leaflet/dist/images/layers-2x.png": {
     "file": "assets/layers-2x-Bpkbi35X.png",
     "src": "node_modules/leaflet/dist/images/layers-2x.png"
@@ -15,8 +20,12 @@
     "file": "assets/marker-icon-hN30_KVU.png",
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
+  "node_modules/leaflet/dist/leaflet.css": {
+    "file": "assets/leaflet-CG6DamIu.css",
+    "src": "node_modules/leaflet/dist/leaflet.css"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-CWP4lukx.css",
+    "file": "assets/app-DJe3wpfb.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -43,17 +52,12 @@
     ]
   },
   "resources/js/invite-map.js": {
-    "file": "assets/invite-map-Dr0NkbdB.js",
+    "file": "assets/invite-map-lmqUv485.js",
     "name": "invite-map",
     "src": "resources/js/invite-map.js",
     "isEntry": true,
-    "css": [
-      "assets/invite-map-CG6DamIu.css"
-    ],
-    "assets": [
-      "assets/layers-BWBAp2CZ.png",
-      "assets/layers-2x-Bpkbi35X.png",
-      "assets/marker-icon-hN30_KVU.png"
+    "dynamicImports": [
+      "_leaflet-src-CjPBq9Bq.js"
     ]
   },
   "resources/js/landing-page.js": {

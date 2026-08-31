@@ -23,7 +23,7 @@ class EventInvitationService
 
     public function buildSmsShortUrl(string $inviteCode): string
     {
-        return $this->smsLinkBaseUrl().'/g/'.$inviteCode;
+        return $this->smsLinkBaseUrl().'/g/'.$inviteCode.'?from=sms';
     }
 
     public function localSmsUrlError(?string $url = null): ?string

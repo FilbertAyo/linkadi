@@ -19,7 +19,7 @@ class InvitationController extends Controller
         protected GuestQrCodeService $qrCodeService
     ) {}
 
-    public function showByCode(string $inviteCode)
+    public function showByCode(Request $request, string $inviteCode)
     {
         $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
 
@@ -45,6 +45,7 @@ class InvitationController extends Controller
                 'guest' => $guest,
                 'inviteCode' => strtoupper($inviteCode),
                 'token' => null,
+                'fastReveal' => $request->query('from') === 'sms',
             ])
             ->header('Cache-Control', 'private, max-age=0, must-revalidate');
     }

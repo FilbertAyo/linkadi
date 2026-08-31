@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" data-invite-theme="{{ $event->inviteTheme()->value }}" data-invite-boot-key="{{ $inviteCode ?? $guest->uuid }}">
+<html lang="en"
+      data-invite-theme="{{ $event->inviteTheme()->value }}"
+      data-invite-boot-key="{{ $inviteCode ?? $guest->uuid }}"
+      @if(! empty($fastReveal)) data-invite-fast-reveal="1" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,18 +11,29 @@
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" />
-    @vite(['resources/css/app.css', 'resources/js/invite-map.js'])
+    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap">
+    <link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet"></noscript>
+    @vite(['resources/css/app.css'])
     <script>
         (() => {
-            const key = document.documentElement.getAttribute('data-invite-boot-key');
+            const root = document.documentElement;
+            const key = root.getAttribute('data-invite-boot-key');
+            const fastReveal = root.hasAttribute('data-invite-fast-reveal');
+
             try {
                 if (key && sessionStorage.getItem('linkadi:invite-ready:' + key) === '1') {
-                    document.documentElement.classList.add('invite-sealed');
+                    root.classList.add('invite-sealed');
                     return;
                 }
             } catch (_) {}
-            document.documentElement.classList.add('invite-booting');
+
+            if (fastReveal) {
+                root.classList.add('invite-sealed');
+                return;
+            }
+
+            root.classList.add('invite-booting');
         })();
     </script>
     <style>
@@ -38,10 +52,18 @@
             inset: 0;
             z-index: 81;
             background:
-                radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--invite-accent) 38%, transparent), transparent 54%),
-                linear-gradient(180deg, var(--invite-boot-from) 0%, var(--invite-boot-mid) 48%, var(--invite-boot-to) 100%);
+                radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--invite-accent) 52%, transparent), transparent 58%),
+                linear-gradient(180deg,
+                    color-mix(in srgb, var(--invite-boot-from) 72%, transparent) 0%,
+                    color-mix(in srgb, var(--invite-boot-mid) 68%, transparent) 48%,
+                    color-mix(in srgb, var(--invite-boot-to) 75%, transparent) 100%);
+            backdrop-filter: blur(2px);
         }
         .invite-envelope { position: fixed; inset: 0; z-index: 80; background: var(--invite-accent-deep); }
+        html[data-invite-fast-reveal="1"].invite-sealed .invite-envelope {
+            background:
+                radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--invite-accent) 42%, var(--invite-accent-deep)) 0%, var(--invite-accent-deep) 58%, var(--invite-boot-from) 100%);
+        }
     </style>
     <noscript>
         <style>
@@ -111,5 +133,6 @@
     @endif
 
     @include('public.invitation.partials.scripts')
+    @vite(['resources/js/invite-map.js'])
 </body>
 </html>

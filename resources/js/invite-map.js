@@ -1,16 +1,8 @@
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { startInviteReveal } from './invite-reveal';
 
 let started = false;
 
-const startInviteMap = () => {
-    if (started) {
-        return;
-    }
-
-    started = true;
-
+const startInviteMap = async () => {
     const el = document.getElementById('invite-venue-map');
 
     if (!el) {
@@ -22,6 +14,11 @@ const startInviteMap = () => {
     if (!query) {
         return;
     }
+
+    const [{ default: L }, _] = await Promise.all([
+        import('leaflet'),
+        import('leaflet/dist/leaflet.css'),
+    ]);
 
     const map = L.map(el, {
         scrollWheelZoom: false,
@@ -68,8 +65,38 @@ const startInviteMap = () => {
 };
 
 const startInviteEnhancements = () => {
-    startInviteMap();
+    if (started) {
+        return;
+    }
+
+    started = true;
+
     startInviteReveal();
+
+    const mapEl = document.getElementById('invite-venue-map');
+
+    if (!mapEl) {
+        return;
+    }
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((entry) => entry.isIntersecting)) {
+                    return;
+                }
+
+                observer.disconnect();
+                startInviteMap();
+            },
+            { rootMargin: '120px 0px' },
+        );
+
+        observer.observe(mapEl);
+        return;
+    }
+
+    startInviteMap();
 };
 
 if (
@@ -79,5 +106,5 @@ if (
     startInviteEnhancements();
 } else {
     window.addEventListener('invite-ready', startInviteEnhancements, { once: true });
-    window.setTimeout(startInviteEnhancements, 5000);
+    window.setTimeout(startInviteEnhancements, 3500);
 }

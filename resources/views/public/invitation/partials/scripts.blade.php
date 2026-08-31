@@ -284,6 +284,7 @@
         const key = root.getAttribute('data-invite-boot-key');
         const storageKey = key ? 'linkadi:invite-ready:' + key : '';
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fastReveal = root.hasAttribute('data-invite-fast-reveal');
         let prepared = false;
         let opened = false;
 
@@ -308,7 +309,7 @@
             }
 
             boot.classList.add('is-leaving');
-            window.setTimeout(seal, 450);
+            window.setTimeout(seal, 350);
         };
 
         const openInvitation = () => {
@@ -328,11 +329,20 @@
                 return;
             }
 
+            if (fastReveal) {
+                envelope.classList.add('is-opening');
+                window.setTimeout(() => {
+                    envelope.classList.add('is-leaving');
+                    window.setTimeout(reveal, 320);
+                }, 420);
+                return;
+            }
+
             envelope.classList.add('is-opening');
             window.setTimeout(() => {
                 envelope.classList.add('is-leaving');
-                window.setTimeout(reveal, 550);
-            }, 3000);
+                window.setTimeout(reveal, 420);
+            }, 1200);
         };
 
         if (envelope) {
@@ -346,13 +356,19 @@
             return;
         }
 
+        if (fastReveal) {
+            showEnvelope();
+            window.setTimeout(openInvitation, reduced ? 120 : 280);
+            return;
+        }
+
         if (root.classList.contains('invite-sealed') || !boot) {
             showEnvelope();
             return;
         }
 
-        window.setTimeout(showEnvelope, reduced ? 400 : 2300);
-        window.setTimeout(showEnvelope, 4000);
+        window.setTimeout(showEnvelope, reduced ? 300 : 900);
+        window.setTimeout(showEnvelope, 1800);
     })();
 </script>
 
