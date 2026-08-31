@@ -86,6 +86,7 @@ class EventVerificationTest extends TestCase
         $response->assertSee('data-invite-envelope', false);
         $response->assertSee('images/invite-envelope/wax-seal', false);
         $response->assertSee('invite-envelope__headline', false);
+        $response->assertSee('Tap to open');
         $response->assertSee('John');
         $response->assertSee('Jane');
         $response->assertSee('Save');

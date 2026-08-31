@@ -43,6 +43,7 @@
             </span>
             <span class="invite-envelope__when">{{ $envelopeDate }}</span>
         </span>
+        <span class="invite-envelope__hint">Tap to open</span>
         <img class="invite-envelope__seal"
              src="{{ $envelopeAsset('wax-seal') }}"
              alt=""

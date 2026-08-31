@@ -998,7 +998,8 @@ html.invite-sealed .invite-pass-jump {
 .invite-envelope__seal,
 .invite-envelope__headline,
 .invite-envelope__names,
-.invite-envelope__footer {
+.invite-envelope__footer,
+.invite-envelope__hint {
     pointer-events: none;
     user-select: none;
 }
@@ -1124,6 +1125,22 @@ html.invite-sealed .invite-pass-jump {
     color: var(--invite-envelope-gold);
 }
 
+.invite-envelope__hint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(clamp(2.45rem, 7vw, 3.9rem) + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    transform: translateX(-50%);
+    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--invite-envelope-ink) 78%, transparent);
+    white-space: nowrap;
+    animation: invite-envelope-hint 2.6s ease-in-out infinite;
+}
+
 .invite-envelope__seal {
     position: absolute;
     left: 50%;
@@ -1159,6 +1176,10 @@ html.invite-sealed .invite-pass-jump {
 
 .invite-envelope.is-opening .invite-envelope__footer {
     animation: invite-envelope-date 0.85s cubic-bezier(0.22, 0.61, 0.36, 1) 1.1s forwards;
+}
+
+.invite-envelope.is-opening .invite-envelope__hint {
+    animation: invite-envelope-hint-leave 0.7s ease 1.05s forwards;
 }
 
 .invite-envelope.is-opening .invite-envelope__flap--top {
@@ -1215,6 +1236,22 @@ html.invite-sealed .invite-pass-jump {
     to {
         transform: translate(-50%, calc(-50% + 1.1rem));
         opacity: 0;
+    }
+}
+
+@keyframes invite-envelope-hint {
+    0%, 100% {
+        opacity: 0.52;
+    }
+    50% {
+        opacity: 0.92;
+    }
+}
+
+@keyframes invite-envelope-hint-leave {
+    to {
+        opacity: 0;
+        transform: translateX(-50%) translateY(0.55rem);
     }
 }
 
@@ -1365,9 +1402,14 @@ html.invite-sealed .invite-pass-jump {
     .invite-envelope.is-opening .invite-envelope__pattern--bottom,
     .invite-envelope.is-opening .invite-envelope__names,
     .invite-envelope.is-opening .invite-envelope__footer,
+    .invite-envelope.is-opening .invite-envelope__hint,
     .invite-envelope.is-opening .invite-envelope__flap--top,
     .invite-envelope.is-opening .invite-envelope__flap--bottom {
         animation: none;
+    }
+    .invite-envelope__hint {
+        animation: none;
+        opacity: 0.78;
     }
     .invite-program__dot--lead {
         animation: none;
