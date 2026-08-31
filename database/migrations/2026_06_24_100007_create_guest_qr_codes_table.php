@@ -11,7 +11,9 @@ return new class extends Migration
         Schema::create('guest_qr_codes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('guest_id')->constrained()->cascadeOnDelete();
+            $table->string('invite_code', 12)->nullable()->unique();
             $table->string('token_hash');
+            $table->text('token_encrypted')->nullable();
             $table->string('qr_image_path')->nullable();
             $table->timestamp('generated_at');
             $table->timestamp('revoked_at')->nullable();

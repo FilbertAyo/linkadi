@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('person_label')->default('Honoree Name');
             $table->string('person_hint')->nullable();
             $table->string('honoree_label')->default('Honoree');
+            $table->string('committee_label')->nullable();
             $table->boolean('uses_gold_accent')->default(false);
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->boolean('is_active')->default(true);

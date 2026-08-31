@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('guest_id')->constrained()->cascadeOnDelete();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->timestamp('checked_in_at');
+            $table->unsignedTinyInteger('arrived_count')->default(1);
             $table->foreignId('checked_in_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('scanner_device')->nullable();
             $table->boolean('is_manual_override')->default(false);

@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('full_name');
             $table->string('phone')->nullable();
             $table->string('guest_category')->nullable();
+            $table->unsignedTinyInteger('party_size')->default(1);
             $table->string('vip_category')->nullable();
             $table->text('notes')->nullable();
             $table->string('payment_status')->default('unpaid');

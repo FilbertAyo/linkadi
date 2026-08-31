@@ -60,6 +60,7 @@ return new class extends Migration
             $table->string('payment_method', 50)->nullable();
             $table->string('payment_reference')->nullable()
                 ->comment('Stripe/PayPal transaction ID');
+            $table->string('zenopay_order_id', 36)->nullable()->unique();
             $table->timestamp('paid_at')->nullable();
             
             // Shipping and notes

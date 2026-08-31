@@ -14,6 +14,7 @@ return new class extends Migration
             $table->text('couple_story')->nullable();
             $table->json('timeline')->nullable();
             $table->json('program_schedule')->nullable();
+            $table->string('program_image_path')->nullable();
             $table->timestamps();
         });
     }
