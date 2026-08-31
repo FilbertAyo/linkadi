@@ -8,7 +8,7 @@
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/invite-map.js'])
     <script>
         (() => {
@@ -41,7 +41,7 @@
                 radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--invite-accent) 38%, transparent), transparent 54%),
                 linear-gradient(180deg, var(--invite-boot-from) 0%, var(--invite-boot-mid) 48%, var(--invite-boot-to) 100%);
         }
-        .invite-envelope { position: fixed; inset: 0; z-index: 80; background: var(--invite-envelope-paper); }
+        .invite-envelope { position: fixed; inset: 0; z-index: 80; background: var(--invite-accent-deep); }
     </style>
     <noscript>
         <style>

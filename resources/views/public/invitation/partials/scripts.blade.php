@@ -331,8 +331,8 @@
             envelope.classList.add('is-opening');
             window.setTimeout(() => {
                 envelope.classList.add('is-leaving');
-                window.setTimeout(reveal, 380);
-            }, 720);
+                window.setTimeout(reveal, 550);
+            }, 3000);
         };
 
         if (envelope) {
