@@ -1,0 +1,58 @@
+name: Deploy Linkadi
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linkadi-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Bestcom
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/linkadi_deploy"
+          chmod 600 "$HOME/.ssh/linkadi_deploy"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Deploy requested commit
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -Eeuo pipefail
+          ssh \
+            -i "$HOME/.ssh/linkadi_deploy" \
+            -p "$SSH_PORT" \
+            -o BatchMode=yes \
+            "$SSH_USER@$SSH_HOST" \
+            "bash -s -- '$GITHUB_SHA'" <<'REMOTE_SCRIPT'
+          set -Eeuo pipefail
+
+          TARGET_SHA="$1"
+          PROJECT_DIR="$HOME/linkadi-web"
+
+          cd "$PROJECT_DIR"
+          git fetch --prune origin main
+          git cat-file -e "${TARGET_SHA}^{commit}"
+          git show "${TARGET_SHA}:bin/deploy-production.sh" |
+            bash -s -- "$TARGET_SHA"
+          REMOTE_SCRIPT
