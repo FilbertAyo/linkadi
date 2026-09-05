@@ -356,6 +356,12 @@
             return;
         }
 
+        if (fastReveal) {
+            showEnvelope();
+            window.setTimeout(openInvitation, reduced ? 120 : 280);
+            return;
+        }
+
         if (root.classList.contains('invite-sealed') || !boot) {
             showEnvelope();
             return;
