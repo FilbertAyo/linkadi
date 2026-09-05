@@ -6,7 +6,7 @@
     'image',
     'imageAlt',
     'imageSide' => 'right',
-    'imageClass' => 'w-full rounded-2xl object-cover shadow-xl',
+    'imageClass' => 'w-full object-contain',
 ])
 
 <section class="py-16 md:py-24">

@@ -32,22 +32,20 @@ Linkadi | NFC Digital Cards & Profiles
     </x-landing.hero>
     <x-landing.stats />
 
-    <div class="section-muted">
-        <x-landing.content-block
-            tagline="Digital Profile"
-            title="One Profile, Endless Connections"
-            description="Create your digital identity once with all your contact information, social links, and professional details. Share it instantly with anyone who taps your NFC card or scans your QR code."
-            :features="[
-                'Update your profile anytime',
-                'No need to reprogram your card',
-                'Control your privacy settings',
-            ]"
-            :image="asset('images/hero.jpg')"
-            image-alt="Linkadi NFC card sharing a digital profile"
-            image-side="left"
-            image-class="w-full max-h-[420px] rounded-2xl object-contain drop-shadow-2xl"
-        />
-    </div>
+    <x-landing.content-block
+        tagline="Digital Profile"
+        title="One Profile, Endless Connections"
+        description="Create your digital identity once with all your contact information, social links, and professional details. Share it instantly with anyone who taps your NFC card or scans your QR code."
+        :features="[
+            'Update your profile anytime',
+            'No need to reprogram your card',
+            'Control your privacy settings',
+        ]"
+        :image="asset('images/hero.jpg')"
+        image-alt="Linkadi NFC card sharing a digital profile"
+        image-side="left"
+        image-class="w-full max-h-[420px] object-contain"
+    />
 
     <x-landing.how-it-works />
     <x-landing.pricing :packages="$packages" />
