@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PaymentStatus;
 use App\Enums\VipCategory;
 use App\Support\LandingCache;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -74,6 +75,21 @@ class Guest extends Model
         $normalized = strtolower(trim((string) $category));
 
         return $normalized === 'double' ? 2 : 1;
+    }
+
+    /**
+     * Count invited people. Double guest categories count as two, even if party_size is stale.
+     */
+    public static function invitedHeadcount(?Builder $query = null): int
+    {
+        $query ??= static::query();
+
+        return (int) $query
+            ->toBase()
+            ->selectRaw('guest_category, COUNT(*) as total')
+            ->groupBy('guest_category')
+            ->get()
+            ->sum(fn ($row) => (int) $row->total * static::partySizeFor($row->guest_category));
     }
 
     public function getRouteKeyName(): string

@@ -110,9 +110,9 @@ class EventsController extends Controller
         }
 
         if (Schema::hasTable('guests')) {
-            $guestCount = (int) Guest::query()
-                ->whereHas('event', fn ($query) => $query->notSample())
-                ->sum('party_size');
+            $guestCount = Guest::invitedHeadcount(
+                Guest::query()->whereHas('event', fn ($query) => $query->notSample())
+            );
         }
 
         return [

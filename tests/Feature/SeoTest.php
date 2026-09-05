@@ -7,6 +7,7 @@ use App\Enums\EventType;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SeoTest extends TestCase
@@ -72,7 +73,8 @@ class SeoTest extends TestCase
         ]);
 
         $event->guests()->create(['full_name' => 'Guest One']);
-        $event->guests()->create(['full_name' => 'Guest Two', 'guest_category' => 'Double']);
+        $double = $event->guests()->create(['full_name' => 'Guest Two', 'guest_category' => 'Double']);
+        DB::table('guests')->where('id', $double->id)->update(['party_size' => 1]);
 
         $sample = Event::create([
             'user_id' => $user->id,
