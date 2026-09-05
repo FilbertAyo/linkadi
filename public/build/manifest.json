@@ -25,7 +25,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DJe3wpfb.css",
+    "file": "assets/app-BcAqt7EZ.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -34,7 +34,7 @@
     ]
   },
   "resources/css/landing.css": {
-    "file": "assets/landing-ChUa0wqK.css",
+    "file": "assets/landing-BVhr-UK3.css",
     "src": "resources/css/landing.css",
     "isEntry": true,
     "name": "landing",

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Guest;
 use App\Models\SampleInvitation;
 use App\Support\LandingCache;
 use Illuminate\Support\Collection;
@@ -20,6 +21,7 @@ class EventsController extends Controller
         return view('events', [
             'sampleDemo' => $this->remember(LandingCache::SAMPLE_DEMO, fn () => $this->sampleDemo()),
             'showcaseEvents' => $this->remember(LandingCache::SHOWCASE_EVENTS, fn () => $this->showcaseEvents()),
+            'stats' => $this->remember(LandingCache::STATS, fn () => $this->landingStats()),
         ]);
     }
 
@@ -93,6 +95,48 @@ class EventsController extends Controller
         }
 
         return $text->limit(220)->toString();
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string}>
+     */
+    protected function landingStats(): array
+    {
+        $eventCount = 0;
+        $guestCount = 0;
+
+        if (Schema::hasTable('events')) {
+            $eventCount = Event::query()->notSample()->count();
+        }
+
+        if (Schema::hasTable('guests')) {
+            $guestCount = (int) Guest::query()
+                ->whereHas('event', fn ($query) => $query->notSample())
+                ->sum('party_size');
+        }
+
+        return [
+            [
+                'value' => $this->formatStatCount($eventCount),
+                'label' => 'Events Hosted',
+                'description' => 'Weddings, send-offs & celebrations',
+            ],
+            [
+                'value' => $this->formatStatCount($guestCount),
+                'label' => 'Invitations',
+                'description' => 'Guests invited across all events',
+            ],
+            [
+                'value' => '24/7',
+                'label' => 'Active Support',
+                'description' => 'Always here when you need us',
+            ],
+        ];
+    }
+
+    protected function formatStatCount(int $count): string
+    {
+        return number_format($count).'+';
     }
 
     /**

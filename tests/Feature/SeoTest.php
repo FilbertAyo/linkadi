@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Models\Event;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,6 +31,11 @@ class SeoTest extends TestCase
             ->assertSee('Your event, beautifully online.', false)
             ->assertSee('You Celebrate. We Connect', false)
             ->assertSee('"slogan":"You Celebrate. We Connect"', false)
+            ->assertSee('Events Hosted', false)
+            ->assertSee('Invitations', false)
+            ->assertSee('Guests invited across all events', false)
+            ->assertSee('24/7', false)
+            ->assertSee('Active Support', false)
             ->assertSee('Send Test Card', false)
             ->assertSee('send-test-card-modal', false)
             ->assertSee('data-sample-card-demo', false)
@@ -45,6 +54,48 @@ class SeoTest extends TestCase
             ->assertSee('Request Package', false)
             ->assertSee('request-package-modal', false)
             ->assertDontSee('id="how-it-works"', false);
+    }
+
+    public function test_homepage_stats_count_real_events_and_guests(): void
+    {
+        $user = User::factory()->create();
+
+        $event = Event::create([
+            'user_id' => $user->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Amina & Juma Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar es Salaam',
+            'status' => EventStatus::Published,
+        ]);
+
+        $event->guests()->create(['full_name' => 'Guest One']);
+        $event->guests()->create(['full_name' => 'Guest Two', 'guest_category' => 'Double']);
+
+        $sample = Event::create([
+            'user_id' => $user->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Sample',
+            'groom_name' => 'Wedding',
+            'title' => 'Sample Wedding',
+            'event_date' => now()->addYear(),
+            'venue' => 'Dar es Salaam',
+            'status' => EventStatus::Published,
+            'is_sample' => true,
+        ]);
+        $sample->guests()->create(['full_name' => 'Sample Guest']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('1+', false)
+            ->assertSee('3+', false)
+            ->assertSee('Events Hosted', false)
+            ->assertSee('Invitations', false)
+            ->assertSee('24/7', false)
+            ->assertSee('Active Support', false)
+            ->assertDontSee('2+', false);
     }
 
     public function test_robots_txt_points_to_sitemap_and_hides_private_areas(): void

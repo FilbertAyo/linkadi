@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PaymentStatus;
 use App\Enums\VipCategory;
+use App\Support\LandingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,6 +60,9 @@ class Guest extends Model
         static::saving(function (Guest $guest) {
             $guest->party_size = static::partySizeFor($guest->guest_category);
         });
+
+        static::saved(fn () => LandingCache::forget());
+        static::deleted(fn () => LandingCache::forget());
 
         static::deleting(function (Guest $guest) {
             $guest->contribution()->delete();

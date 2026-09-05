@@ -10,9 +10,12 @@ class LandingCache
 
     public const SHOWCASE_EVENTS = 'landing.showcase-events';
 
+    public const STATS = 'landing.stats';
+
     public static function forget(): void
     {
         Cache::forget(self::SAMPLE_DEMO);
         Cache::forget(self::SHOWCASE_EVENTS);
+        Cache::forget(self::STATS);
     }
 }

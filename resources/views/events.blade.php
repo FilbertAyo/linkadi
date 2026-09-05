@@ -139,11 +139,7 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
         </div>
     </section>
 
-    <section class="bg-brand-600 py-8 md:py-10">
-        <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-            <x-brand-motto class="text-base text-white sm:text-lg" />
-        </div>
-    </section>
+    <x-landing.stats-grid :stats="$stats" />
 
     <section class="py-16 md:py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
