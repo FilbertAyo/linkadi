@@ -20,7 +20,7 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             color: #111111;
         }
-        a { color: #8e1616; text-decoration: none; }
+        a { color: #7d0a0a; text-decoration: none; }
         a:hover { text-decoration: underline; }
         .email-body h1, .email-body h2 {
             color: #111111;
@@ -39,7 +39,7 @@
         .email-body p:last-child { margin-bottom: 0; }
         .cta-button {
             display: inline-block;
-            background-color: #8e1616;
+            background-color: #7d0a0a;
             color: #ffffff !important;
             text-decoration: none !important;
             padding: 12px 24px;
@@ -52,11 +52,11 @@
         .cta-button-outline {
             display: inline-block;
             background-color: #ffffff;
-            color: #8e1616 !important;
+            color: #7d0a0a !important;
             text-decoration: none !important;
             padding: 11px 23px;
             border-radius: 8px;
-            border: 1px solid #8e1616;
+            border: 1px solid #7d0a0a;
             font-weight: 600;
             font-size: 14px;
             line-height: 1.4;
@@ -72,7 +72,7 @@
         .panel-accent {
             background-color: #fafafa;
             border: 1px solid #eeeeee;
-            border-left: 3px solid #8e1616;
+            border-left: 3px solid #7d0a0a;
             border-radius: 8px;
             padding: 20px 22px;
             margin: 24px 0;
@@ -124,7 +124,7 @@
         }
         .fallback-link {
             word-break: break-all;
-            color: #8e1616;
+            color: #7d0a0a;
             font-size: 13px;
             line-height: 1.6;
         }
@@ -162,7 +162,7 @@
             <td class="email-wrapper" align="center" style="padding: 40px 16px;">
                 <table role="presentation" class="email-card" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width: 560px; max-width: 560px; background-color: #ffffff; border-radius: 12px; overflow: hidden;">
                     <tr>
-                        <td bgcolor="#8e1616" style="height: 4px; line-height: 4px; font-size: 0;">&nbsp;</td>
+                        <td bgcolor="#7d0a0a" style="height: 4px; line-height: 4px; font-size: 0;">&nbsp;</td>
                     </tr>
                     <tr>
                         <td class="email-pad" align="center" style="padding: 28px 40px 0 40px;">

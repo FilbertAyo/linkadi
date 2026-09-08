@@ -180,9 +180,9 @@
 }
 
 .auth-input:focus {
-    border-color: #8e1616;
+    border-color: #7d0a0a;
     outline: none;
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(142 22 22 / 0.35);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(125 10 10 / 0.35);
 }
 
 .auth-phone-field {
@@ -226,9 +226,9 @@
 }
 
 .auth-phone-input:focus {
-    border-color: #8e1616;
+    border-color: #7d0a0a;
     outline: none;
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(142 22 22 / 0.35);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(125 10 10 / 0.35);
 }
 
 
@@ -244,10 +244,10 @@ html[data-invite-theme] {
     --invite-card: #ffffff;
     --invite-ink: #1f2937;
     --invite-muted: #6b7280;
-    --invite-accent: #8e1616;
+    --invite-accent: #7d0a0a;
     --invite-accent-deep: #4a0b0b;
     --invite-accent-soft: #f3e4e4;
-    --invite-hero-from: #8e1616;
+    --invite-hero-from: #7d0a0a;
     --invite-hero-to: #4a0b0b;
     --invite-hero-media: #160808;
     --invite-envelope-paper: #f2efe9;

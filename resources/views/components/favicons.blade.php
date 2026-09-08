@@ -4,5 +4,5 @@
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ asset('site.webmanifest') }}">
-<meta name="theme-color" content="#8e1616">
-<meta name="msapplication-TileColor" content="#8e1616">
+<meta name="theme-color" content="#7d0a0a">
+<meta name="msapplication-TileColor" content="#7d0a0a">

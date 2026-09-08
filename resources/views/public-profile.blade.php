@@ -59,14 +59,14 @@
     
     <!-- Primary Color Styles -->
     <style>
-        .primary-color { color: #8e1616; }
-        .primary-bg { background-color: #8e1616; }
+        .primary-color { color: #7d0a0a; }
+        .primary-bg { background-color: #7d0a0a; }
         .primary-bg-hover:hover { background-color: #b01e1e; }
-        .primary-hover:hover { color: #8e1616; }
-        .primary-border { border-color: #8e1616; }
-        .primary-gradient { background: linear-gradient(to right, #8e1616, #b01e1e); }
+        .primary-hover:hover { color: #7d0a0a; }
+        .primary-border { border-color: #7d0a0a; }
+        .primary-gradient { background: linear-gradient(to right, #7d0a0a, #b01e1e); }
         .primary-avatar-bg { background-color: #f8d7d7; }
-        .group:hover .primary-color-hover { color: #8e1616; }
+        .group:hover .primary-color-hover { color: #7d0a0a; }
         
         @media (prefers-color-scheme: dark) {
             .primary-hover:hover { color: #d13535; }

@@ -26,7 +26,7 @@ export default {
                     300: '#fca5a5',
                     400: '#f87171',
                     500: '#ef4444',
-                    600: '#8e1616', // Main brand color
+                    600: '#7d0a0a', // Main brand color
                     700: '#7a1212',
                     800: '#6a0f0f',
                     900: '#5a0d0d',

@@ -47,7 +47,7 @@
             type: 'doughnut',
             data: {
                 labels: @json($analytics['by_category']->pluck('category')),
-                datasets: [{ data: @json($analytics['by_category']->pluck('total')), backgroundColor: ['#8e1616','#c44','#e88','#fbb','#ddd'] }]
+                datasets: [{ data: @json($analytics['by_category']->pluck('total')), backgroundColor: ['#7d0a0a','#c44','#e88','#fbb','#ddd'] }]
             }
         });
     </script>

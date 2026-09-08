@@ -92,7 +92,7 @@
     width: 100%;
     flex-shrink: 0;
     overflow: hidden;
-    background: linear-gradient(to bottom right, #8e1616, #4a0b0b);
+    background: linear-gradient(to bottom right, #7d0a0a, #4a0b0b);
 }
 
 .sample-invite-image img,
@@ -175,8 +175,8 @@
 
 .sample-invite-action:hover,
 .sample-invite-action:focus-visible {
-    background: rgb(142 22 22 / 0.08);
-    color: #8e1616;
+    background: rgb(125 10 10 / 0.08);
+    color: #7d0a0a;
     outline: none;
 }
 
@@ -191,8 +191,8 @@
 }
 
 .sample-invite-action[data-copied] {
-    color: #8e1616;
-    background: rgb(142 22 22 / 0.08);
+    color: #7d0a0a;
+    background: rgb(125 10 10 / 0.08);
 }
 
 .sample-card-demo {
@@ -205,7 +205,7 @@
     border-radius: 2.15rem;
     border: 3px solid #111827;
     background: #0b0b0b;
-    box-shadow: 0 25px 50px -12px rgb(142 22 22 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.08);
+    box-shadow: 0 25px 50px -12px rgb(125 10 10 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 .dark .sample-phone {
@@ -295,7 +295,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 0.45rem;
-    background: #8e1616;
+    background: #7d0a0a;
     font-size: 0.7rem;
     font-weight: 700;
     color: #fff;
@@ -308,7 +308,7 @@
     width: 1.1rem;
     height: 1.1rem;
     border-radius: 9999px;
-    background: rgb(142 22 22 / 0.2);
+    background: rgb(125 10 10 / 0.2);
     opacity: 0;
     transform: scale(0.4);
 }
@@ -779,7 +779,7 @@
     }
     50% {
         transform: scale(1.025);
-        box-shadow: 0 14px 28px rgb(142 22 22 / 0.28);
+        box-shadow: 0 14px 28px rgb(125 10 10 / 0.28);
     }
 }
 
@@ -850,7 +850,7 @@
     transform: translate(-50%, -50%);
     white-space: nowrap;
     border-radius: 9999px;
-    background-color: #8e1616;
+    background-color: #7d0a0a;
     padding: 0.25rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 600;
@@ -859,16 +859,16 @@
 }
 
 .dark .pricing-badge {
-    background-color: #8e1616;
+    background-color: #7d0a0a;
     color: #fff;
 }
 
 .pricing-card-featured {
-    border-color: #8e1616;
+    border-color: #7d0a0a;
 }
 
 .dark .pricing-card-featured {
-    border-color: #8e1616;
+    border-color: #7d0a0a;
 }
 
 .landing-modal {

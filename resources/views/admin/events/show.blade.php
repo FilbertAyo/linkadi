@@ -190,7 +190,7 @@
         (() => {
             if (typeof Chart === 'undefined') return;
 
-            const brand = '#8e1616';
+            const brand = '#7d0a0a';
             const doughnutOptions = {
                 responsive: true,
                 maintainAspectRatio: false,

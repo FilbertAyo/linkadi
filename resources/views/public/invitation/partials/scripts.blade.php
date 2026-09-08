@@ -113,7 +113,7 @@
 
             document.body.appendChild(overlay);
 
-            const colors = ['#8e1616', '#059669', '#f59e0b', '#3b82f6', '#ec4899', '#a855f7'];
+            const colors = ['#7d0a0a', '#059669', '#f59e0b', '#3b82f6', '#ec4899', '#a855f7'];
             const pieces = 32;
             const startX = window.innerWidth / 2;
             for (let i = 0; i < pieces; i++) {

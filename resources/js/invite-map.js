@@ -45,7 +45,7 @@ const startInviteMap = async () => {
                 const accent = page
                     ? getComputedStyle(page).getPropertyValue('--invite-accent').trim()
                     : '';
-                const markerColor = accent || '#8e1616';
+                const markerColor = accent || '#7d0a0a';
 
                 map.setView([lat, lon], 15);
                 L.circleMarker([lat, lon], {
