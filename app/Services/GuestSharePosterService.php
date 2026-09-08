@@ -1,0 +1,228 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Event;
+use App\Models\Guest;
+use GdImage;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
+
+class GuestSharePosterService
+{
+    public const DIRECTORY = 'event-share-posters';
+
+    private const QR_RATIO = 0.28;
+
+    private const MAX_SIDE = 1600;
+
+    private const JPEG_QUALITY = 85;
+
+    public function __construct(
+        protected GuestQrCodeService $qrCodeService
+    ) {}
+
+    public static function relativePath(Guest $guest): string
+    {
+        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'.jpg';
+    }
+
+    public static function eventDirectory(Event $event): string
+    {
+        return self::DIRECTORY.'/'.$event->id;
+    }
+
+    public function canSharePoster(?Event $event): bool
+    {
+        if (! $event || ! extension_loaded('gd') || ! filled($event->poster_path) || $event->posterIsVideo()) {
+            return false;
+        }
+
+        return Storage::disk('public')->exists($event->poster_path);
+    }
+
+    public function ensureForGuest(Guest $guest): ?string
+    {
+        $guest->loadMissing('event', 'qrCode');
+
+        if (! $this->canSharePoster($guest->event)) {
+            return null;
+        }
+
+        $this->ensureGuestQr($guest);
+
+        $path = self::relativePath($guest);
+
+        if (! $this->shouldRebuild($guest, $path)) {
+            return $path;
+        }
+
+        try {
+            $this->composeAndStore($guest, $path);
+        } catch (Throwable $e) {
+            Log::warning('Failed to compose WhatsApp share poster.', [
+                'guest_id' => $guest->id,
+                'event_id' => $guest->event_id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    public function deleteForGuest(Guest $guest): void
+    {
+        Storage::disk('public')->delete(self::relativePath($guest));
+    }
+
+    public function deleteForEvent(Event $event): void
+    {
+        Storage::disk('public')->deleteDirectory(self::eventDirectory($event));
+    }
+
+    protected function ensureGuestQr(Guest $guest): void
+    {
+        if ($guest->qrCode?->qr_image_path && Storage::disk('public')->exists($guest->qrCode->qr_image_path)) {
+            return;
+        }
+
+        $this->qrCodeService->generateForGuest($guest, (bool) $guest->qrCode);
+        $guest->unsetRelation('qrCode');
+        $guest->load('qrCode');
+    }
+
+    protected function shouldRebuild(Guest $guest, string $path): bool
+    {
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($path)) {
+            return true;
+        }
+
+        $shareTime = $disk->lastModified($path);
+        $posterTime = $disk->lastModified($guest->event->poster_path);
+        $qrPath = $guest->qrCode?->qr_image_path;
+        $qrTime = $qrPath && $disk->exists($qrPath) ? $disk->lastModified($qrPath) : $shareTime + 1;
+
+        return $posterTime > $shareTime || $qrTime > $shareTime;
+    }
+
+    protected function composeAndStore(Guest $guest, string $path): void
+    {
+        $disk = Storage::disk('public');
+        $posterContents = $disk->get($guest->event->poster_path);
+        $qrPath = $guest->qrCode?->qr_image_path;
+        $qrContents = $qrPath ? $disk->get($qrPath) : null;
+
+        if (! is_string($posterContents) || $posterContents === '' || ! is_string($qrContents) || $qrContents === '') {
+            throw new RuntimeException('Poster or QR image is missing on disk.');
+        }
+
+        $poster = $this->imageFromString($posterContents);
+        $qr = $this->imageFromString($qrContents);
+
+        if (function_exists('imagepalettetotruecolor')) {
+            imagepalettetotruecolor($poster);
+            imagepalettetotruecolor($qr);
+        }
+
+        $poster = $this->fitMaxSide($poster, self::MAX_SIDE);
+
+        $width = imagesx($poster);
+        $height = imagesy($poster);
+        $qrSize = max(80, (int) round(min($width, $height) * self::QR_RATIO));
+        $innerPad = max(8, (int) round($qrSize * 0.08));
+        $outerMargin = max(16, (int) round(min($width, $height) * 0.035));
+
+        $code = strtoupper((string) $guest->guest_code);
+        $label = $this->buildLabel($code, $qrSize);
+        $labelHeight = imagesy($label);
+
+        $boxW = $qrSize + ($innerPad * 2);
+        $boxH = $qrSize + ($innerPad * 2) + $labelHeight + (int) round($innerPad * 0.4);
+        $boxX = $width - $outerMargin - $boxW;
+        $boxY = $height - $outerMargin - $boxH;
+
+        $white = imagecolorallocate($poster, 255, 255, 255);
+        imagefilledrectangle($poster, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $white);
+
+        $qrX = $boxX + $innerPad;
+        $qrY = $boxY + $innerPad;
+        imagealphablending($poster, true);
+        imagecopyresampled($poster, $qr, $qrX, $qrY, 0, 0, $qrSize, $qrSize, imagesx($qr), imagesy($qr));
+
+        $labelX = $boxX + (int) round(($boxW - imagesx($label)) / 2);
+        $labelY = $qrY + $qrSize + (int) round($innerPad * 0.2);
+        imagecopy($poster, $label, $labelX, $labelY, 0, 0, imagesx($label), imagesy($label));
+
+        ob_start();
+        imagejpeg($poster, null, self::JPEG_QUALITY);
+        $jpeg = (string) ob_get_clean();
+
+        imagedestroy($poster);
+        imagedestroy($qr);
+        imagedestroy($label);
+
+        if ($jpeg === '') {
+            throw new RuntimeException('Failed to encode share poster JPEG.');
+        }
+
+        $disk->put($path, $jpeg);
+    }
+
+    protected function imageFromString(string $contents): GdImage
+    {
+        $image = @imagecreatefromstring($contents);
+
+        if ($image === false) {
+            throw new RuntimeException('Unable to decode image data.');
+        }
+
+        return $image;
+    }
+
+    protected function fitMaxSide(GdImage $image, int $maxSide): GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        if ($width <= $maxSide && $height <= $maxSide) {
+            return $image;
+        }
+
+        $scale = $maxSide / max($width, $height);
+        $newW = max(1, (int) round($width * $scale));
+        $newH = max(1, (int) round($height * $scale));
+        $resized = imagecreatetruecolor($newW, $newH);
+        imagecopyresampled($resized, $image, 0, 0, 0, 0, $newW, $newH, $width, $height);
+        imagedestroy($image);
+
+        return $resized;
+    }
+
+    protected function buildLabel(string $code, int $qrSize): GdImage
+    {
+        $font = 5;
+        $textWidth = imagefontwidth($font) * max(1, strlen($code));
+        $textHeight = imagefontheight($font);
+        $tmp = imagecreatetruecolor($textWidth, $textHeight);
+        $bg = imagecolorallocate($tmp, 255, 255, 255);
+        $fg = imagecolorallocate($tmp, 20, 20, 20);
+        imagefilledrectangle($tmp, 0, 0, $textWidth, $textHeight, $bg);
+        imagestring($tmp, $font, 0, 0, $code, $fg);
+
+        $targetW = $qrSize;
+        $targetH = max(14, (int) round($textHeight * ($targetW / $textWidth)));
+        $label = imagecreatetruecolor($targetW, $targetH);
+        $labelBg = imagecolorallocate($label, 255, 255, 255);
+        imagefilledrectangle($label, 0, 0, $targetW, $targetH, $labelBg);
+        imagecopyresampled($label, $tmp, 0, 0, 0, 0, $targetW, $targetH, $textWidth, $textHeight);
+        imagedestroy($tmp);
+
+        return $label;
+    }
+}

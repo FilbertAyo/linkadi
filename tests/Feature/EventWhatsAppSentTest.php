@@ -9,7 +9,11 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\GuestQrCodeService;
+use App\Services\GuestSharePosterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -196,6 +200,114 @@ class EventWhatsAppSentTest extends TestCase
             ->assertOk()
             ->assertSee('Message Template')
             ->assertSee('Habari {guest_name}, karibu {event_title}', false)
-            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false);
+            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
+            ->assertSee('On a phone, Share sends the poster with this caption', false);
+    }
+
+    public function test_preview_without_poster_cannot_share_poster(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $response->assertOk()
+            ->assertJson([
+                'can_share_poster' => false,
+                'poster_share_url' => null,
+            ]);
+        $this->assertNotEmpty($response->json('whatsapp_url'));
+    }
+
+    public function test_preview_with_still_poster_can_share_poster(): void
+    {
+        $this->skipWithoutGd();
+        $this->attachStillPoster();
+
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $response->assertOk()->assertJson(['can_share_poster' => true]);
+        $this->assertStringContainsString('/share-poster', (string) $response->json('poster_share_url'));
+        $this->assertNotEmpty($response->json('whatsapp_url'));
+    }
+
+    public function test_share_poster_returns_jpeg_for_still_poster(): void
+    {
+        $this->skipWithoutGd();
+        $this->attachStillPoster();
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.share-poster', [$this->event, $this->guest]));
+
+        $response->assertOk();
+        $this->assertStringStartsWith("\xFF\xD8", $response->getContent());
+        $this->assertStringContainsString('image/jpeg', (string) $response->headers->get('content-type'));
+        Storage::disk('public')->assertExists(GuestSharePosterService::relativePath($this->guest));
+    }
+
+    public function test_share_poster_is_not_found_for_video_poster(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('event-posters/clip.mp4', 'fake-video');
+        $this->event->update(['poster_path' => 'event-posters/clip.mp4']);
+
+        $preview = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
+
+        $preview->assertOk()->assertJson([
+            'can_share_poster' => false,
+            'poster_share_url' => null,
+        ]);
+        $this->assertNotEmpty($preview->json('whatsapp_url'));
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.share-poster', [$this->event, $this->guest]))
+            ->assertNotFound();
+    }
+
+    public function test_share_poster_rebuilds_after_qr_regenerate(): void
+    {
+        $this->skipWithoutGd();
+        $this->attachStillPoster();
+
+        $service = app(GuestSharePosterService::class);
+        $path = $service->ensureForGuest($this->guest);
+        $this->assertNotNull($path);
+        Storage::disk('public')->assertExists($path);
+
+        app(GuestQrCodeService::class)->generateForGuest($this->guest, true);
+        Storage::disk('public')->assertMissing($path);
+
+        $rebuilt = $service->ensureForGuest($this->guest->fresh());
+        $this->assertNotNull($rebuilt);
+        Storage::disk('public')->assertExists($rebuilt);
+    }
+
+    public function test_scanner_cannot_download_share_poster(): void
+    {
+        $scanner = User::factory()->create();
+        $this->event->staff()->create([
+            'user_id' => $scanner->id,
+            'role' => EventStaffRole::Scanner,
+        ]);
+
+        $this->actingAs($scanner)
+            ->get(route('dashboard.events.whatsapp.share-poster', [$this->event, $this->guest]))
+            ->assertForbidden();
+    }
+
+    protected function attachStillPoster(): void
+    {
+        Storage::fake('public');
+        $file = UploadedFile::fake()->image('poster.png', 400, 320);
+        $path = $file->store('event-posters', 'public');
+        $this->event->update(['poster_path' => $path]);
+        $this->event->refresh();
+    }
+
+    protected function skipWithoutGd(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD extension is required to compose share posters.');
+        }
     }
 }

@@ -14,6 +14,7 @@ use App\Services\EventAccessService;
 use App\Services\EventInviteDetailsService;
 use App\Services\EventReportService;
 use App\Services\EventStatusLifecycleService;
+use App\Services\GuestSharePosterService;
 use App\Support\EventWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class EventController extends Controller
     public function __construct(
         protected EventAccessService $eventAccess,
         protected EventInviteDetailsService $inviteDetails,
+        protected GuestSharePosterService $sharePosterService,
     ) {}
 
     public function index(Request $request)
@@ -215,6 +217,7 @@ class EventController extends Controller
                 Storage::disk('public')->delete($event->poster_path);
             }
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
+            $this->sharePosterService->deleteForEvent($event);
         }
 
         if ($request->hasFile('invite_icon')) {

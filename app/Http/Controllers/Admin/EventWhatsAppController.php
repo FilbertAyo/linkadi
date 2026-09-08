@@ -8,7 +8,10 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EventInvitationService;
 use App\Services\GuestQrCodeService;
+use App\Services\GuestSharePosterService;
+use App\Support\EventWorkspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class EventWhatsAppController extends Controller
 {
@@ -62,7 +65,7 @@ class EventWhatsAppController extends Controller
         return back()->with('success', 'Message template saved.');
     }
 
-    public function preview(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService)
+    public function preview(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService, GuestSharePosterService $sharePoster)
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -70,9 +73,11 @@ class EventWhatsAppController extends Controller
         $guest->load('qrCode', 'event');
         $url = $qrService->getInvitationUrlForGuest($guest);
 
-        if (!$url) {
+        if (! $url) {
             $result = $qrService->generateForGuest($guest);
             $url = $result['invitation_url'];
+            $guest->unsetRelation('qrCode');
+            $guest->load('qrCode');
         }
 
         $template = $request->input(
@@ -83,6 +88,11 @@ class EventWhatsAppController extends Controller
         $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
 
         $latestInvitation = $guest->invitations()->where('channel', 'whatsapp')->latest()->first();
+        $canSharePoster = $sharePoster->canSharePoster($event);
+        $posterVersion = implode('-', [
+            $event->updated_at?->timestamp ?? 0,
+            $guest->qrCode?->generated_at?->timestamp ?? 0,
+        ]);
 
         return response()->json([
             'guest' => [
@@ -94,9 +104,31 @@ class EventWhatsAppController extends Controller
             'invitation_url' => $url,
             'message' => $message,
             'whatsapp_url' => $invitationService->buildWhatsAppLink($guest, $url, $template),
-            'has_phone' => !empty($guest->phone),
+            'has_phone' => ! empty($guest->phone),
             'has_sent' => $latestInvitation !== null,
             'last_sent' => $latestInvitation?->sent_at?->diffForHumans(),
+            'can_share_poster' => $canSharePoster,
+            'poster_share_url' => $canSharePoster
+                ? EventWorkspace::route('whatsapp.share-poster', [$event, $guest]).'?v='.$posterVersion
+                : null,
+        ]);
+    }
+
+    public function sharePoster(Event $event, Guest $guest, GuestSharePosterService $sharePoster)
+    {
+        $this->authorize('manageGuests', $event);
+        abort_unless($guest->event_id === $event->id, 404);
+
+        $path = $sharePoster->ensureForGuest($guest);
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        $contents = Storage::disk('public')->get($path);
+        abort_unless(is_string($contents) && $contents !== '', 404);
+
+        return response($contents, 200, [
+            'Content-Type' => 'image/jpeg',
+            'Content-Disposition' => 'inline; filename="invite-'.$guest->guest_code.'.jpg"',
+            'Cache-Control' => 'private, max-age=300',
         ]);
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventFinanceController;
 use App\Http\Controllers\Admin\EventGuestController;
 use App\Http\Controllers\Admin\EventGuestImportController;
 use App\Http\Controllers\Admin\EventQrController;
@@ -10,7 +11,6 @@ use App\Http\Controllers\Admin\EventStaffController;
 use App\Http\Controllers\Admin\EventStoryAdminController;
 use App\Http\Controllers\Admin\EventTableController;
 use App\Http\Controllers\Admin\EventWhatsAppController;
-use App\Http\Controllers\Admin\EventFinanceController;
 use App\Http\Controllers\Admin\GiftRegistryController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +45,7 @@ Route::prefix('{event}')->group(function () {
     Route::get('whatsapp', [EventWhatsAppController::class, 'index'])->name('whatsapp.index');
     Route::post('whatsapp/template', [EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
     Route::get('whatsapp/{guest}/preview', [EventWhatsAppController::class, 'preview'])->name('whatsapp.preview');
+    Route::get('whatsapp/{guest}/share-poster', [EventWhatsAppController::class, 'sharePoster'])->name('whatsapp.share-poster');
     Route::post('whatsapp/{guest}/sent', [EventWhatsAppController::class, 'markSent'])->name('whatsapp.sent');
     Route::delete('whatsapp/{guest}/sent', [EventWhatsAppController::class, 'revokeSent'])->name('whatsapp.revoke-sent');
 

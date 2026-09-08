@@ -75,6 +75,7 @@ class EventGuestDeletionService
 
         Storage::disk('local')->deleteDirectory("guest-imports/{$event->id}");
         Storage::disk('public')->deleteDirectory("event-qr-codes/{$event->id}");
+        Storage::disk('public')->deleteDirectory(GuestSharePosterService::eventDirectory($event));
     }
 
     protected function deleteGuestFiles(Guest $guest): void
@@ -86,5 +87,7 @@ class EventGuestDeletionService
                 Storage::disk('public')->delete($qrCode->qr_image_path);
             }
         }
+
+        Storage::disk('public')->delete(GuestSharePosterService::relativePath($guest));
     }
 }

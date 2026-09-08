@@ -27,6 +27,7 @@ class GuestQrCodeService
     public function generateForGuest(Guest $guest, bool $regenerate = false): array
     {
         if ($regenerate) {
+            Storage::disk('public')->delete(GuestSharePosterService::relativePath($guest));
             $this->revokeActiveCodes($guest);
         } elseif ($guest->qrCode) {
             $url = $this->getInvitationUrlForGuest($guest);
