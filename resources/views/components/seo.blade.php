@@ -82,6 +82,9 @@
 <meta name="description" content="{{ $description }}">
 <meta name="robots" content="{{ $robots }}">
 <meta name="author" content="{{ $siteName }}">
+@if (config('seo.google_site_verification'))
+    <meta name="google-site-verification" content="{{ config('seo.google_site_verification') }}">
+@endif
 <link rel="canonical" href="{{ $canonical }}">
 
 <meta property="og:locale" content="{{ config('seo.locale', 'en_US') }}">

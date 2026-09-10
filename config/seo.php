@@ -11,6 +11,7 @@ return [
     'locale' => 'en_US',
     'logo' => 'images/icon-dark.png',
     'og_image' => 'images/og-image.png',
+    'google_site_verification' => env('GOOGLE_SITE_VERIFICATION', 'GSd1deWqqye7uCziR_zFhccch-MdNWIs7HDZCnd7vGY'),
     'same_as' => [
         'https://www.instagram.com/linkadi_tz',
         'https://wa.me/255755237692',
