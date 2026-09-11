@@ -10,19 +10,31 @@
     <meta name="description" content="You are invited to {{ $event->title }}">
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap">
-    <link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.bunny.net/css?family=bodoni-moda:500,600,700|allura:400|cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet"></noscript>
+    {{-- Trimmed to two families + a script for the envelope: 4 faces total (was 38). --}}
+    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=cormorant-garamond:600|figtree:400,600|allura:400&display=swap">
+    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:600|figtree:400,600|allura:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.bunny.net/css?family=cormorant-garamond:600|figtree:400,600|allura:400&display=swap" rel="stylesheet"></noscript>
     @vite(['resources/css/app.css'])
     <script>
         (() => {
             const root = document.documentElement;
             const key = root.getAttribute('data-invite-boot-key');
             const fastReveal = root.hasAttribute('data-invite-fast-reveal');
+            const OPENED_KEY = key ? 'linkadi:invite-opened:' + key : '';
+            const READY_KEY = key ? 'linkadi:invite-ready:' + key : '';
 
+            // Skip the envelope entirely on return visits (persist across reloads).
             try {
-                if (key && sessionStorage.getItem('linkadi:invite-ready:' + key) === '1') {
+                if (OPENED_KEY && localStorage.getItem(OPENED_KEY) === '1') {
+                    root.classList.add('invite-ready');
+                    return;
+                }
+            } catch (_) {}
+
+            // Skip boot when this session already showed it (soft reload / RSVP redirect).
+            try {
+                if (READY_KEY && sessionStorage.getItem(READY_KEY) === '1') {
                     root.classList.add('invite-sealed');
                     return;
                 }
@@ -85,7 +97,8 @@
     @include('public.invitation.partials.hero')
 
     <main id="invite-card"
-          class="invite-shell space-y-5 pb-6 sm:space-y-6 sm:pb-10 {{ $event->poster_url ? 'invite-card-overlap' : 'py-6 sm:py-10' }}"
+          class="invite-shell space-y-5 pb-6 sm:space-y-6 sm:pb-10 {{ $event->hasImagePoster() ? 'invite-card-overlap' : 'py-6 sm:py-10' }}"
+          data-invite-main
           data-status="{{ $guest->checkin_status }}"
           data-party-size="{{ $guest->party_size }}"
           data-arrived-count="{{ $guest->arrived_count }}"
@@ -107,11 +120,8 @@
         @include('public.invitation.partials.map')
         @include('public.invitation.partials.rsvp')
 
-        @if(session('success'))
-            <p class="text-center text-green-600 text-sm font-medium">{{ session('success') }}</p>
-        @endif
         @if(session('error'))
-            <p class="text-center text-red-600 text-sm">{{ session('error') }}</p>
+            <p class="text-center text-red-600 text-sm" role="alert">{{ session('error') }}</p>
         @endif
     </main>
 

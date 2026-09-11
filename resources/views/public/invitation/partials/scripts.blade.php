@@ -26,28 +26,44 @@
         const secondsEl = root.querySelector('[data-unit="seconds"]');
 
         const pad = (value) => String(Math.max(0, value)).padStart(2, '0');
+        let timerId = null;
+
+        const stop = () => {
+            if (timerId) { clearInterval(timerId); timerId = null; }
+        };
 
         const tick = () => {
             const remaining = startsAt - Date.now();
 
             if (!Number.isFinite(startsAt) || remaining <= 0) {
-                unitsEl.classList.add('hidden');
-                liveEl.classList.remove('hidden');
+                unitsEl?.classList.add('hidden');
+                liveEl?.classList.remove('hidden');
+                stop();
                 return false;
             }
 
             const totalSeconds = Math.floor(remaining / 1000);
-            daysEl.textContent = String(Math.floor(totalSeconds / 86400));
-            hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
-            minutesEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
-            secondsEl.textContent = pad(totalSeconds % 60);
+            if (daysEl) daysEl.textContent = String(Math.floor(totalSeconds / 86400));
+            if (hoursEl) hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
+            if (minutesEl) minutesEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
+            if (secondsEl) secondsEl.textContent = pad(totalSeconds % 60);
 
             return true;
         };
 
         if (tick()) {
-            setInterval(tick, 1000);
+            timerId = setInterval(tick, 1000);
         }
+
+        // Stop the ticker if the tab goes away for a long time; restart on return.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (!timerId && tick()) timerId = setInterval(tick, 1000);
+            } else {
+                stop();
+            }
+        });
+        window.addEventListener('pagehide', stop);
     })();
 </script>
 
@@ -84,6 +100,7 @@
 
             const overlay = document.createElement('div');
             overlay.className = 'scan-celebration';
+            overlay.setAttribute('role', 'status');
             overlay.setAttribute('aria-live', 'polite');
             overlay.innerHTML = `
                 <div class="scan-celebration__backdrop"></div>
@@ -105,11 +122,11 @@
             })();
 
             overlay.querySelector('[data-celebration-name]').textContent =
-                firstName ? `Welcome, ${firstName}` : 'Welcome to the event';
+                firstName ? `Karibu, ${firstName}` : 'Karibu!';
             overlay.querySelector('[data-celebration-sub]').textContent =
                 statusJustBecame === 'partial'
-                    ? 'You have been checked in — enjoy the event.'
-                    : "You're all checked in — enjoy the event.";
+                    ? 'Umeandikishwa — furahia tukio.'
+                    : "Umeandikishwa kikamilifu — furahia tukio.";
 
             document.body.appendChild(overlay);
 
@@ -175,8 +192,8 @@
         const arrivedPanelHtml = (data) => {
             const timeStr = formatTime(data.checked_in_at);
             const timeMarkup = timeStr
-                ? `Checked in at <time datetime="${escapeHtml(data.checked_in_at)}">${escapeHtml(timeStr)}</time>`
-                : 'Enjoy the event';
+                ? `Umeingia saa <time datetime="${escapeHtml(data.checked_in_at)}">${escapeHtml(timeStr)}</time>`
+                : 'Furahia tukio';
             return `
                 <div class="invite-section text-center">
                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white mb-2 shadow-sm" aria-hidden="true">
@@ -184,7 +201,7 @@
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                     </div>
-                    <p class="text-sm uppercase tracking-widest text-emerald-700">You're in</p>
+                    <p class="text-sm uppercase tracking-widest text-emerald-700">Umeingia</p>
                     <p class="mt-1 text-xl font-semibold text-gray-900">${firstNameForPanel ? 'Karibu, ' + firstNameForPanel + '!' : 'Karibu!'}</p>
                     <p class="mt-1 text-xs text-gray-500">${timeMarkup}</p>
                 </div>
@@ -200,9 +217,9 @@
                         <path d="M22 11h-6"></path>
                     </svg>
                 </div>
-                <p class="text-sm uppercase tracking-widest text-amber-700">Partial check-in</p>
-                <p class="mt-1 text-xl font-semibold text-gray-900">${data.arrived_count} of ${data.party_size} arrived</p>
-                <p class="mt-1 text-xs text-gray-600">${data.remaining_count} remaining — the same QR can still be scanned for the rest of your party.</p>
+                <p class="text-sm uppercase tracking-widest text-amber-700">Umeingia kwa sehemu</p>
+                <p class="mt-1 text-xl font-semibold text-gray-900">${data.arrived_count} kati ya ${data.party_size} wamefika</p>
+                <p class="mt-1 text-xs text-gray-600">Wanaobaki: ${data.remaining_count}. QR hiyo hiyo inaweza kutumika kwa waliobaki.</p>
             </div>
         `;
 
@@ -219,8 +236,17 @@
 
         if (!statusUrl) return;
 
+        // Adaptive polling: fast at the venue (recent check-in / arrived party),
+        // gentle otherwise, to avoid battery drain when guests leave the tab open.
         let pollTimer = null;
+        let currentInterval = 15000;
         let inFlight = false;
+
+        const targetInterval = () => {
+            if (isPartial(currentStatus)) return 5000;    // arriving now, keep it fresh
+            if (wasRecentlyScanned()) return 5000;
+            return 15000;
+        };
 
         const pollOnce = async () => {
             if (inFlight) return;
@@ -255,16 +281,24 @@
             } catch (_) {
             } finally {
                 inFlight = false;
+                scheduleNext();
             }
+        };
+
+        const scheduleNext = () => {
+            if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+            if (document.visibilityState !== 'visible') return;
+            const next = targetInterval();
+            currentInterval = next;
+            pollTimer = setTimeout(pollOnce, next);
         };
 
         const startPolling = () => {
             stopPolling();
             pollOnce();
-            pollTimer = setInterval(pollOnce, 5000);
         };
         const stopPolling = () => {
-            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
         };
 
         if (document.visibilityState === 'visible') startPolling();
@@ -281,16 +315,46 @@
         const root = document.documentElement;
         const boot = document.querySelector('[data-invite-boot]');
         const envelope = document.querySelector('[data-invite-envelope]');
+        const main = document.querySelector('[data-invite-main]');
         const key = root.getAttribute('data-invite-boot-key');
-        const storageKey = key ? 'linkadi:invite-ready:' + key : '';
+        const sessionKey = key ? 'linkadi:invite-ready:' + key : '';
+        const openedKey = key ? 'linkadi:invite-opened:' + key : '';
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const fastReveal = root.hasAttribute('data-invite-fast-reveal');
         let prepared = false;
         let opened = false;
 
-        const markPrepared = () => {
-            try { if (storageKey) sessionStorage.setItem(storageKey, '1'); } catch (_) {}
+        // Envelope animation timings (kept in one place, matched to CSS).
+        const SEAL_DURATION = 1350;   // seal spin-out
+        const FLAP_DELAY   = 900;     // when flaps start opening (was 1700 in CSS)
+        const FLAP_DURATION = 1150;   // flap open duration in CSS
+        const FADE_DURATION = 450;    // envelope fade-out
+        const FAST_SEAL_DELAY = 380;
+
+        const markSessionPrepared = () => {
+            try { if (sessionKey) sessionStorage.setItem(sessionKey, '1'); } catch (_) {}
         };
+
+        const markOpenedForever = () => {
+            try { if (openedKey) localStorage.setItem(openedKey, '1'); } catch (_) {}
+        };
+
+        const hideMainFromAT = () => {
+            if (!main) return;
+            main.setAttribute('aria-hidden', 'true');
+            main.setAttribute('inert', '');
+        };
+
+        const showMainToAT = () => {
+            if (!main) return;
+            main.removeAttribute('aria-hidden');
+            main.removeAttribute('inert');
+        };
+
+        // Hide the invitation from screen readers until the envelope is dismissed.
+        if (!root.classList.contains('invite-ready')) {
+            hideMainFromAT();
+        }
 
         const showEnvelope = () => {
             if (prepared) return;
@@ -299,7 +363,7 @@
             const seal = () => {
                 root.classList.remove('invite-booting');
                 root.classList.add('invite-sealed');
-                markPrepared();
+                markSessionPrepared();
                 boot?.remove();
             };
 
@@ -319,9 +383,11 @@
             const reveal = () => {
                 root.classList.remove('invite-booting', 'invite-sealed');
                 root.classList.add('invite-ready');
+                showMainToAT();
                 window.dispatchEvent(new Event('invite-ready'));
                 envelope?.remove();
                 boot?.remove();
+                markOpenedForever();
             };
 
             if (!envelope || reduced) {
@@ -329,20 +395,15 @@
                 return;
             }
 
-            if (fastReveal) {
-                envelope.classList.add('is-opening');
-                window.setTimeout(() => {
-                    envelope.classList.add('is-leaving');
-                    window.setTimeout(reveal, 320);
-                }, 420);
-                return;
-            }
+            // Total time until reveal keeps JS in sync with the CSS timing so
+            // the envelope actually finishes opening before it disappears.
+            const totalBeforeFade = fastReveal ? (FAST_SEAL_DELAY + 320) : (FLAP_DELAY + FLAP_DURATION);
 
             envelope.classList.add('is-opening');
             window.setTimeout(() => {
                 envelope.classList.add('is-leaving');
-                window.setTimeout(reveal, 420);
-            }, 1200);
+                window.setTimeout(reveal, FADE_DURATION);
+            }, totalBeforeFade);
         };
 
         if (envelope) {
@@ -353,6 +414,7 @@
             opened = true;
             envelope?.remove();
             boot?.remove();
+            showMainToAT();
             return;
         }
 
@@ -369,6 +431,48 @@
 
         window.setTimeout(showEnvelope, reduced ? 300 : 900);
         window.setTimeout(showEnvelope, 1800);
+    })();
+</script>
+
+<script>
+    (() => {
+        // Ensure all reveal-on-scroll sections show even if the observer never
+        // fires (e.g. sections already below the viewport when the envelope opens).
+        const revealAll = () => {
+            document.querySelectorAll('.invite-page [data-invite-reveal]').forEach((el) => {
+                el.classList.add('is-visible');
+            });
+        };
+        window.addEventListener('invite-ready', () => {
+            window.setTimeout(revealAll, 400);
+        });
+        // Safety net if invite-ready never fires (fully-reduced motion + stale state).
+        window.setTimeout(revealAll, 4000);
+    })();
+</script>
+
+<script>
+    (() => {
+        // Scroll RSVP section into view after a successful submit so the guest
+        // sees the confirmation inline, not stuck at the footer.
+        const flash = document.querySelector('[data-rsvp-flash]');
+        if (!flash) return;
+        const target = document.getElementById('invite-rsvp') || flash;
+
+        const scroll = () => {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            flash.setAttribute('tabindex', '-1');
+            try { flash.focus({ preventScroll: true }); } catch (_) {}
+        };
+
+        // Wait for the envelope reveal if we redirected into a returning visitor;
+        // otherwise scroll immediately.
+        if (document.documentElement.classList.contains('invite-ready')) {
+            window.setTimeout(scroll, 250);
+        } else {
+            window.addEventListener('invite-ready', () => window.setTimeout(scroll, 400), { once: true });
+            window.setTimeout(scroll, 2500);
+        }
     })();
 </script>
 

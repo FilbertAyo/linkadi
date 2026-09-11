@@ -49,7 +49,7 @@ class EventTypeCrudTest extends TestCase
             ->assertDontSee('Priestly Anniversary')
             ->assertDontSee('Social Gathering')
             ->assertSee('Owner Email')
-            ->assertSee('moving poster')
+            ->assertSee('Still image only', false)
             ->assertSee('Wedding Committee')
             ->assertSee('Send-Off Committee')
             ->assertSee('Master of ceremonies')
@@ -191,7 +191,7 @@ class EventTypeCrudTest extends TestCase
         $this->assertSame($this->admin->id, $event->user_id);
     }
 
-    public function test_can_upload_video_poster_that_renders_as_looping_video(): void
+    public function test_video_poster_uploads_are_rejected(): void
     {
         Storage::fake('public');
 
@@ -204,28 +204,44 @@ class EventTypeCrudTest extends TestCase
             'venue' => 'Dar es Salaam',
             'rsvp_enabled' => '1',
             'poster' => UploadedFile::fake()->create('poster.mp4', 200, 'video/mp4'),
+        ]))->assertSessionHasErrors('poster');
+
+        $this->assertSame(0, Event::query()->count());
+    }
+
+    public function test_legacy_video_posters_are_hidden_from_public_invitations(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'event_type' => EventType::Wedding->value,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Amina & Juma Wedding',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Dar es Salaam',
+            'rsvp_enabled' => '1',
         ]))->assertSessionHasNoErrors();
 
         $event = Event::first();
-        $this->assertNotNull($event?->poster_path);
-        Storage::disk('public')->assertExists($event->poster_path);
-        $this->assertStringEndsWith('.mp4', $event->poster_path);
-        $this->assertTrue($event->posterIsVideo());
+        // Simulate a legacy row that still has a video path from before we removed video support.
+        Storage::disk('public')->put('event-posters/legacy.mp4', 'fake-video');
+        $event->update([
+            'poster_path' => 'event-posters/legacy.mp4',
+            'status' => EventStatus::Published,
+        ]);
 
-        $event->update(['status' => EventStatus::Published]);
-        $guest = $event->guests()->create(['full_name' => 'Video Guest']);
+        $this->assertTrue($event->fresh()->posterIsVideo());
+        $this->assertFalse($event->fresh()->hasImagePoster());
+
+        $guest = $event->guests()->create(['full_name' => 'Legacy Guest']);
         $result = app(GuestQrCodeService::class)->generateForGuest($guest);
 
         $response = $this->get('/g/'.$result['invite_code'])->assertOk();
-        $response->assertSee('<video', false);
-        $response->assertSee('loop', false);
-        $response->assertSee('muted', false);
-        $response->assertDontSee('controls', false);
-        $response->assertSee('invite-hero-has-media', false);
-        $response->assertSee('invite-countdown', false);
-        $response->assertSee('invite-scroll-hint', false);
-        $response->assertSee('invite-card-overlap', false);
-        $response->assertDontSee('invite-hero-title', false);
+        $response->assertDontSee('<video', false);
+        // Falls back to the "no poster" hero (title shown, no media overlap).
+        $response->assertSee('invite-hero-empty', false);
+        $response->assertSee('invite-hero-title', false);
     }
 
     public function test_image_poster_still_renders_as_image(): void

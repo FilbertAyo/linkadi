@@ -330,6 +330,10 @@ class Event extends Model
         return $this->poster_path ? asset('storage/'.$this->poster_path) : null;
     }
 
+    /**
+     * True when the stored poster is a legacy video file. We no longer accept
+     * new video uploads, but existing rows may still point to .mp4/.webm/.mov.
+     */
     public function posterIsVideo(): bool
     {
         if (! $this->poster_path) {
@@ -339,6 +343,15 @@ class Event extends Model
         $extension = strtolower(pathinfo($this->poster_path, PATHINFO_EXTENSION));
 
         return in_array($extension, ['mp4', 'webm', 'mov'], true);
+    }
+
+    /**
+     * True when the poster is a usable still image (not a legacy video).
+     * Public views should render posters only through this check.
+     */
+    public function hasImagePoster(): bool
+    {
+        return filled($this->poster_path) && ! $this->posterIsVideo();
     }
 
     public function hasCustomInviteIcon(): bool
