@@ -33,7 +33,7 @@ class EventPublicAccessTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
-    public function test_completed_invitation_link_redirects_home(): void
+    public function test_completed_invitation_shows_warm_thank_you_page(): void
     {
         $event = $this->publishedEvent();
         $event->update(['status' => EventStatus::Completed]);
@@ -42,11 +42,13 @@ class EventPublicAccessTest extends TestCase
         $code = app(GuestQrCodeService::class)->generateForGuest($guest)['invite_code'];
 
         $this->get('/g/'.$code)
-            ->assertRedirect(route('welcome'))
+            ->assertOk()
+            ->assertSee('invite-completed', false)
+            ->assertSee('Asante', false)
             ->assertDontSee('not found', false);
     }
 
-    public function test_draft_invitation_link_is_not_found(): void
+    public function test_draft_invitation_link_shows_custom_not_found(): void
     {
         $event = $this->publishedEvent();
         $event->update(['status' => EventStatus::Draft]);
@@ -54,12 +56,16 @@ class EventPublicAccessTest extends TestCase
         $guest = $event->guests()->create(['full_name' => 'Draft Guest']);
         $code = app(GuestQrCodeService::class)->generateForGuest($guest)['invite_code'];
 
-        $this->get('/g/'.$code)->assertNotFound();
+        $this->get('/g/'.$code)
+            ->assertStatus(404)
+            ->assertSee('invite-not-found', false);
     }
 
-    public function test_unknown_invitation_code_is_not_found(): void
+    public function test_unknown_invitation_code_shows_custom_not_found(): void
     {
-        $this->get('/g/NOTREAL0000')->assertNotFound();
+        $this->get('/g/NOTREAL0000')
+            ->assertStatus(404)
+            ->assertSee('invite-not-found', false);
     }
 
     public function test_admin_can_show_an_event_on_the_website(): void

@@ -60,6 +60,10 @@ Route::get('g/{inviteCode}/status', [App\Http\Controllers\Public\InvitationContr
     ->where('inviteCode', '[A-Za-z0-9]+')
     ->middleware('throttle:120,1')
     ->name('invitation.short.status');
+Route::get('g/{inviteCode}/calendar.ics', [App\Http\Controllers\Public\InvitationController::class, 'calendarByCode'])
+    ->where('inviteCode', '[A-Za-z0-9]+')
+    ->middleware('throttle:30,1')
+    ->name('invitation.short.ics');
 Route::get('i/{event:slug}', [App\Http\Controllers\Public\InvitationController::class, 'show'])
     ->name('invitation.show');
 Route::post('i/{event:slug}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvp'])
