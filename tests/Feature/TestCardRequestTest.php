@@ -232,7 +232,7 @@ class TestCardRequestTest extends TestCase
                 'message' => 'Cannot wait',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHas('rsvp_sample');
 
         $this->assertSame(0, Rsvp::query()->count());
     }

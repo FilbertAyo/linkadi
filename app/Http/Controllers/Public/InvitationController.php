@@ -11,6 +11,7 @@ use App\Services\EventInvitationService;
 use App\Services\GuestQrCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class InvitationController extends Controller
 {
@@ -24,17 +25,17 @@ class InvitationController extends Controller
         $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
 
         if (! $guest) {
-            abort(404, 'Invitation not found or has expired.');
+            return $this->renderInviteNotFound($request);
         }
 
         $event = $guest->event;
 
-        if ($redirect = $this->completedEventRedirect($event)) {
-            return $redirect;
+        if ($event?->isCompleted()) {
+            return $this->renderInviteCompleted($event, $guest);
         }
 
         if (! $this->invitationService->isEventPubliclyAccessible($event)) {
-            abort(404, 'This event is not yet available.');
+            return $this->renderInviteNotYetAvailable($request, $event);
         }
 
         $this->loadInvitationRelations($event, $guest);
@@ -63,6 +64,33 @@ class InvitationController extends Controller
         }
 
         return $this->processRsvp($request, $guest);
+    }
+
+    /**
+     * Downloadable .ics file so guests can add the event to Apple / Outlook.
+     */
+    public function calendarByCode(string $inviteCode)
+    {
+        $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
+
+        if (! $guest) {
+            abort(404);
+        }
+
+        $event = $guest->event;
+
+        if (! $this->invitationService->isEventPubliclyAccessible($event) || $event->isCompleted()) {
+            abort(404);
+        }
+
+        $ics = $this->buildIcs($event, $guest, $inviteCode);
+        $filename = 'linkadi-'.strtolower($inviteCode).'.ics';
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
+        ]);
     }
 
     /**
@@ -112,12 +140,12 @@ class InvitationController extends Controller
             abort(403, 'Invalid or expired invitation link.');
         }
 
-        if ($redirect = $this->completedEventRedirect($event)) {
-            return $redirect;
+        if ($event->isCompleted()) {
+            return $this->renderInviteCompleted($event, null);
         }
 
         if (! $this->invitationService->isEventPubliclyAccessible($event)) {
-            abort(404, 'This event is not yet available.');
+            return $this->renderInviteNotYetAvailable($request, $event);
         }
 
         $guestUuid = $request->query('guest');
@@ -183,8 +211,10 @@ class InvitationController extends Controller
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $redirect = redirect($this->rsvpRedirectUrl($request, $guest));
+
         if ($event->isSample()) {
-            return back()->with('success', 'This is a sample invitation. RSVP is for demonstration only.');
+            return $redirect->with('rsvp_sample', 'Huu ni mfano wa mwaliko — jibu halijahifadhiwa. (Sample invitation — response not saved.)');
         }
 
         $guest->rsvp()->updateOrCreate(
@@ -198,11 +228,45 @@ class InvitationController extends Controller
 
         AuditLog::log('event.guest.rsvp', $guest, [], $validated, "RSVP: {$validated['status']}");
 
-        return back()->with('success', 'Thank you! Your RSVP has been recorded.');
+        return $redirect->with('rsvp_success', true);
+    }
+
+    /**
+     * Redirect back to the invitation, anchored on the RSVP section, so the
+     * guest sees the confirmation without walking through the envelope again.
+     */
+    protected function rsvpRedirectUrl(Request $request, Guest $guest): string
+    {
+        $referer = $request->headers->get('referer');
+
+        if ($referer) {
+            $host = parse_url($referer, PHP_URL_HOST);
+            if ($host === $request->getHost()) {
+                return $this->appendFragment($referer, 'invite-rsvp');
+            }
+        }
+
+        $code = $guest->qrCode?->invite_code;
+
+        if ($code) {
+            return route('invitation.short', $code).'#invite-rsvp';
+        }
+
+        return url('/').'#invite-rsvp';
+    }
+
+    protected function appendFragment(string $url, string $fragment): string
+    {
+        $withoutFragment = strtok($url, '#');
+
+        return $withoutFragment.'#'.$fragment;
     }
 
     protected function completedEventRedirect(?Event $event): ?RedirectResponse
     {
+        // Deprecated: kept for the RSVP POST paths that still expect a redirect
+        // when the event has completed. The GET view now renders a warm
+        // "celebration has ended" page instead.
         if ($event?->isCompleted()) {
             return redirect()->route('welcome');
         }
@@ -214,5 +278,69 @@ class InvitationController extends Controller
     {
         $event->loadMissing(['eventTypeSetting', 'committeeMembers', 'mcs', 'story']);
         $guest->loadMissing(['table', 'seat', 'qrCode', 'rsvp', 'checkIn']);
+    }
+
+    protected function renderInviteNotFound(Request $request): Response
+    {
+        return response()->view('public.invitation.not-found', [
+            'reason' => 'invalid',
+        ], 404)->header('Cache-Control', 'private, max-age=0, must-revalidate');
+    }
+
+    protected function renderInviteNotYetAvailable(Request $request, ?Event $event): Response
+    {
+        return response()->view('public.invitation.not-found', [
+            'reason' => 'unavailable',
+            'event' => $event,
+        ], 404)->header('Cache-Control', 'private, max-age=0, must-revalidate');
+    }
+
+    protected function renderInviteCompleted(Event $event, ?Guest $guest): Response
+    {
+        return response()->view('public.invitation.completed', [
+            'event' => $event,
+            'guest' => $guest,
+        ], 200)->header('Cache-Control', 'private, max-age=0, must-revalidate');
+    }
+
+    protected function buildIcs(Event $event, Guest $guest, string $inviteCode): string
+    {
+        $now = now()->utc();
+        $start = $event->event_date->clone()->utc();
+        $end = $start->clone()->addHours(4);
+
+        $escape = static function (?string $value): string {
+            $value = (string) ($value ?? '');
+            $value = str_replace(["\r\n", "\r"], "\n", $value);
+
+            return str_replace(
+                ['\\', ';', ',', "\n"],
+                ['\\\\', '\\;', '\\,', '\\n'],
+                $value
+            );
+        };
+
+        $uid = strtoupper($inviteCode).'@linkadi';
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Linkadi//Invitation//EN',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:'.$uid,
+            'DTSTAMP:'.$now->format('Ymd\THis\Z'),
+            'DTSTART:'.$start->format('Ymd\THis\Z'),
+            'DTEND:'.$end->format('Ymd\THis\Z'),
+            'SUMMARY:'.$escape($event->title),
+            'LOCATION:'.$escape($event->venue),
+            'DESCRIPTION:'.$escape($event->description ?: 'You are invited to '.$event->title.'.'),
+            'STATUS:CONFIRMED',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ];
+
+        return implode("\r\n", $lines)."\r\n";
     }
 }

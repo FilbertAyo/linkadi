@@ -22,6 +22,10 @@ export const startInviteReveal = () => {
         return;
     }
 
+    // Belt-and-braces: mark every section visible after a short delay so guests
+    // never see empty beige gaps if the observer misses a target.
+    const safetyTimer = window.setTimeout(() => markVisible(elements), 1200);
+
     const observer = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
@@ -34,10 +38,16 @@ export const startInviteReveal = () => {
             });
         },
         {
-            threshold: 0.12,
-            rootMargin: '0px 0px -50px 0px',
+            threshold: 0.05,
+            rootMargin: '0px 0px 25%',
         },
     );
 
     elements.forEach((el) => observer.observe(el));
+
+    window.addEventListener(
+        'pagehide',
+        () => window.clearTimeout(safetyTimer),
+        { once: true },
+    );
 };
