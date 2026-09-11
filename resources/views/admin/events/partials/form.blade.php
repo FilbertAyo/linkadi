@@ -356,11 +356,15 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image (JPG, PNG, WebP) or a video (MP4, WebM, MOV) for a moving poster. Videos play silently on repeat with no controls. Max 20 MB. Create the poster at <strong>1350 × 1080 px</strong> (landscape 5:4) so it fills the invitation from edge to edge. Keep faces and text in the center; phones crop a little from the left and right.</p>
-            @if($isEdit && $event->poster_url)
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image only (JPG, PNG, WebP). Max 20 MB. Create the poster at <strong>1350 × 1080 px</strong> (landscape 5:4) so it fills the invitation from edge to edge. Keep faces and text in the center; phones crop a little from the left and right.</p>
+            @if($isEdit && $event->hasImagePoster())
                 <x-event-poster :event="$event" alt="Poster" class="h-32 mb-2 rounded-lg object-cover" />
+            @elseif($isEdit && $event->poster_path && $event->posterIsVideo())
+                <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-2">
+                    Video posters are no longer supported. Upload a new still image to replace the current video.
+                </p>
             @endif
-            <input type="file" name="poster" accept="image/*,video/mp4,video/webm,video/quicktime" class="w-full text-sm">
+            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
             @error('poster')
                 <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
             @enderror

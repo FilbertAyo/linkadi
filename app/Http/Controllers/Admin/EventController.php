@@ -321,7 +321,7 @@ class EventController extends Controller
             'contribution_deadline' => ['nullable', 'date'],
             'owner_name' => [$requiresOwner ? 'required' : 'nullable', 'string', 'max:255'],
             'owner_email' => [$requiresOwner ? 'required' : 'nullable', 'email', 'max:255'],
-            'poster' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,mp4,webm,mov', 'max:20480'],
+            'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
             'invite_icon' => ['nullable', 'file', 'extensions:svg', 'max:512'],
             'remove_invite_icon' => ['nullable', 'boolean'],
             'committee' => ['nullable', 'array', 'max:30'],
