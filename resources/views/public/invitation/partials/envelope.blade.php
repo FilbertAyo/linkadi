@@ -47,10 +47,9 @@
         </span>
         <span class="invite-envelope__hint" aria-hidden="true">
             <span class="invite-envelope__hint-arrow">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
             </span>
-            <span class="invite-envelope__hint-primary">GUSA KUFUNGUA</span>
-            <span class="invite-envelope__hint-secondary">Tap anywhere to open</span>
+            <span class="invite-envelope__hint-label">Tap to Open</span>
         </span>
         <img class="invite-envelope__seal"
              src="{{ $envelopeAsset('wax-seal') }}"

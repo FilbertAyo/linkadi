@@ -318,25 +318,20 @@
         const main = document.querySelector('[data-invite-main]');
         const key = root.getAttribute('data-invite-boot-key');
         const sessionKey = key ? 'linkadi:invite-ready:' + key : '';
-        const openedKey = key ? 'linkadi:invite-opened:' + key : '';
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // fastReveal only skips the boot loader now — the envelope still waits
+        // for the guest to tap. Auto-opening on SMS links was jarring.
         const fastReveal = root.hasAttribute('data-invite-fast-reveal');
         let prepared = false;
         let opened = false;
 
         // Envelope animation timings (kept in one place, matched to CSS).
-        const SEAL_DURATION = 1350;   // seal spin-out
-        const FLAP_DELAY   = 900;     // when flaps start opening (was 1700 in CSS)
+        const FLAP_DELAY   = 900;     // when flaps start opening
         const FLAP_DURATION = 1150;   // flap open duration in CSS
         const FADE_DURATION = 450;    // envelope fade-out
-        const FAST_SEAL_DELAY = 380;
 
         const markSessionPrepared = () => {
             try { if (sessionKey) sessionStorage.setItem(sessionKey, '1'); } catch (_) {}
-        };
-
-        const markOpenedForever = () => {
-            try { if (openedKey) localStorage.setItem(openedKey, '1'); } catch (_) {}
         };
 
         const hideMainFromAT = () => {
@@ -363,7 +358,9 @@
             const seal = () => {
                 root.classList.remove('invite-booting');
                 root.classList.add('invite-sealed');
-                markSessionPrepared();
+                // Do NOT persist any "skip" flag here — the guest hasn't
+                // tapped the envelope yet. Only the actual open marks the
+                // session so RSVP redirects can skip re-showing it.
                 boot?.remove();
             };
 
@@ -387,7 +384,9 @@
                 window.dispatchEvent(new Event('invite-ready'));
                 envelope?.remove();
                 boot?.remove();
-                markOpenedForever();
+                // Session-only skip: after RSVP submit or in-session reload
+                // the guest doesn't have to re-open. New sessions still see it.
+                markSessionPrepared();
             };
 
             if (!envelope || reduced) {
@@ -397,7 +396,7 @@
 
             // Total time until reveal keeps JS in sync with the CSS timing so
             // the envelope actually finishes opening before it disappears.
-            const totalBeforeFade = fastReveal ? (FAST_SEAL_DELAY + 320) : (FLAP_DELAY + FLAP_DURATION);
+            const totalBeforeFade = FLAP_DELAY + FLAP_DURATION;
 
             envelope.classList.add('is-opening');
             window.setTimeout(() => {
@@ -406,6 +405,7 @@
             }, totalBeforeFade);
         };
 
+        // Only a real tap on the envelope opens the invitation.
         if (envelope) {
             envelope.addEventListener('click', openInvitation);
         }
@@ -418,9 +418,10 @@
             return;
         }
 
+        // SMS/QR fast-reveal: shorten the boot loader so the envelope shows
+        // instantly, but the guest still taps to open it themselves.
         if (fastReveal) {
             showEnvelope();
-            window.setTimeout(openInvitation, reduced ? 120 : 280);
             return;
         }
 

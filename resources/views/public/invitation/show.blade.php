@@ -21,21 +21,15 @@
             const root = document.documentElement;
             const key = root.getAttribute('data-invite-boot-key');
             const fastReveal = root.hasAttribute('data-invite-fast-reveal');
-            const OPENED_KEY = key ? 'linkadi:invite-opened:' + key : '';
             const READY_KEY = key ? 'linkadi:invite-ready:' + key : '';
 
-            // Skip the envelope entirely on return visits (persist across reloads).
-            try {
-                if (OPENED_KEY && localStorage.getItem(OPENED_KEY) === '1') {
-                    root.classList.add('invite-ready');
-                    return;
-                }
-            } catch (_) {}
-
-            // Skip boot when this session already showed it (soft reload / RSVP redirect).
+            // Within-session skip only (survives RSVP redirect / soft reload
+            // but a new session or new tab shows the envelope again). We do
+            // NOT persist "opened" across sessions — guests should always
+            // tap the envelope themselves.
             try {
                 if (READY_KEY && sessionStorage.getItem(READY_KEY) === '1') {
-                    root.classList.add('invite-sealed');
+                    root.classList.add('invite-ready');
                     return;
                 }
             } catch (_) {}
