@@ -11,7 +11,7 @@
     <div class="landing-card p-4 mb-6">
         <form method="GET" action="{{ route('admin.clients.index') }}" class="flex gap-4">
             <div class="flex-1">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name or email..." class="admin-input">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, email, or phone..." class="admin-input">
             </div>
             <button type="submit" class="landing-btn-secondary px-4 py-2">Filter</button>
             @if(request()->filled('search'))
@@ -34,7 +34,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-neutral-800">
                     @forelse($clients as $user)
-                        <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900" data-user-id="{{ $user->id }}" data-user-name="{{ e($user->name) }}" data-user-email="{{ e($user->email) }}">
+                        <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900" data-user-id="{{ $user->id }}" data-user-name="{{ e($user->name) }}" data-user-email="{{ e($user->email) }}" data-user-phone="{{ e($user->phone) }}">
                             <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
                                 <div class="flex items-center">
                                     <div class="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
@@ -43,6 +43,9 @@
                                     <div class="ml-4">
                                         <div class="text-sm font-medium text-gray-900 dark:text-white">{{ $user->name }}</div>
                                         <div class="text-sm text-gray-500 dark:text-gray-400">{{ $user->email }}</div>
+                                        @if($user->phone)
+                                            <div class="text-sm text-gray-500 dark:text-gray-400">{{ $user->phone }}</div>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -126,6 +129,14 @@
                         @enderror
                     </div>
                     <div>
+                        <label for="edit-client-phone" class="block text-sm font-medium text-gray-700 mb-1">Phone number</label>
+                        <input type="tel" name="phone" id="edit-client-phone" value="{{ old('phone') }}" placeholder="0712 345 678" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500">
+                        <p class="mt-1 text-xs text-gray-500">The number is saved immediately. No verification code is sent.</p>
+                        @error('phone')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
                         <label for="edit-client-password" class="block text-sm font-medium text-gray-700 mb-1">New Password (leave blank to keep current)</label>
                         <input type="password" name="password" id="edit-client-password" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500">
                         @error('password')
@@ -164,11 +175,13 @@ document.addEventListener('DOMContentLoaded', function() {
         var id = tr.getAttribute('data-user-id');
         var name = tr.getAttribute('data-user-name') || '';
         var email = tr.getAttribute('data-user-email') || '';
+        var phone = tr.getAttribute('data-user-phone') || '';
         if (!id) return;
         form.action = updateUrlBase + '/' + id;
         form.querySelector('#edit_client_user_id').value = id;
         form.querySelector('#edit-client-name').value = name;
         form.querySelector('#edit-client-email').value = email;
+        form.querySelector('#edit-client-phone').value = phone;
         form.querySelector('#edit-client-password').value = '';
         form.querySelector('#edit-client-password_confirmation').value = '';
         window.dispatchEvent(new CustomEvent('open-modal', { detail: 'edit-client' }));

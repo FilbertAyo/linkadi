@@ -107,9 +107,13 @@ class PhoneVerificationTest extends TestCase
         $component
             ->set('code', $code)
             ->call('verifyCode')
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('profile', absolute: false));
 
         $this->assertSame('+255712345678', $user->fresh()->phone);
+        $this->assertDatabaseHas('sms_logs', [
+            'status' => SmsLog::STATUS_SENT,
+            'phone' => '255712345678',
+        ]);
     }
 
     public function test_verify_phone_shows_an_error_when_sms_cannot_be_sent(): void

@@ -83,7 +83,7 @@ class extends Component
         Session::forget(['auth.phone_verify_phone', 'auth.phone_verify_challenge_id']);
         Session::flash('status', $this->changing ? 'Your phone number has been updated.' : 'Your phone number has been verified.');
 
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        $this->redirect(route($this->changing ? 'profile' : 'dashboard', absolute: false), navigate: true);
     }
 
     public function resendCode(OtpService $otp): void

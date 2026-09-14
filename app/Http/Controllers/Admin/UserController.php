@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Rules\ValidPhoneNumber;
+use App\Services\CustomerAuthService;
+use App\Services\PhoneNumberService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -93,7 +96,8 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
             });
         }
 
@@ -259,16 +263,17 @@ class UserController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, User $user)
+    public function update(Request $request, User $user, PhoneNumberService $phones, CustomerAuthService $customers)
     {
         $this->authorize('update', $user);
 
-        $oldValues = $user->only(['name', 'email']);
+        $oldValues = $user->only(['name', 'email', 'phone']);
         $oldRoles = $user->roles->pluck('name')->toArray();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:20', new ValidPhoneNumber],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['exists:roles,id'],
@@ -277,6 +282,19 @@ class UserController extends Controller
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
+
+        if ($request->filled('phone')) {
+            $normalized = $phones->normalize($validated['phone']);
+
+            if ($customers->phoneIsTaken((string) $normalized, $user->id)) {
+                return back()
+                    ->withErrors(['phone' => 'This phone number is already associated with another account.'])
+                    ->withInput();
+            }
+
+            $user->phone = $normalized;
+            $user->phone_verified_at = now();
+        }
 
         if ($request->filled('password')) {
             $user->password = Hash::make($validated['password']);
@@ -295,7 +313,7 @@ class UserController extends Controller
             $user->syncRoles([]);
         }
 
-        $newValues = $user->only(['name', 'email']);
+        $newValues = $user->only(['name', 'email', 'phone']);
         $newRoles = $user->fresh()->roles->pluck('name')->toArray();
         $newValues['roles'] = $newRoles;
         $oldValues['roles'] = $oldRoles;

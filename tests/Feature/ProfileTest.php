@@ -20,6 +20,7 @@ class ProfileTest extends TestCase
         $response
             ->assertOk()
             ->assertSeeVolt('profile.update-profile-information-form')
+            ->assertSeeVolt('profile.update-phone-form')
             ->assertSee('Phone number')
             ->assertSee('Change phone number');
     }

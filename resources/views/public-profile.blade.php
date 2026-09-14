@@ -131,15 +131,6 @@
                                 <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 break-words">
                                     {{ $displayName }}
                                 </h1>
-                                @if($profile->displaysCompanyOnly() || ($profile->displaysCombined() && $profile->business_name))
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                        🏢 Company
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                                        👤 Personal
-                                    </span>
-                                @endif
                             </div>
 
                             @if($profile->displaysPersonalOnly())

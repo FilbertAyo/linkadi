@@ -220,11 +220,11 @@ class ProfileDisplayModeTest extends TestCase
         $this->get(route('profile.public', $profile->slug))
             ->assertOk()
             ->assertSee('Linkadi Ltd')
-            ->assertSee('Company')
             ->assertSee('Technology')
             ->assertSee('About Us')
             ->assertSee('We make digital cards.')
             ->assertSee('hello@linkadi.test')
+            ->assertDontSee('🏢 Company')
             ->assertDontSee('This personal bio should stay hidden.')
             ->assertDontSee('About Me')
             ->assertDontSee('Ayo Personal');
