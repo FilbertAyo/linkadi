@@ -503,7 +503,7 @@ class Profile extends Model
      */
     public function isIndividual(): bool
     {
-        return $this->profile_type === 'individual';
+        return ! $this->isBusiness();
     }
 
     /**
@@ -511,7 +511,27 @@ class Profile extends Model
      */
     public function isBusiness(): bool
     {
+        if ($this->display_mode === 'company_only') {
+            return true;
+        }
+
+        if ($this->display_mode === 'personal_only') {
+            return false;
+        }
+
         return $this->profile_type === 'business';
+    }
+
+    /**
+     * Human-readable label for the selected display mode.
+     */
+    public function getDisplayModeLabelAttribute(): string
+    {
+        return match ($this->display_mode) {
+            'company_only' => 'Company',
+            'combined' => 'Personal & Company',
+            default => 'Personal',
+        };
     }
 
     /**

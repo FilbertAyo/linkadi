@@ -1,10 +1,19 @@
+function systemPrefersDark() {
+    // Pages can opt out of following OS preference (e.g. admin defaults to light).
+    if (document.documentElement.dataset.themeDefault === 'light') {
+        return false;
+    }
+
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 function applyTheme() {
     const theme = localStorage.getItem('theme');
     if (theme === 'dark') {
         document.documentElement.classList.add('dark');
     } else if (theme === 'light') {
         document.documentElement.classList.remove('dark');
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    } else if (systemPrefersDark()) {
         document.documentElement.classList.add('dark');
     } else {
         document.documentElement.classList.remove('dark');
@@ -37,13 +46,9 @@ export function initTheme() {
         });
     });
 
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (!localStorage.getItem('theme')) {
-            if (e.matches) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
+            applyTheme();
             updateAriaStates();
         }
     });

@@ -174,6 +174,12 @@ Route::prefix('webhooks')->name('webhooks.')->group(function () {
     Route::post('/zenopay', [App\Http\Controllers\Webhook\PaymentWebhookController::class, 'zenopay'])
         ->middleware('throttle:60,1')
         ->name('zenopay');
+    Route::post('/twilio/whatsapp/inbound', [App\Http\Controllers\Webhook\TwilioWhatsAppWebhookController::class, 'inbound'])
+        ->middleware('throttle:60,1')
+        ->name('twilio.whatsapp.inbound');
+    Route::post('/twilio/whatsapp/status', [App\Http\Controllers\Webhook\TwilioWhatsAppWebhookController::class, 'status'])
+        ->middleware('throttle:60,1')
+        ->name('twilio.whatsapp.status');
 });
 
 // Admin routes - protected with admin middleware and rate limiting

@@ -94,8 +94,8 @@ class ProfileController extends Controller
         $this->authorize('update', $profile);
 
         $oldValues = $profile->only([
-            'title', 'company', 'bio', 'phone', 'email', 
-            'website', 'address', 'is_public', 'status'
+            'title', 'company', 'bio', 'phone', 'email',
+            'website', 'address', 'is_public', 'status', 'display_mode', 'profile_type',
         ]);
 
         $validated = $request->validate([
@@ -106,9 +106,14 @@ class ProfileController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'website' => ['nullable', 'url', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
+            'display_mode' => ['nullable', 'in:personal_only,company_only'],
             'is_public' => ['boolean'],
             'status' => ['nullable', 'string', 'in:draft,ready,pending_payment,paid,published,expired,suspended'],
         ]);
+
+        if (isset($validated['display_mode'])) {
+            $validated['profile_type'] = $validated['display_mode'] === 'company_only' ? 'business' : 'individual';
+        }
 
         // Handle status change to published
         if (isset($validated['status']) && $validated['status'] === 'published' && $profile->status !== 'published') {
@@ -123,8 +128,8 @@ class ProfileController extends Controller
         $profile->update($validated);
 
         $newValues = $profile->fresh()->only([
-            'title', 'company', 'bio', 'phone', 'email', 
-            'website', 'address', 'is_public', 'status'
+            'title', 'company', 'bio', 'phone', 'email',
+            'website', 'address', 'is_public', 'status', 'display_mode', 'profile_type',
         ]);
 
         // Audit log

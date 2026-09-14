@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers\Webhook;
+
+use App\Http\Controllers\Controller;
+use App\Models\WhatsAppMessage;
+use App\Services\PhoneNumberService;
+use App\Services\TwilioWhatsAppService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
+
+class TwilioWhatsAppWebhookController extends Controller
+{
+    public function __construct(
+        protected TwilioWhatsAppService $twilio,
+        protected PhoneNumberService $phones,
+    ) {}
+
+    public function inbound(Request $request): Response
+    {
+        if (! $this->twilio->signatureIsValid($request)) {
+            Log::warning('Twilio WhatsApp inbound signature invalid');
+
+            return response('Invalid signature', 403);
+        }
+
+        $from = $this->phones->fromWhatsAppAddress((string) $request->input('From', ''))
+            ?? (string) $request->input('From', '');
+        $body = (string) $request->input('Body', '');
+        $sid = (string) ($request->input('MessageSid') ?: $request->input('SmsSid', ''));
+
+        WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_INBOUND,
+            'phone' => $from,
+            'body' => $body,
+            'status' => WhatsAppMessage::STATUS_RECEIVED,
+            'twilio_sid' => $sid !== '' ? $sid : null,
+            'payload' => $request->except(['MediaUrl0']),
+        ]);
+
+        return $this->twimlReply((string) config('twilio.whatsapp.inbound_reply'));
+    }
+
+    public function status(Request $request): Response
+    {
+        if (! $this->twilio->signatureIsValid($request)) {
+            Log::warning('Twilio WhatsApp status signature invalid');
+
+            return response('Invalid signature', 403);
+        }
+
+        $sid = (string) ($request->input('MessageSid') ?: $request->input('SmsSid', ''));
+        if ($sid === '') {
+            return response('OK', 200);
+        }
+
+        $message = WhatsAppMessage::query()->where('twilio_sid', $sid)->first();
+        if ($message === null) {
+            return response('OK', 200);
+        }
+
+        $mapped = $this->twilio->mapOutboundStatus((string) $request->input('MessageStatus', ''));
+        if ($mapped === null) {
+            return response('OK', 200);
+        }
+
+        $error = $request->input('ErrorMessage') ?: $request->input('ErrorCode');
+        $payload = $message->payload ?? [];
+        if (! is_array($payload)) {
+            $payload = [];
+        }
+
+        $message->update([
+            'status' => $mapped,
+            'error_message' => $mapped === WhatsAppMessage::STATUS_FAILED
+                ? (is_scalar($error) ? (string) $error : $message->error_message)
+                : $message->error_message,
+            'payload' => array_merge($payload, $request->all()),
+        ]);
+
+        return response('OK', 200);
+    }
+
+    protected function twimlReply(string $reply): Response
+    {
+        $reply = trim($reply);
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
+
+        if ($reply !== '') {
+            $xml = '<?xml version="1.0" encoding="UTF-8"?><Response><Message>'
+                .htmlspecialchars($reply, ENT_XML1 | ENT_QUOTES, 'UTF-8')
+                .'</Message></Response>';
+        }
+
+        return response($xml, 200, ['Content-Type' => 'text/xml; charset=UTF-8']);
+    }
+}

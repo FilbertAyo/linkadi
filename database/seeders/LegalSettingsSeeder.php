@@ -14,7 +14,7 @@ class LegalSettingsSeeder extends Seeder
     {
         $systemUserId = null;
 
-        AppSetting::updateOrCreate(
+        AppSetting::firstOrCreate(
             ['key' => 'legal.privacy'],
             ['value' => <<<TEXT
 Linkadi ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website and services, including our digital identity and NFC business card platform.
@@ -35,7 +35,7 @@ TEXT,
             ]
         );
 
-        AppSetting::updateOrCreate(
+        AppSetting::firstOrCreate(
             ['key' => 'legal.terms'],
             ['value' => <<<TEXT
 By accessing or using Linkadi's website and services (the "Service"), you agree to be bound by these Terms of Service.

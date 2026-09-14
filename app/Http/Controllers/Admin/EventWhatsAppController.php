@@ -6,39 +6,59 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Models\WhatsAppMessage;
 use App\Services\EventInvitationService;
+use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use App\Services\GuestSharePosterService;
+use App\Services\TwilioWhatsAppService;
 use App\Support\EventWorkspace;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class EventWhatsAppController extends Controller
 {
-    public function index(Request $request, Event $event, EventInvitationService $invitationService)
-    {
+    public function index(
+        Request $request,
+        Event $event,
+        EventInvitationService $invitationService,
+        TwilioWhatsAppService $twilio,
+    ): View {
         $this->authorize('manageGuests', $event);
 
         $template = $invitationService->ensureGuestCodePlaceholder(
             $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate()
         );
 
-        $query = $event->guests()->with(['qrCode', 'invitations' => fn ($q) => $q->where('channel', 'whatsapp')->latest()->limit(1)]);
+        $query = $event->guests()->with([
+            'qrCode',
+            'invitations' => fn ($q) => $q->where('channel', 'whatsapp')->latest()->limit(1),
+        ]);
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search) {
-                $q->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                $q->where('full_name', 'like', '%'.$search.'%')
+                    ->orWhere('phone', 'like', '%'.$search.'%')
+                    ->orWhere('guest_code', 'like', '%'.$search.'%');
             });
         }
 
-        if ($request->get('filter') === 'with_phone') {
+        $filter = $request->get('filter');
+        if ($filter === 'with_phone') {
             $query->whereNotNull('phone')->where('phone', '!=', '');
-        } elseif ($request->get('filter') === 'no_phone') {
+        } elseif ($filter === 'no_phone') {
             $query->where(fn ($q) => $q->whereNull('phone')->orWhere('phone', ''));
-        } elseif ($request->get('filter') === 'not_sent') {
+        } elseif ($filter === 'not_sent') {
             $query->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'));
+        } elseif ($filter === 'sent') {
+            $query->whereHas('invitations', fn ($q) => $q->where('channel', 'whatsapp'));
+        } elseif ($filter === 'failed') {
+            $query->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'))
+                ->whereHas('whatsappMessages', fn ($q) => $q->where('status', WhatsAppMessage::STATUS_FAILED));
         }
 
         $guests = $query->latest()->paginate(15)->onEachSide(1)->withQueryString();
@@ -47,12 +67,33 @@ class EventWhatsAppController extends Controller
             'total' => $event->guests()->count(),
             'with_phone' => $event->guests()->whereNotNull('phone')->where('phone', '!=', '')->count(),
             'sent' => $event->guests()->whereHas('invitations', fn ($q) => $q->where('channel', 'whatsapp'))->count(),
+            'failed' => WhatsAppMessage::query()
+                ->failed()
+                ->where('event_id', $event->id)
+                ->where('context_type', Guest::class)
+                ->count(),
+            'pending' => $event->guests()
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'))
+                ->count(),
         ];
 
-        return view('admin.events.whatsapp.index', compact('event', 'guests', 'template', 'stats'));
+        return view('admin.events.whatsapp.index', [
+            'event' => $event,
+            'guests' => $guests,
+            'template' => $template,
+            'stats' => $stats,
+            'configured' => $twilio->isConfigured(),
+            'batchSize' => EventWhatsAppInvitationService::BATCH_SIZE,
+            'linkWarning' => $invitationService->localWhatsAppUrlError(),
+            'testPhone' => (string) config('twilio.whatsapp.test_to'),
+            'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),
+            'sandboxNumber' => (string) config('twilio.whatsapp.sandbox_number'),
+        ]);
     }
 
-    public function updateTemplate(Request $request, Event $event)
+    public function updateTemplate(Request $request, Event $event): RedirectResponse
     {
         $this->authorize('manageGuests', $event);
 
@@ -65,53 +106,113 @@ class EventWhatsAppController extends Controller
         return back()->with('success', 'Message template saved.');
     }
 
-    public function preview(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService, GuestSharePosterService $sharePoster)
-    {
+    public function preview(
+        Request $request,
+        Event $event,
+        Guest $guest,
+        EventWhatsAppInvitationService $whatsappInvites,
+        GuestSharePosterService $sharePoster,
+    ): JsonResponse {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
 
-        $guest->load('qrCode', 'event');
-        $url = $qrService->getInvitationUrlForGuest($guest);
-
-        if (! $url) {
-            $result = $qrService->generateForGuest($guest);
-            $url = $result['invitation_url'];
-            $guest->unsetRelation('qrCode');
-            $guest->load('qrCode');
-        }
-
-        $template = $request->input(
-            'template',
-            $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate()
-        );
-
-        $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
-
-        $latestInvitation = $guest->invitations()->where('channel', 'whatsapp')->latest()->first();
+        $preview = $whatsappInvites->preview($event, $guest, $request->input('template'));
         $canSharePoster = $sharePoster->canSharePoster($event);
+        $guest->loadMissing('qrCode');
         $posterVersion = implode('-', [
             $event->updated_at?->timestamp ?? 0,
             $guest->qrCode?->generated_at?->timestamp ?? 0,
         ]);
 
-        return response()->json([
-            'guest' => [
-                'id' => $guest->id,
-                'name' => $guest->full_name,
-                'phone' => $guest->phone,
-                'guest_code' => $guest->guest_code,
-            ],
-            'invitation_url' => $url,
-            'message' => $message,
-            'whatsapp_url' => $invitationService->buildWhatsAppLink($guest, $url, $template),
-            'has_phone' => ! empty($guest->phone),
-            'has_sent' => $latestInvitation !== null,
-            'last_sent' => $latestInvitation?->sent_at?->diffForHumans(),
+        return response()->json(array_merge($preview, [
+            'has_qr' => $guest->qrCode !== null,
             'can_share_poster' => $canSharePoster,
             'poster_share_url' => $canSharePoster
                 ? EventWorkspace::route('whatsapp.share-poster', [$event, $guest]).'?v='.$posterVersion
                 : null,
+        ]));
+    }
+
+    public function send(
+        Request $request,
+        Event $event,
+        Guest $guest,
+        EventWhatsAppInvitationService $whatsappInvites,
+    ): JsonResponse {
+        $this->authorize('manageGuests', $event);
+        abort_unless($guest->event_id === $event->id, 404);
+
+        $validated = $request->validate([
+            'force' => ['sometimes', 'boolean'],
+            'template' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $result = $whatsappInvites->sendToGuest(
+            $event,
+            $guest,
+            $validated['template'] ?? null,
+            $request->boolean('force'),
+            $request->user()?->id,
+        );
+
+        $status = $result['status'] === 'sent' ? 200 : ($result['status'] === 'skipped' ? 409 : 422);
+
+        return response()->json($result, $status);
+    }
+
+    public function sendBatch(Request $request, Event $event, EventWhatsAppInvitationService $whatsappInvites): JsonResponse
+    {
+        $this->authorize('manageGuests', $event);
+
+        $validated = $request->validate([
+            'scope' => ['nullable', 'in:pending,selected,failed'],
+            'force' => ['sometimes', 'boolean'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:25'],
+            'after_id' => ['sometimes', 'integer', 'min:0'],
+            'guest_ids' => ['sometimes', 'array'],
+            'guest_ids.*' => ['string'],
+            'template' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $result = $whatsappInvites->sendBatch(
+            $event,
+            $validated['guest_ids'] ?? [],
+            $validated['scope'] ?? 'pending',
+            $request->boolean('force'),
+            (int) ($validated['limit'] ?? EventWhatsAppInvitationService::BATCH_SIZE),
+            (int) ($validated['after_id'] ?? 0),
+            $request->user()?->id,
+            $validated['template'] ?? null,
+        );
+
+        return response()->json($result);
+    }
+
+    public function test(Request $request, Event $event, EventWhatsAppInvitationService $whatsappInvites): JsonResponse
+    {
+        $this->authorize('manageGuests', $event);
+
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'guest_id' => ['nullable', 'string'],
+            'template' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $guest = null;
+        if (! empty($validated['guest_id'])) {
+            $guest = $event->guests()->where('uuid', $validated['guest_id'])->first();
+            abort_unless($guest !== null, 404);
+        }
+
+        $result = $whatsappInvites->sendTest(
+            $event,
+            $validated['phone'],
+            $guest,
+            $validated['template'] ?? null,
+            $request->user()?->id,
+        );
+
+        return response()->json($result, $result['ok'] ? 200 : 422);
     }
 
     public function sharePoster(Event $event, Guest $guest, GuestSharePosterService $sharePoster)
@@ -132,7 +233,7 @@ class EventWhatsAppController extends Controller
         ]);
     }
 
-    public function markSent(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService)
+    public function markSent(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService): JsonResponse
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -144,7 +245,7 @@ class EventWhatsAppController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function revokeSent(Request $request, Event $event, Guest $guest)
+    public function revokeSent(Request $request, Event $event, Guest $guest): JsonResponse
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);

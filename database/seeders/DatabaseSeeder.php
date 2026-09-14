@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,29 +12,33 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     * All seeders are idempotent — existing rows are left unchanged.
      */
     public function run(): void
     {
-        // Seed roles and permissions first
         $this->call([
             RolePermissionSeeder::class,
             PackageSeeder::class,
             EventTypeSeeder::class,
+            LegalSettingsSeeder::class,
         ]);
 
-        // User::factory(10)->create();
+        // Admin user — create only if missing (do not overwrite existing password/name)
+        $admin = User::query()->firstOrCreate(
+            ['email' => 'ayo@linkadi.co.tz'],
+            [
+                'name' => 'Filbert',
+                'password' => '123',
+                'email_verified_at' => now(),
+            ]
+        );
 
-        // Create admin user
-        $admin = User::factory()->create([
-            'name' => 'Filbert',
-            'email' => 'ayo@linkadi.co.tz',
-            'password' => Hash::make('123'),
-        ]);
-        $admin->assignRole('admin');
+        if (! $admin->hasRole('admin')) {
+            $admin->assignRole('admin');
+        }
 
         $this->call([
             SampleWeddingInvitationSeeder::class,
         ]);
-
     }
 }

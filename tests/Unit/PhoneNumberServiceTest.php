@@ -18,6 +18,9 @@ class PhoneNumberServiceTest extends TestCase
         $this->assertSame('+255755237692', $phones->normalize('255755237692'));
         $this->assertSame('255755237692', $phones->toSms('255755237692'));
         $this->assertSame('255712345678', $phones->toSms('0712345678'));
+        $this->assertSame('whatsapp:+255712345678', $phones->toWhatsAppAddress('0712345678'));
+        $this->assertSame('whatsapp:+255783519451', $phones->toWhatsAppAddress('whatsapp:+255783519451'));
+        $this->assertSame('+255783519451', $phones->fromWhatsAppAddress('whatsapp:+255783519451'));
         $this->assertNull($phones->normalize('0212345678'));
     }
 }

@@ -54,6 +54,10 @@
 
                     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
+                            <dt class="text-sm font-medium text-gray-500">Display type</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $profile->display_mode_label }}</dd>
+                        </div>
+                        <div>
                             <dt class="text-sm font-medium text-gray-500">Title</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $profile->title ?? 'N/A' }}</dd>
                         </div>
@@ -62,8 +66,8 @@
                             <dd class="mt-1 text-sm text-gray-900">{{ $profile->slug }}</dd>
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500">Company</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $profile->company ?? 'N/A' }}</dd>
+                            <dt class="text-sm font-medium text-gray-500">{{ $profile->displaysCompanyOnly() ? 'Company name' : 'Company' }}</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $profile->displaysCompanyOnly() ? ($profile->business_name ?? 'N/A') : ($profile->company ?? 'N/A') }}</dd>
                         </div>
                         <div>
                             <dt class="text-sm font-medium text-gray-500">Email</dt>

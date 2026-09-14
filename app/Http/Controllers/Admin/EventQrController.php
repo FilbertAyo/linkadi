@@ -9,6 +9,8 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EventInvitationService;
 use App\Services\GuestQrCodeService;
+use App\Services\TwilioWhatsAppService;
+use App\Support\EventWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -50,7 +52,7 @@ class EventQrController extends Controller
         abort_unless($guest->event_id === $event->id, 404);
 
         $guest->load('qrCode');
-        if (!$guest->qrCode?->qr_image_path) {
+        if (! $guest->qrCode?->qr_image_path) {
             return back()->with('error', 'No QR code available.');
         }
 
@@ -60,7 +62,7 @@ class EventQrController extends Controller
         );
     }
 
-    public function shareLinks(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService)
+    public function shareLinks(Request $request, Event $event, Guest $guest, EventInvitationService $invitationService, GuestQrCodeService $qrService, TwilioWhatsAppService $twilio)
     {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -68,21 +70,28 @@ class EventQrController extends Controller
         $guest->load('qrCode');
         $url = $qrService->getInvitationUrlForGuest($guest);
 
-        if (!$url) {
+        if (! $url) {
             $result = $qrService->generateForGuest($guest);
             $url = $result['invitation_url'];
         }
 
+        $inviteCode = $guest->fresh('qrCode')->qrCode?->invite_code;
+        $whatsappUrl = $inviteCode
+            ? $invitationService->buildWhatsAppShortUrl((string) $inviteCode)
+            : $url;
+
         $template = $event->whatsapp_template
             ?: $invitationService->defaultWhatsAppTemplate();
 
-        $message = $invitationService->buildWhatsAppMessage($guest, $url, $template);
+        $message = $invitationService->buildWhatsAppMessage($guest, $whatsappUrl, $template);
 
         return response()->json([
             'invitation_url' => $url,
-            'invite_code' => $guest->fresh('qrCode')->qrCode?->invite_code,
-            'whatsapp' => $invitationService->buildWhatsAppLink($guest, $url, $template),
+            'invite_code' => $inviteCode,
+            'whatsapp' => $invitationService->buildWhatsAppLink($guest, $whatsappUrl, $template),
             'whatsapp_message' => $message,
+            'whatsapp_send_url' => EventWorkspace::route('whatsapp.send', [$event, $guest]),
+            'twilio_configured' => $twilio->isConfigured(),
             'mailto' => $invitationService->buildMailtoLink($guest, $url),
             'sms' => $invitationService->buildSmsLink($guest, $url),
         ]);

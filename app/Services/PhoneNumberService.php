@@ -50,6 +50,35 @@ class PhoneNumberService
         return $e164 === null ? null : ltrim($e164, '+');
     }
 
+    /**
+     * Twilio WhatsApp address, e.g. whatsapp:+255712345678.
+     */
+    public function toWhatsAppAddress(string $phone, ?string $country = null): ?string
+    {
+        $e164 = $this->normalize($this->stripWhatsAppPrefix($phone), $country);
+
+        return $e164 === null ? null : 'whatsapp:'.$e164;
+    }
+
+    /**
+     * E.164 from a Twilio WhatsApp address (whatsapp:+255… or a raw number).
+     */
+    public function fromWhatsAppAddress(string $address, ?string $country = null): ?string
+    {
+        return $this->normalize($this->stripWhatsAppPrefix($address), $country);
+    }
+
+    protected function stripWhatsAppPrefix(string $phone): string
+    {
+        $trimmed = trim($phone);
+
+        if (str_starts_with(strtolower($trimmed), 'whatsapp:')) {
+            return substr($trimmed, strlen('whatsapp:'));
+        }
+
+        return $trimmed;
+    }
+
     public function isValid(string $phone, ?string $country = null): bool
     {
         return $this->normalize($phone, $country) !== null;

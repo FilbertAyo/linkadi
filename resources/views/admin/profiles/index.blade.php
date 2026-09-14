@@ -49,8 +49,8 @@
                                     <div class="text-sm text-gray-500 dark:text-gray-400">{{ $profile->slug }}</div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-full {{ $profile->isBusiness() ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800' }}">
-                                        {{ $profile->isBusiness() ? '🏢 Business' : '👤 Individual' }}
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full {{ $profile->isBusiness() ? 'bg-green-100 text-green-800' : 'bg-indigo-100 text-indigo-800' }}">
+                                        {{ $profile->display_mode_label }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap border-r border-gray-200 dark:border-neutral-700">

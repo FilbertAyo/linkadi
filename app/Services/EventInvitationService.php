@@ -26,6 +26,27 @@ class EventInvitationService
         return $this->smsLinkBaseUrl().'/g/'.$inviteCode.'?from=sms';
     }
 
+    public function whatsappLinkBaseUrl(): string
+    {
+        return rtrim((string) (config('twilio.link_base_url') ?: $this->smsLinkBaseUrl()), '/');
+    }
+
+    public function buildWhatsAppShortUrl(string $inviteCode): string
+    {
+        return $this->whatsappLinkBaseUrl().'/g/'.$inviteCode.'?from=whatsapp';
+    }
+
+    public function localWhatsAppUrlError(?string $url = null): ?string
+    {
+        $host = strtolower((string) parse_url($url ?? $this->whatsappLinkBaseUrl(), PHP_URL_HOST));
+
+        if (! $this->isPrivateSmsHost($host)) {
+            return null;
+        }
+
+        return 'WhatsApp invite links cannot use '.$host.'. Set TWILIO_LINK_BASE_URL to your public domain, e.g. https://www.linkadi.co.tz';
+    }
+
     public function localSmsUrlError(?string $url = null): ?string
     {
         $host = strtolower((string) parse_url($url ?? $this->smsLinkBaseUrl(), PHP_URL_HOST));

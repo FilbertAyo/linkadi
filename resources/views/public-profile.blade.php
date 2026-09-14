@@ -35,11 +35,13 @@
         $seoDescription = $description
             ? \Illuminate\Support\Str::limit($description, 160)
             : 'View '.$displayName.'\'s digital profile on Linkadi.';
-        $seoImage = $profile->profile_image
-            ? asset('storage/'.$profile->profile_image)
-            : ($profile->company_logo
-                ? asset('storage/'.$profile->company_logo)
-                : asset(config('seo.og_image')));
+        $seoImage = ($profile->displaysCompanyOnly() && $profile->company_logo)
+            ? asset('storage/'.$profile->company_logo)
+            : ($profile->profile_image
+                ? asset('storage/'.$profile->profile_image)
+                : ($profile->company_logo
+                    ? asset('storage/'.$profile->company_logo)
+                    : asset(config('seo.og_image'))));
         $seoCanonical = url('/p/'.$profile->slug);
     @endphp
     <x-seo
@@ -129,8 +131,8 @@
                                     {{ $displayName }}
                                 </h1>
                                 @if($profile->displaysCompanyOnly() || ($profile->displaysCombined() && $profile->business_name))
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                        Business
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        Company
                                     </span>
                                 @endif
                             </div>
@@ -220,7 +222,9 @@
                     $showCompanyEmail = $profile->company_email && ($profile->displaysCompanyOnly() || $profile->displaysCombined());
                     $showCompanyPhone = $profile->company_phone && ($profile->displaysCompanyOnly() || $profile->displaysCombined());
                     
-                    $hasContactInfo = $phones->isNotEmpty() || $emails->isNotEmpty() || $showPersonalWebsite || $showCompanyWebsite || $showPersonalAddress || $showCompanyAddress || $showCompanyEmail || $showCompanyPhone;
+                    $showCompanySize = ($profile->displaysCompanyOnly() || $profile->displaysCombined()) && $profile->company_size;
+
+                    $hasContactInfo = $phones->isNotEmpty() || $emails->isNotEmpty() || $showPersonalWebsite || $showCompanyWebsite || $showPersonalAddress || $showCompanyAddress || $showCompanyEmail || $showCompanyPhone || $showCompanySize;
                 @endphp
                 
                 @if($hasContactInfo)
@@ -336,17 +340,15 @@
                                 </div>
                             @endif
                             
-                            <!-- Company Size & Industry -->
-                            @if(($profile->displaysCompanyOnly() || $profile->displaysCombined()) && ($profile->company_size || $profile->industry))
-                                @if($profile->company_size)
-                                    <div class="flex items-center gap-3">
-                                        <span class="text-lg">👥</span>
-                                        <div class="flex-1">
-                                            <span class="text-gray-700">{{ $profile->company_size }}</span>
-                                            <p class="text-xs text-gray-500">Company Size</p>
-                                        </div>
+                            <!-- Company Size -->
+                            @if($showCompanySize)
+                                <div class="flex items-center gap-3">
+                                    <span class="text-lg">👥</span>
+                                    <div class="flex-1">
+                                        <span class="text-gray-700">{{ $profile->company_size }}</span>
+                                        <p class="text-xs text-gray-500">Company Size</p>
                                     </div>
-                                @endif
+                                </div>
                             @endif
                         </div>
                     </div>

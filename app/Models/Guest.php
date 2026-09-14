@@ -155,6 +155,11 @@ class Guest extends Model
         return $this->morphMany(SmsLog::class, 'context');
     }
 
+    public function whatsappMessages(): MorphMany
+    {
+        return $this->morphMany(WhatsAppMessage::class, 'context');
+    }
+
     public function checkIn(): HasOne
     {
         return $this->hasOne(CheckIn::class);

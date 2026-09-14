@@ -68,6 +68,18 @@
                         @enderror
                     </div>
 
+                    <div class="md:col-span-2">
+                        <label for="display_mode" class="block text-sm font-medium text-gray-700 mb-2">What to display</label>
+                        <select name="display_mode" id="display_mode" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500">
+                            <option value="personal_only" {{ old('display_mode', $profile->display_mode) === 'personal_only' ? 'selected' : '' }}>Personal</option>
+                            <option value="company_only" {{ old('display_mode', $profile->display_mode) === 'company_only' ? 'selected' : '' }}>Company</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Personal shows the person's details. Company shows the business fields instead.</p>
+                        @error('display_mode')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <!-- Profile Information -->
                     <div>
                         <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Title</label>

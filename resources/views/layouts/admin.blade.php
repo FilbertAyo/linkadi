@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full" data-theme-default="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,12 +12,11 @@
     <script>
         (function () {
             const theme = localStorage.getItem('theme');
+            // Admin defaults to light unless the user explicitly chose dark.
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
-            } else if (theme === 'light') {
+            } else {
                 document.documentElement.classList.remove('dark');
-            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                document.documentElement.classList.add('dark');
             }
         })();
     </script>

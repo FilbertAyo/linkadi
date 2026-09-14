@@ -98,10 +98,15 @@
 
                 <div class="grid grid-cols-2 gap-2 mb-4">
                     <button @click="copyLink()" class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm hover:bg-brand-700">Copy Link</button>
-                    <button @click="openWhatsApp()" x-show="data.whatsapp" class="px-4 py-2 bg-[#25D366] text-white rounded-lg text-sm hover:bg-[#20BD5A]">Open WhatsApp</button>
+                    <button @click="sendWhatsAppApi()" x-show="data.twilio_configured" class="px-4 py-2 bg-[#25D366] text-white rounded-lg text-sm hover:bg-[#20BD5A]" :disabled="sendingApi">
+                        <span x-show="!sendingApi">Send via WhatsApp</span>
+                        <span x-show="sendingApi" x-cloak>Sending…</span>
+                    </button>
+                    <button @click="openWhatsApp()" x-show="data.whatsapp" class="px-4 py-2 bg-[#25D366] text-white rounded-lg text-sm hover:bg-[#20BD5A]" :class="data.twilio_configured ? 'opacity-80' : ''">Open WhatsApp</button>
                     <a x-bind:href="data.sms" x-show="data.sms" @click="markSent('sms')" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm text-center hover:bg-blue-700">SMS</a>
                     <a x-bind:href="data.mailto" @click="markSent('email')" class="landing-btn-secondary px-4 py-2 text-sm text-center hover:bg-gray-700">Email</a>
                 </div>
+                <p x-show="sendStatus" class="text-sm text-center mb-2" :class="sendOk ? 'text-green-600' : 'text-red-600'" x-text="sendStatus"></p>
 
                 <p x-show="copied" class="text-green-600 text-sm text-center mb-2">Link copied!</p>
                 <a href="{{ \App\Support\EventWorkspace::route('whatsapp.index', $event) }}" class="block text-center text-sm text-brand-600 hover:underline mb-3">Open full WhatsApp send screen →</a>
@@ -120,12 +125,17 @@
             guestName: '',
             guestId: null,
             copied: false,
-            data: { invitation_url: '', whatsapp: '', whatsapp_message: '', mailto: '', sms: '' },
+            sendingApi: false,
+            sendStatus: '',
+            sendOk: true,
+            data: { invitation_url: '', whatsapp: '', whatsapp_message: '', whatsapp_send_url: '', twilio_configured: false, mailto: '', sms: '' },
             sentUrl: '',
             csrf: document.querySelector('meta[name="csrf-token"]').content,
             async openShare(url, name) {
                 this.guestName = name;
                 this.copied = false;
+                this.sendStatus = '';
+                this.sendingApi = false;
                 this.sentUrl = url.replace('/share', '/sent');
                 const res = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }});
                 if (!res.ok) { alert('Failed to load share links'); return; }
@@ -135,6 +145,35 @@
             async copyLink() {
                 await navigator.clipboard.writeText(this.data.invitation_url);
                 this.copied = true;
+            },
+            async sendWhatsAppApi() {
+                if (!this.data.whatsapp_send_url || this.sendingApi) return;
+                this.sendingApi = true;
+                this.sendStatus = '';
+                try {
+                    const res = await fetch(this.data.whatsapp_send_url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': this.csrf,
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ force: false }),
+                    });
+                    const payload = await res.json();
+                    if (payload.status === 'sent') {
+                        this.sendOk = true;
+                        this.sendStatus = 'WhatsApp sent.';
+                    } else {
+                        this.sendOk = false;
+                        this.sendStatus = payload.reason || 'Could not send WhatsApp.';
+                    }
+                } catch (e) {
+                    this.sendOk = false;
+                    this.sendStatus = 'Could not send WhatsApp.';
+                } finally {
+                    this.sendingApi = false;
+                }
             },
             async openWhatsApp() {
                 if (!this.data.whatsapp) return;

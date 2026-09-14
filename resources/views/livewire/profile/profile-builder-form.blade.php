@@ -73,7 +73,9 @@ new class extends Component
             if ($profile) {
                 $this->profile_name = $profile->profile_name ?? '';
                 $this->slug = $profile->slug ?? ''; // Keep existing slug for display only
-                $this->display_mode = 'personal_only';
+                $this->display_mode = in_array($profile->display_mode, ['personal_only', 'company_only'], true)
+                    ? $profile->display_mode
+                    : (filled($profile->business_name) ? 'company_only' : 'personal_only');
                 
                 // Personal fields
                 $this->title = $profile->title ?? null;
@@ -155,11 +157,9 @@ new class extends Component
     
     public function save(): void
     {
-        $this->display_mode = 'personal_only';
-
         $rules = [
             'profile_name' => ['required', 'string', 'max:255'],
-            'display_mode' => ['required', 'in:personal_only,company_only,combined'],
+            'display_mode' => ['required', 'in:personal_only,company_only'],
             'is_public' => ['boolean'],
         ];
         
@@ -214,6 +214,7 @@ new class extends Component
             'profile_name' => $validated['profile_name'],
             'slug' => $slug,
             'display_mode' => $validated['display_mode'],
+            'profile_type' => $validated['display_mode'] === 'company_only' ? 'business' : 'individual',
             'is_public' => $validated['is_public'] ?? true,
         ];
         
@@ -402,19 +403,41 @@ new class extends Component
                     <p class="mt-1 text-xs text-gray-500">Give this profile a name to help you identify it or you can just leave it.</p>
                 </div>
 
-                <!-- Display Mode Selection (hidden) -->
-                <div style="display:none;">
-                    <x-input-label for="display_mode" :value="__('What Information to Display')" />
-                    <x-text-input
-                        id="display_mode"
-                        type="text"
-                        class="mt-1 block w-full bg-gray-50 cursor-not-allowed"
-                        value="Personal Only"
-                        disabled
-                    />
-                    <input type="hidden" wire:model="display_mode" value="personal_only" />
+                <!-- Personal or Company -->
+                <div>
+                    <x-input-label :value="__('What should this card display?')" />
+                    <p class="mt-1 text-xs text-gray-500 mb-3">Choose whether visitors see your personal details or your company details.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="relative cursor-pointer">
+                            <input type="radio" wire:model.live="display_mode" value="personal_only" class="sr-only">
+                            <div @class([
+                                'h-full p-4 rounded-lg border-2 transition-colors',
+                                'border-indigo-500 bg-indigo-50' => $display_mode === 'personal_only',
+                                'border-gray-200 hover:border-indigo-300 bg-white' => $display_mode !== 'personal_only',
+                            ])>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-lg">👤</span>
+                                    <span class="text-sm font-semibold text-gray-900">{{ __('Personal') }}</span>
+                                </div>
+                                <p class="text-xs text-gray-600">Show your name, title, photo, and personal contact details.</p>
+                            </div>
+                        </label>
+                        <label class="relative cursor-pointer">
+                            <input type="radio" wire:model.live="display_mode" value="company_only" class="sr-only">
+                            <div @class([
+                                'h-full p-4 rounded-lg border-2 transition-colors',
+                                'border-green-500 bg-green-50' => $display_mode === 'company_only',
+                                'border-gray-200 hover:border-green-300 bg-white' => $display_mode !== 'company_only',
+                            ])>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-lg">🏢</span>
+                                    <span class="text-sm font-semibold text-gray-900">{{ __('Company') }}</span>
+                                </div>
+                                <p class="text-xs text-gray-600">Show the company name, logo, and business contact details.</p>
+                            </div>
+                        </label>
+                    </div>
                     <x-input-error class="mt-2" :messages="$errors->get('display_mode')" />
-                    <p class="mt-1 text-xs text-gray-500">Show only your personal information and links</p>
                 </div>
 
                 <!-- Profile Slug (Read-only and hidden) -->

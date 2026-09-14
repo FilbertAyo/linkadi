@@ -1,0 +1,371 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Models\Event;
+use App\Models\Guest;
+use App\Models\Invitation;
+use App\Models\User;
+use App\Models\WhatsAppMessage;
+use App\Services\TwilioWhatsAppService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class EventWhatsAppApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected Event $event;
+
+    protected Guest $guest;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'organizer', 'guard_name' => 'web']);
+
+        config([
+            'twilio.account_sid' => 'ACtestsid',
+            'twilio.auth_token' => 'test-token',
+            'twilio.api_base_url' => 'https://api.twilio.com',
+            'twilio.link_base_url' => 'https://www.linkadi.co.tz',
+            'twilio.whatsapp.from' => 'whatsapp:+14155238886',
+            'twilio.whatsapp.status_callback' => 'https://www.linkadi.co.tz/webhooks/twilio/whatsapp/status',
+            'twilio.whatsapp.inbound_reply' => 'Asante, tumepokea ujumbe wako kwenye Linkadi.',
+        ]);
+
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+
+        $this->event = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Jane',
+            'groom_name' => 'John',
+            'title' => 'Jane & John Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar es Salaam',
+            'status' => EventStatus::Active,
+        ]);
+
+        $this->guest = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Alice Guest',
+            'phone' => '+255700000001',
+        ]);
+    }
+
+    protected function fakeTwilioSuccess(): void
+    {
+        Http::fake([
+            'api.twilio.com/*' => Http::response([
+                'sid' => 'SMtest123',
+                'status' => 'queued',
+            ], 201),
+        ]);
+    }
+
+    public function test_whatsapp_page_shows_api_send_controls(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.index', $this->event))
+            ->assertOk()
+            ->assertSee('Send via WhatsApp')
+            ->assertSee('Send test')
+            ->assertSee('join afraid-but', false);
+    }
+
+    public function test_first_send_records_invitation_and_whatsapp_message(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_by' => $this->admin->id,
+        ]);
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'context_id' => $this->guest->id,
+            'context_type' => Guest::class,
+            'event_id' => $this->event->id,
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'twilio_sid' => 'SMtest123',
+            'phone' => '+255700000001',
+        ]);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/Messages.json')
+            && $request['To'] === 'whatsapp:+255700000001'
+            && $request['From'] === 'whatsapp:+14155238886'
+            && str_contains((string) $request['Body'], $this->guest->guest_code));
+    }
+
+    public function test_send_refuses_localhost_invite_links_without_calling_twilio(): void
+    {
+        config(['twilio.link_base_url' => 'http://localhost']);
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'failed');
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/Messages.json'));
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
+    public function test_missing_config_fails_without_invitation(): void
+    {
+        config(['twilio.account_sid' => null, 'twilio.auth_token' => null]);
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'failed');
+
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/Messages.json'));
+    }
+
+    public function test_invalid_phone_is_skipped(): void
+    {
+        $this->guest->update(['phone' => '12345']);
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertStatus(409)
+            ->assertJsonPath('status', 'skipped');
+
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
+    public function test_second_send_is_skipped_unless_forced(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertOk();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertStatus(409)
+            ->assertJson(['status' => 'skipped']);
+
+        $this->assertSame(1, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]), ['force' => true])
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertSame(2, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
+    public function test_failed_twilio_response_does_not_mark_invitation_sent(): void
+    {
+        Http::fake([
+            'api.twilio.com/*' => Http::response(['message' => 'The number is not in the sandbox'], 400),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertStatus(422)
+            ->assertJson(['status' => 'failed']);
+
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'context_id' => $this->guest->id,
+            'status' => WhatsAppMessage::STATUS_FAILED,
+        ]);
+    }
+
+    public function test_test_send_does_not_mark_guest_invited(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.test', $this->event), [
+                'phone' => '+255783519451',
+                'guest_id' => $this->guest->uuid,
+            ])
+            ->assertOk()
+            ->assertJson(['ok' => true]);
+
+        $this->assertSame(0, $this->guest->invitations()->count());
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'phone' => '+255783519451',
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'event_id' => $this->event->id,
+            'context_type' => Event::class,
+        ]);
+    }
+
+    public function test_organizer_can_send_whatsapp(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $organizer = User::factory()->create();
+        $organizer->assignRole('organizer');
+        $this->withVerifiedPhone($organizer);
+        $this->event->update(['user_id' => $organizer->id]);
+
+        $this->actingAs($organizer)
+            ->postJson(route('dashboard.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+    }
+
+    public function test_lock_prevents_duplicate_concurrent_sends(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $lock = Cache::lock('whatsapp-invite-guest:'.$this->guest->id, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->actingAs($this->admin)
+                ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+                ->assertStatus(409)
+                ->assertJson(['status' => 'skipped']);
+
+            Http::assertNotSent(fn ($request) => str_contains($request->url(), '/Messages.json'));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_batch_sends_pending_guest(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://example.test/g/abc',
+        ]);
+
+        $valid = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Valid Guest',
+            'phone' => '0755237692',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send-batch', $this->event), [
+                'scope' => 'pending',
+                'limit' => 10,
+                'after_id' => 0,
+            ]);
+
+        $response->assertOk();
+        $this->assertSame(1, $response->json('sent'));
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $valid->id,
+            'channel' => 'whatsapp',
+        ]);
+        $this->assertSame(1, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
+    public function test_inbound_webhook_rejects_invalid_signature(): void
+    {
+        $this->post(route('webhooks.twilio.whatsapp.inbound'), [
+            'From' => 'whatsapp:+255783519451',
+            'Body' => 'hello',
+            'MessageSid' => 'SMinbound',
+        ])->assertForbidden();
+
+        $this->assertSame(0, WhatsAppMessage::query()->inbound()->count());
+    }
+
+    public function test_inbound_webhook_stores_message_and_replies(): void
+    {
+        $params = [
+            'From' => 'whatsapp:+255783519451',
+            'To' => 'whatsapp:+14155238886',
+            'Body' => 'Habari',
+            'MessageSid' => 'SMinbound1',
+        ];
+
+        $this->postTwilio(route('webhooks.twilio.whatsapp.inbound'), $params)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/xml; charset=UTF-8')
+            ->assertSee('Asante, tumepokea ujumbe wako kwenye Linkadi.', false);
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'direction' => WhatsAppMessage::DIRECTION_INBOUND,
+            'phone' => '+255783519451',
+            'body' => 'Habari',
+            'status' => WhatsAppMessage::STATUS_RECEIVED,
+            'twilio_sid' => 'SMinbound1',
+        ]);
+    }
+
+    public function test_status_webhook_updates_delivery(): void
+    {
+        $log = WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'hello',
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'twilio_sid' => 'SMtest123',
+            'event_id' => $this->event->id,
+        ]);
+
+        $this->postTwilio(route('webhooks.twilio.whatsapp.status'), [
+            'MessageSid' => 'SMtest123',
+            'MessageStatus' => 'delivered',
+        ])->assertOk();
+
+        $this->assertSame(WhatsAppMessage::STATUS_DELIVERED, $log->fresh()->status);
+    }
+
+    public function test_send_on_guest_from_other_event_returns_404(): void
+    {
+        $otherEvent = Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Other Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar',
+            'status' => EventStatus::Active,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$otherEvent, $this->guest]))
+            ->assertNotFound();
+    }
+
+    /**
+     * @param  array<string, string>  $params
+     */
+    protected function postTwilio(string $url, array $params)
+    {
+        $signature = app(TwilioWhatsAppService::class)->computeSignature($url, $params);
+
+        return $this->call('POST', $url, $params, [], [], [
+            'HTTP_X_TWILIO_SIGNATURE' => $signature,
+        ]);
+    }
+}

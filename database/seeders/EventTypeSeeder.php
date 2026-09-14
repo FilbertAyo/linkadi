@@ -104,7 +104,7 @@ class EventTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            EventType::query()->updateOrCreate(
+            EventType::query()->firstOrCreate(
                 ['slug' => $type['slug']],
                 array_merge($type, ['is_active' => true]),
             );

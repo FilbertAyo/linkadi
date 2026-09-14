@@ -41,7 +41,7 @@ new class extends Component {}; ?>
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Profile</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Slug</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Display Mode</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Type</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Status</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-200">Actions</th>
                         </tr>
@@ -51,7 +51,9 @@ new class extends Component {}; ?>
                             <tr class="hover:bg-gray-50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap border border-gray-200">
                                     <div class="flex items-center">
-                                        @if($profile->profile_image)
+                                        @if($profile->displaysCompanyOnly() && $profile->company_logo)
+                                            <img src="{{ asset('storage/' . $profile->company_logo) }}" alt="{{ $profile->profile_name }}" class="w-10 h-10 rounded-lg object-cover border border-gray-200">
+                                        @elseif($profile->profile_image)
                                             <img src="{{ asset('storage/' . $profile->profile_image) }}" alt="{{ $profile->profile_name }}" class="w-10 h-10 rounded-full object-cover border border-gray-200">
                                         @else
                                             <div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center border border-gray-200">
@@ -78,8 +80,12 @@ new class extends Component {}; ?>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap border border-gray-200">
-                                    <span class="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded">
-                                        {{ ucfirst($profile->display_mode ?? 'combined') }}
+                                    <span @class([
+                                        'px-2 py-1 text-xs font-medium rounded',
+                                        'bg-green-100 text-green-700' => $profile->displaysCompanyOnly(),
+                                        'bg-indigo-100 text-indigo-700' => ! $profile->displaysCompanyOnly(),
+                                    ])>
+                                        {{ $profile->display_mode_label }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap border border-gray-200">
