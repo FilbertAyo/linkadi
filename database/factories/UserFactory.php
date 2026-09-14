@@ -51,4 +51,11 @@ class UserFactory extends Factory
             'phone_verified_at' => null,
         ]);
     }
+
+    public function withoutName(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'name' => null,
+        ]);
+    }
 }

@@ -180,4 +180,25 @@ class User extends Authenticatable
     {
         return $this->phone_verified_at !== null && filled($this->phone);
     }
+
+    public function hasName(): bool
+    {
+        return filled(trim((string) $this->name));
+    }
+
+    public function completeFullName(string $name): void
+    {
+        $name = trim($name);
+
+        $this->forceFill(['name' => $name])->save();
+
+        $profile = $this->primary_profile;
+
+        if ($profile === null) {
+            return;
+        }
+
+        $profile->slug = Profile::generateUniqueSlug($name, $profile->id);
+        $profile->save();
+    }
 }

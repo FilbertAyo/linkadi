@@ -198,17 +198,14 @@ class Profile extends Model
         if ($slug === '') {
             $slug = 'profile';
         }
+
         $originalSlug = $slug;
         $counter = 1;
 
-        $query = static::query();
-
-        // If profileId is provided, exclude it from uniqueness check (for updates)
-        if ($excludeProfileId) {
-            $query->where('id', '!=', $excludeProfileId);
-        }
-
-        while ($query->where('slug', $slug)->exists()) {
+        while (static::query()
+            ->when($excludeProfileId, fn ($query) => $query->where('id', '!=', $excludeProfileId))
+            ->where('slug', $slug)
+            ->exists()) {
             $slug = $originalSlug.'-'.$counter;
             $counter++;
         }

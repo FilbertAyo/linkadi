@@ -34,6 +34,10 @@ Route::middleware('auth')->group(function () {
     Volt::route('verify-phone', 'pages.auth.verify-phone')
         ->name('phone.verify');
 
+    Volt::route('complete-name', 'pages.auth.complete-name')
+        ->middleware('phone.verified')
+        ->name('name.complete');
+
     Volt::route('verify-email', 'pages.auth.verify-email')
         ->name('verification.notice');
 

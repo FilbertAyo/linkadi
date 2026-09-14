@@ -73,7 +73,7 @@ Route::get('e/{event:slug}', [App\Http\Controllers\Public\EventStoryController::
     ->name('event.story');
 
 // Dashboard routes - protected with auth
-Route::middleware(['auth', 'phone.verified'])->prefix('dashboard')->name('dashboard.')->group(function () {
+Route::middleware(['auth', 'phone.verified', 'name.present'])->prefix('dashboard')->name('dashboard.')->group(function () {
     // Cards & Packages
     Route::prefix('cards')->name('cards.')->group(function () {
         Route::get('/packages', [CardController::class, 'packages'])
@@ -122,15 +122,15 @@ Route::middleware(['auth', 'phone.verified'])->prefix('dashboard')->name('dashbo
 });
 
 Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified', 'phone.verified'])
+    ->middleware(['auth', 'verified', 'phone.verified', 'name.present'])
     ->name('dashboard');
 
 Route::view('profile', 'profile')
-    ->middleware(['auth', 'phone.verified'])
+    ->middleware(['auth', 'phone.verified', 'name.present'])
     ->name('profile');
 
 // Profile Builder routes - CRUD style
-Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth', 'phone.verified'])->group(function () {
+Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth', 'phone.verified', 'name.present'])->group(function () {
     Route::get('/', [App\Http\Controllers\ProfileBuilderController::class, 'index'])
         ->name('index');
     Route::get('/create', [App\Http\Controllers\ProfileBuilderController::class, 'create'])
@@ -140,7 +140,7 @@ Route::prefix('profile/builder')->name('profile.builder.')->middleware(['auth', 
 });
 
 // Profile Package Selection routes
-Route::middleware(['auth', 'phone.verified'])->group(function () {
+Route::middleware(['auth', 'phone.verified', 'name.present'])->group(function () {
     Route::get('profile/{profile}/select-package', [App\Http\Controllers\Client\ProfilePackageController::class, 'selectPackage'])
         ->name('profile.select-package');
     Route::get('profile/{profile}/order/{package}', [App\Http\Controllers\Client\ProfilePackageController::class, 'orderForm'])
@@ -150,7 +150,7 @@ Route::middleware(['auth', 'phone.verified'])->group(function () {
 });
 
 // Profile publishing routes
-Route::middleware(['auth', 'phone.verified'])->group(function () {
+Route::middleware(['auth', 'phone.verified', 'name.present'])->group(function () {
     Route::post('profile/publish', [App\Http\Controllers\ProfileController::class, 'publish'])
         ->name('profile.publish');
     Route::post('profile/unpublish', [App\Http\Controllers\ProfileController::class, 'unpublish'])

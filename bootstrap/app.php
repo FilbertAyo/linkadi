@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
             'phone.verified' => \App\Http\Middleware\EnsurePhoneVerified::class,
+            'name.present' => \App\Http\Middleware\EnsureNamePresent::class,
         ]);
         $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
             if ($request->is('admin') || $request->is('admin/*')) {

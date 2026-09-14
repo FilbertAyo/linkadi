@@ -60,7 +60,7 @@ class RegistrationTest extends TestCase
             ->set('password', 'password')
             ->set('password_confirmation', 'password')
             ->call('createAccount')
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('name.complete', absolute: false));
 
         $this->assertAuthenticated();
 
@@ -68,8 +68,12 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertNotNull($user->phone_verified_at);
         $this->assertNull($user->email);
+        $this->assertFalse($user->hasName());
         $this->assertTrue($user->hasRole('client'));
         $this->assertGreaterThan(0, $user->profiles()->count());
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('name.complete'));
     }
 
     public function test_duplicate_verified_phone_cannot_register(): void

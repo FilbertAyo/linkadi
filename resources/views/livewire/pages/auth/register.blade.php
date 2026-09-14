@@ -129,7 +129,7 @@ class extends Component
             'auth.registration_verified',
         ]);
 
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        $this->redirect(route('name.complete', absolute: false), navigate: true);
     }
 }; ?>
 
