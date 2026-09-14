@@ -118,7 +118,7 @@ class ProfileDisplayModeTest extends TestCase
             ->assertDontSee('About Us');
     }
 
-    public function test_user_can_save_company_location_coordinates(): void
+    public function test_user_can_save_a_google_maps_location_url(): void
     {
         $user = User::factory()->create();
         $profile = $user->profiles()->first();
@@ -130,19 +130,19 @@ class ProfileDisplayModeTest extends TestCase
             ->set('display_mode', 'company_only')
             ->set('business_name', 'Linkadi Ltd')
             ->set('company_address', 'Dar es Salaam, Tanzania')
-            ->set('company_latitude', -6.7924)
-            ->set('company_longitude', 39.2083)
+            ->set('location_map_url', 'https://maps.google.com/?q=Hyatt+Regency+Dar+es+Salaam')
             ->call('save')
             ->assertHasNoErrors();
 
         $profile->refresh();
 
-        $this->assertEqualsWithDelta(-6.7924, (float) $profile->company_latitude, 0.0001);
-        $this->assertEqualsWithDelta(39.2083, (float) $profile->company_longitude, 0.0001);
+        $this->assertSame('https://maps.google.com/?q=Hyatt+Regency+Dar+es+Salaam', $profile->location_map_url);
         $this->assertTrue($profile->hasCompanyLocation());
+        $this->assertSame('Hyatt Regency Dar es Salaam', $profile->locationMapQuery());
+        $this->assertStringContainsString('output=embed', (string) $profile->locationMapEmbedUrl());
     }
 
-    public function test_public_company_profile_renders_map_when_location_set(): void
+    public function test_public_company_profile_renders_map_when_location_url_set(): void
     {
         $user = User::factory()->create();
         $profile = $user->profiles()->first();
@@ -153,17 +153,16 @@ class ProfileDisplayModeTest extends TestCase
             'profile_type' => 'business',
             'business_name' => 'Linkadi Ltd',
             'company_address' => 'Dar es Salaam, Tanzania',
-            'company_latitude' => -6.7924,
-            'company_longitude' => 39.2083,
+            'location_map_url' => 'https://maps.google.com/?q=Hyatt+Regency+Dar+es+Salaam',
         ]);
 
         $response = $this->get(route('profile.public', $profile->slug));
 
         $response->assertOk()
             ->assertSee('Find Us')
-            ->assertSee('data-profile-map', false)
-            ->assertSee('data-lat="-6.7924', false)
-            ->assertSee('data-lng="39.2083', false);
+            ->assertSee('maps.google.com/maps?q=', false)
+            ->assertSee('output=embed', false)
+            ->assertDontSee('data-profile-map', false);
     }
 
     public function test_public_personal_profile_does_not_render_map(): void
@@ -175,14 +174,30 @@ class ProfileDisplayModeTest extends TestCase
             'is_public' => true,
             'display_mode' => 'personal_only',
             'profile_type' => 'individual',
-            'company_latitude' => -6.7924,
-            'company_longitude' => 39.2083,
+            'location_map_url' => 'https://maps.google.com/?q=Hyatt+Regency+Dar+es+Salaam',
         ]);
 
         $this->get(route('profile.public', $profile->slug))
             ->assertOk()
-            ->assertDontSee('data-profile-map', false)
+            ->assertDontSee('output=embed')
             ->assertDontSee('Find Us');
+    }
+
+    public function test_profile_edit_form_shows_location_url_input_instead_of_map_search(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->profiles()->first();
+        $profile->update([
+            'display_mode' => 'company_only',
+            'profile_type' => 'business',
+            'business_name' => 'Linkadi Ltd',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile.builder.edit', $profile->id))
+            ->assertOk()
+            ->assertSee('Google Maps location URL')
+            ->assertDontSee('Search e.g. Hyatt Regency Dar es Salaam');
     }
 
     public function test_public_company_profile_shows_company_fields(): void

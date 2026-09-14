@@ -38,6 +38,7 @@ class Profile extends Model
         'company_address',
         'company_latitude',
         'company_longitude',
+        'location_map_url',
         'profile_image',
         'company_logo',
         'cover_image',
@@ -527,11 +528,72 @@ class Profile extends Model
     }
 
     /**
-     * Whether the company location has usable coordinates.
+     * Whether the company location has a map URL or usable coordinates.
      */
     public function hasCompanyLocation(): bool
     {
-        return $this->company_latitude !== null && $this->company_longitude !== null;
+        return filled($this->location_map_url)
+            || ($this->company_latitude !== null && $this->company_longitude !== null);
+    }
+
+    /**
+     * Query used to pin the company location on Google Maps.
+     */
+    public function locationMapQuery(): ?string
+    {
+        $url = trim((string) $this->location_map_url);
+
+        if ($url !== '') {
+            $parts = parse_url($url);
+
+            if (! empty($parts['query'])) {
+                parse_str($parts['query'], $params);
+                if (! empty($params['q'])) {
+                    return (string) $params['q'];
+                }
+                if (! empty($params['query'])) {
+                    return (string) $params['query'];
+                }
+            }
+
+            if (preg_match('/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/', $url, $matches) === 1) {
+                return $matches[1].','.$matches[2];
+            }
+
+            if (preg_match('#/(?:place|search)/([^/@]+)#', $url, $matches) === 1) {
+                $place = rawurldecode(str_replace('+', ' ', $matches[1]));
+
+                if (filled($place)) {
+                    return $place;
+                }
+            }
+        }
+
+        if ($this->company_latitude !== null && $this->company_longitude !== null) {
+            return $this->company_latitude.','.$this->company_longitude;
+        }
+
+        return filled($this->company_address) ? (string) $this->company_address : null;
+    }
+
+    /**
+     * Google Maps embed URL for the public profile map.
+     */
+    public function locationMapEmbedUrl(): ?string
+    {
+        $url = trim((string) $this->location_map_url);
+
+        if ($url !== '' && (str_contains($url, 'output=embed') || str_contains($url, '/maps/embed'))) {
+            return $url;
+        }
+
+        $query = $this->locationMapQuery();
+
+        if ($query === null) {
+            return null;
+        }
+
+        return 'https://maps.google.com/maps?q='.rawurlencode($query).'&hl=en&z=15&output=embed';
     }
 
     /**
@@ -539,17 +601,17 @@ class Profile extends Model
      */
     public function getCompanyMapUrlAttribute(): ?string
     {
-        if ($this->hasCompanyLocation()) {
-            return 'https://www.google.com/maps/search/?api=1&query='
-                .rawurlencode($this->company_latitude.','.$this->company_longitude);
+        if (filled($this->location_map_url)) {
+            return $this->location_map_url;
         }
 
-        if (filled($this->company_address)) {
-            return 'https://www.google.com/maps/search/?api=1&query='
-                .rawurlencode($this->company_address);
+        $query = $this->locationMapQuery();
+
+        if ($query === null) {
+            return null;
         }
 
-        return null;
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query);
     }
 
     /**

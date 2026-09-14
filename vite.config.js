@@ -10,8 +10,6 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/landing-page.js',
                 'resources/js/invite-map.js',
-                'resources/js/company-location-picker.js',
-                'resources/js/public-profile-map.js',
             ],
             refresh: true,
         }),

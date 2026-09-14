@@ -2,8 +2,4 @@
     <div class="pt-6">
         <livewire:profile.profile-builder-form :profileId="null" />
     </div>
-
-    @push('scripts')
-        @vite(['resources/js/company-location-picker.js'])
-    @endpush
 </x-client-layout>

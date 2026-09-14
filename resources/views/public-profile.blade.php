@@ -459,15 +459,16 @@
                             <p class="text-sm text-gray-600 mb-3">{{ $profile->company_address }}</p>
                         @endif
 
-                        <div
-                            data-profile-map
-                            data-lat="{{ $profile->company_latitude }}"
-                            data-lng="{{ $profile->company_longitude }}"
-                            data-label="{{ $profile->business_name ?: $displayName }}"
-                            class="w-full h-72 sm:h-80 rounded-lg overflow-hidden border border-gray-200 bg-gray-100"
-                            role="img"
-                            aria-label="Map of {{ $profile->company_address ?: ($profile->business_name ?: $displayName) }}"
-                        ></div>
+                        @if($profile->locationMapEmbedUrl())
+                            <iframe
+                                src="{{ $profile->locationMapEmbedUrl() }}"
+                                class="w-full h-72 sm:h-80 rounded-lg border border-gray-200 bg-gray-100"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen
+                                title="Map of {{ $profile->company_address ?: ($profile->business_name ?: $displayName) }}"
+                            ></iframe>
+                        @endif
                     </div>
                 @endif
 
@@ -480,10 +481,6 @@
             </div>
         </div>
     </div>
-
-    @if(($profile->displaysCompanyOnly() || $profile->displaysCombined()) && $profile->hasCompanyLocation())
-        @vite(['resources/js/public-profile-map.js'])
-    @endif
 </body>
 
 </html>
