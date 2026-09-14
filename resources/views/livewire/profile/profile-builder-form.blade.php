@@ -43,6 +43,8 @@ new class extends Component
     public ?string $company_phone = null;
     public ?string $company_website = null;
     public ?string $company_address = null;
+    public ?float $company_latitude = null;
+    public ?float $company_longitude = null;
     public ?string $services_offered = null;
     
     // Social media URLs
@@ -94,6 +96,8 @@ new class extends Component
                 $this->company_phone = $profile->company_phone ?? null;
                 $this->company_website = $profile->company_website ?? null;
                 $this->company_address = $profile->company_address ?? null;
+                $this->company_latitude = $profile->company_latitude !== null ? (float) $profile->company_latitude : null;
+                $this->company_longitude = $profile->company_longitude !== null ? (float) $profile->company_longitude : null;
                 $this->services_offered = $profile->services_offered ?? null;
                 
                 // Social media
@@ -182,6 +186,8 @@ new class extends Component
             $rules['company_phone'] = ['nullable', 'string', 'max:50'];
             $rules['company_website'] = ['nullable', 'url', 'max:500'];
             $rules['company_address'] = ['nullable', 'string', 'max:500'];
+            $rules['company_latitude'] = ['nullable', 'numeric', 'between:-90,90'];
+            $rules['company_longitude'] = ['nullable', 'numeric', 'between:-180,180'];
             $rules['services_offered'] = ['nullable', 'string', 'max:1000'];
         }
         
@@ -244,6 +250,8 @@ new class extends Component
             $data['company_phone'] = $this->company_phone;
             $data['company_website'] = $this->company_website;
             $data['company_address'] = $this->company_address;
+            $data['company_latitude'] = $this->company_latitude;
+            $data['company_longitude'] = $this->company_longitude;
             $data['services_offered'] = $this->services_offered;
         }
         
@@ -623,6 +631,63 @@ new class extends Component
                                     <x-text-input wire:model="company_address" id="company_address" type="text" class="mt-1 block w-full" placeholder="Street, City, Country" />
                                     <x-input-error class="mt-2" :messages="$errors->get('company_address')" />
                                 </div>
+                            </div>
+
+                            <!-- Map Picker -->
+                            <div wire:ignore>
+                                <x-input-label :value="__('Company Location on Map')" />
+                                <p class="mt-1 mb-2 text-xs text-gray-500">Search a place or click the map to set your company location. Visitors will see this map at the bottom of your profile.</p>
+
+                                <div
+                                    x-data="companyLocationPicker({
+                                        initialLat: @js($company_latitude),
+                                        initialLng: @js($company_longitude),
+                                        initialAddress: @js($company_address ?? ''),
+                                    })"
+                                    x-init="init($refs)"
+                                    class="space-y-2"
+                                >
+                                    <div class="flex gap-2">
+                                        <input
+                                            x-ref="search"
+                                            type="text"
+                                            placeholder="Search e.g. Hyatt Regency Dar es Salaam"
+                                            class="flex-1 border-gray-300 focus:border-green-500 focus:ring-green-500 rounded-md shadow-sm text-sm"
+                                            @keydown.enter.prevent="search()"
+                                        >
+                                        <button
+                                            type="button"
+                                            @click="search()"
+                                            class="px-3 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-md whitespace-nowrap"
+                                        >
+                                            🔍 Search
+                                        </button>
+                                        <button
+                                            type="button"
+                                            x-show="hasLocation"
+                                            @click="clearLocation()"
+                                            class="px-3 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md whitespace-nowrap"
+                                        >
+                                            Clear
+                                        </button>
+                                    </div>
+
+                                    <div
+                                        x-ref="map"
+                                        class="w-full h-72 rounded-lg border-2 border-gray-200 bg-gray-50"
+                                    ></div>
+
+                                    <p class="text-xs text-gray-600" x-show="hasLocation">
+                                        <span class="font-medium">Pinned:</span>
+                                        <span x-text="`${lat.toFixed(6)}, ${lng.toFixed(6)}`"></span>
+                                    </p>
+                                    <p class="text-xs text-gray-400" x-show="!hasLocation">
+                                        No location set yet.
+                                    </p>
+                                </div>
+
+                                <x-input-error class="mt-2" :messages="$errors->get('company_latitude')" />
+                                <x-input-error class="mt-2" :messages="$errors->get('company_longitude')" />
                             </div>
                         </div>
                     </div>

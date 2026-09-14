@@ -118,6 +118,73 @@ class ProfileDisplayModeTest extends TestCase
             ->assertDontSee('About Us');
     }
 
+    public function test_user_can_save_company_location_coordinates(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->profiles()->first();
+
+        $this->actingAs($user);
+
+        Volt::test('profile.profile-builder-form', ['profileId' => $profile->id])
+            ->set('profile_name', 'Company Card')
+            ->set('display_mode', 'company_only')
+            ->set('business_name', 'Linkadi Ltd')
+            ->set('company_address', 'Dar es Salaam, Tanzania')
+            ->set('company_latitude', -6.7924)
+            ->set('company_longitude', 39.2083)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $profile->refresh();
+
+        $this->assertEqualsWithDelta(-6.7924, (float) $profile->company_latitude, 0.0001);
+        $this->assertEqualsWithDelta(39.2083, (float) $profile->company_longitude, 0.0001);
+        $this->assertTrue($profile->hasCompanyLocation());
+    }
+
+    public function test_public_company_profile_renders_map_when_location_set(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->profiles()->first();
+        $profile->update([
+            'status' => 'published',
+            'is_public' => true,
+            'display_mode' => 'company_only',
+            'profile_type' => 'business',
+            'business_name' => 'Linkadi Ltd',
+            'company_address' => 'Dar es Salaam, Tanzania',
+            'company_latitude' => -6.7924,
+            'company_longitude' => 39.2083,
+        ]);
+
+        $response = $this->get(route('profile.public', $profile->slug));
+
+        $response->assertOk()
+            ->assertSee('Find Us')
+            ->assertSee('data-profile-map', false)
+            ->assertSee('data-lat="-6.7924', false)
+            ->assertSee('data-lng="39.2083', false);
+    }
+
+    public function test_public_personal_profile_does_not_render_map(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->profiles()->first();
+        $profile->update([
+            'status' => 'published',
+            'is_public' => true,
+            'display_mode' => 'personal_only',
+            'profile_type' => 'individual',
+            'company_latitude' => -6.7924,
+            'company_longitude' => 39.2083,
+        ]);
+
+        $this->get(route('profile.public', $profile->slug))
+            ->assertOk()
+            ->assertDontSee('data-profile-map', false)
+            ->assertDontSee('Find Us');
+    }
+
     public function test_public_company_profile_shows_company_fields(): void
     {
         $user = User::factory()->create(['name' => 'Ayo Personal']);

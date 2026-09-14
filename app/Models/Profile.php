@@ -36,6 +36,8 @@ class Profile extends Model
         'company_website',
         'address',
         'company_address',
+        'company_latitude',
+        'company_longitude',
         'profile_image',
         'company_logo',
         'cover_image',
@@ -66,6 +68,8 @@ class Profile extends Model
             'is_primary' => 'boolean',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
+            'company_latitude' => 'float',
+            'company_longitude' => 'float',
         ];
     }
 
@@ -520,6 +524,32 @@ class Profile extends Model
         }
 
         return $this->profile_type === 'business';
+    }
+
+    /**
+     * Whether the company location has usable coordinates.
+     */
+    public function hasCompanyLocation(): bool
+    {
+        return $this->company_latitude !== null && $this->company_longitude !== null;
+    }
+
+    /**
+     * Build a Google Maps deep link for the company location.
+     */
+    public function getCompanyMapUrlAttribute(): ?string
+    {
+        if ($this->hasCompanyLocation()) {
+            return 'https://www.google.com/maps/search/?api=1&query='
+                .rawurlencode($this->company_latitude.','.$this->company_longitude);
+        }
+
+        if (filled($this->company_address)) {
+            return 'https://www.google.com/maps/search/?api=1&query='
+                .rawurlencode($this->company_address);
+        }
+
+        return null;
     }
 
     /**

@@ -93,10 +93,11 @@
             <div class="bg-white rounded-lg shadow-xl overflow-hidden">
                 <!-- Profile Header -->
                 <div class="px-6 sm:px-8 pt-8 pb-6">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-6">
                         <!-- Profile Image / Company Logo -->
                         @php
                             $imageToShow = null;
+                            $isSquare = true;
                             if ($profile->displaysCompanyOnly() && $profile->company_logo) {
                                 $imageToShow = asset('storage/' . $profile->company_logo);
                                 $isSquare = false;
@@ -113,55 +114,65 @@
                                 }
                             }
                         @endphp
-                        
+
                         @if($imageToShow)
-                            <img src="{{ $imageToShow }}" alt="{{ $displayName }}" class="h-32 w-32 {{ $isSquare ?? true ? 'rounded-full' : 'rounded-lg' }} border-4 border-white shadow-lg object-cover">
+                            <img src="{{ $imageToShow }}" alt="{{ $displayName }}" class="h-32 w-32 flex-shrink-0 {{ $isSquare ? 'rounded-full' : 'rounded-2xl' }} border-4 border-white shadow-lg object-cover bg-white">
                         @else
-                            <div class="h-32 w-32 rounded-full border-4 border-white shadow-lg flex items-center justify-center primary-avatar-bg">
+                            <div class="h-32 w-32 flex-shrink-0 rounded-full border-4 border-white shadow-lg flex items-center justify-center primary-avatar-bg">
                                 <span class="text-4xl font-bold primary-color">
                                     {{ strtoupper(substr($displayName, 0, 1)) }}
                                 </span>
                             </div>
                         @endif
-                        
+
                         <!-- Profile Info -->
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2 mb-2">
-                                <h1 class="text-3xl font-bold text-gray-900">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
+                                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 break-words">
                                     {{ $displayName }}
                                 </h1>
                                 @if($profile->displaysCompanyOnly() || ($profile->displaysCombined() && $profile->business_name))
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                        Company
+                                        🏢 Company
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                        👤 Personal
                                     </span>
                                 @endif
                             </div>
-                            
+
                             @if($profile->displaysPersonalOnly())
                                 @if($profile->title || $profile->company)
-                                    <p class="text-lg text-gray-600 mb-2">
+                                    <p class="text-base sm:text-lg text-gray-600 mb-2">
                                         @if($profile->title){{ $profile->title }}@endif
-                                        @if($profile->title && $profile->company) at @endif
+                                        @if($profile->title && $profile->company) <span class="text-gray-400">at</span> @endif
                                         @if($profile->company){{ $profile->company }}@endif
                                     </p>
                                 @endif
                             @elseif($profile->displaysCompanyOnly())
                                 @if($profile->industry)
-                                    <p class="text-lg text-gray-600 mb-2">{{ $profile->industry }}</p>
+                                    <p class="text-base sm:text-lg text-gray-600 mb-2">{{ $profile->industry }}</p>
                                 @endif
-                                @if($profile->tax_id)
-                                    <p class="text-sm text-gray-500 mb-2">Tax ID: {{ $profile->tax_id }}</p>
-                                @endif
+
+                                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-sm text-gray-500">
+                                    @if($profile->company_size)
+                                        <span class="inline-flex items-center gap-1">👥 {{ $profile->company_size }}</span>
+                                    @endif
+                                    @if($profile->tax_id)
+                                        <span class="inline-flex items-center gap-1">🆔 Tax ID: {{ $profile->tax_id }}</span>
+                                    @endif
+                                </div>
                             @else
                                 @if($profile->title || $profile->industry)
-                                    <p class="text-lg text-gray-600 mb-2">
+                                    <p class="text-base sm:text-lg text-gray-600 mb-2">
                                         {{ $profile->title ?: $profile->industry }}
                                     </p>
                                 @endif
                             @endif
                         </div>
                     </div>
-                    
+
                     <!-- Add to Contacts Button -->
                     <div class="mt-6">
                         <a href="{{ route('profile.vcard', $profile->slug) }}" class="w-full inline-flex items-center justify-center gap-3 px-6 py-3 text-white rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all primary-bg primary-bg-hover">
@@ -171,7 +182,7 @@
                             <span>Save to Contacts</span>
                         </a>
                         <p class="text-xs text-gray-500 mt-2 text-center">
-                            Download contact card (.vcf) - Works on all devices
+                            Download contact card (.vcf) — works on all devices
                         </p>
                     </div>
                 </div>
@@ -427,6 +438,39 @@
                     </div>
                 @endif
                 
+                <!-- Company Location Map -->
+                @if(($profile->displaysCompanyOnly() || $profile->displaysCombined()) && $profile->hasCompanyLocation())
+                    <div class="px-6 sm:px-8 pb-6 border-t border-gray-200 pt-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-xl font-semibold text-gray-900">
+                                <span class="inline-flex items-center gap-2">
+                                    📍 Find Us
+                                </span>
+                            </h2>
+                            @if($profile->company_map_url)
+                                <a href="{{ $profile->company_map_url }}" target="_blank" rel="noopener noreferrer"
+                                    class="text-sm font-medium primary-color hover:underline">
+                                    Open in Maps →
+                                </a>
+                            @endif
+                        </div>
+
+                        @if($profile->company_address)
+                            <p class="text-sm text-gray-600 mb-3">{{ $profile->company_address }}</p>
+                        @endif
+
+                        <div
+                            data-profile-map
+                            data-lat="{{ $profile->company_latitude }}"
+                            data-lng="{{ $profile->company_longitude }}"
+                            data-label="{{ $profile->business_name ?: $displayName }}"
+                            class="w-full h-72 sm:h-80 rounded-lg overflow-hidden border border-gray-200 bg-gray-100"
+                            role="img"
+                            aria-label="Map of {{ $profile->company_address ?: ($profile->business_name ?: $displayName) }}"
+                        ></div>
+                    </div>
+                @endif
+
                 <!-- Footer -->
                 <div class="px-6 sm:px-8 py-4 bg-gray-50 border-t border-gray-200">
                     <p class="text-sm text-center text-gray-500">
@@ -436,6 +480,10 @@
             </div>
         </div>
     </div>
+
+    @if(($profile->displaysCompanyOnly() || $profile->displaysCombined()) && $profile->hasCompanyLocation())
+        @vite(['resources/js/public-profile-map.js'])
+    @endif
 </body>
 
 </html>
