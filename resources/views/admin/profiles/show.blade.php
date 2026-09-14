@@ -62,7 +62,7 @@
                             <dd class="mt-1 text-sm text-gray-900">{{ $profile->title ?? 'N/A' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500">Slug</dt>
+                            <dt class="text-sm font-medium text-gray-500">URL name</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $profile->slug }}</dd>
                         </div>
                         <div>

@@ -81,6 +81,33 @@
                     </div>
 
                     <!-- Profile Information -->
+                    <div class="md:col-span-2">
+                        <label for="slug" class="block text-sm font-semibold text-gray-900 mb-2">
+                            Profile URL name
+                            <span class="text-xs font-normal text-gray-600">(Admin Control)</span>
+                        </label>
+                        <div class="flex rounded-md shadow-sm">
+                            <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-900 text-gray-500 text-sm whitespace-nowrap">
+                                {{ rtrim(config('app.url'), '/') }}/p/
+                            </span>
+                            <input
+                                type="text"
+                                name="slug"
+                                id="slug"
+                                value="{{ old('slug', $profile->slug) }}"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-r-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500"
+                                placeholder="john-doe"
+                                autocomplete="off"
+                            >
+                        </div>
+                        <p class="mt-2 text-xs text-gray-600">
+                            Set or change the public profile address. Existing shared links and NFC cards that use the old URL will stop working until they are updated.
+                        </p>
+                        @error('slug')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <div>
                         <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Title</label>
                         <input type="text" name="title" id="title" value="{{ old('title', $profile->title) }}" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-indigo-500" placeholder="e.g., CEO, Developer">
