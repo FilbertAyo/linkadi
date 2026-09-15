@@ -46,6 +46,7 @@ class Event extends Model
         'contact_phones',
         'settings',
         'whatsapp_template',
+        'whatsapp_template_id',
         'sms_template',
         'published_at',
     ];
@@ -134,6 +135,11 @@ class Event extends Model
     public function guests(): HasMany
     {
         return $this->hasMany(Guest::class);
+    }
+
+    public function whatsappTemplate(): BelongsTo
+    {
+        return $this->belongsTo(WhatsAppTemplate::class);
     }
 
     public function contributions(): HasMany

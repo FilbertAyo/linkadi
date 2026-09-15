@@ -24,6 +24,7 @@ return [
 
     'whatsapp' => [
         'from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886'),
+        'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
         'status_callback' => env('TWILIO_WHATSAPP_STATUS_CALLBACK'),
         'inbound_reply' => env(
             'TWILIO_WHATSAPP_INBOUND_REPLY',

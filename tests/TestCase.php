@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\EventType;
 use App\Models\User;
 use Database\Seeders\EventTypeSeeder;
+use Database\Seeders\WhatsAppTemplateSeeder;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
@@ -20,6 +21,10 @@ abstract class TestCase extends BaseTestCase
 
         if (Schema::hasTable('event_types') && EventType::query()->doesntExist()) {
             $this->seed(EventTypeSeeder::class);
+        }
+
+        if (Schema::hasTable('whatsapp_templates') && \App\Models\WhatsAppTemplate::query()->doesntExist()) {
+            $this->seed(WhatsAppTemplateSeeder::class);
         }
     }
 

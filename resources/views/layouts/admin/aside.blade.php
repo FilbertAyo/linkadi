@@ -45,6 +45,9 @@
                         <a href="{{ route('admin.event-settings.sample-cards.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.sample-cards.*')) }}">
                             Sample Cards
                         </a>
+                        <a href="{{ route('admin.event-settings.whatsapp-templates.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.whatsapp-templates.*')) }}">
+                            WhatsApp Templates
+                        </a>
                     </div>
                 </div>
             @endif

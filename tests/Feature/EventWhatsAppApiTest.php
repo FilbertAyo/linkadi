@@ -39,6 +39,7 @@ class EventWhatsAppApiTest extends TestCase
             'twilio.api_base_url' => 'https://api.twilio.com',
             'twilio.link_base_url' => 'https://www.linkadi.co.tz',
             'twilio.whatsapp.from' => 'whatsapp:+14155238886',
+            'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
             'twilio.whatsapp.status_callback' => 'https://www.linkadi.co.tz/webhooks/twilio/whatsapp/status',
             'twilio.whatsapp.inbound_reply' => 'Asante, tumepokea ujumbe wako kwenye Linkadi.',
         ]);
@@ -112,7 +113,10 @@ class EventWhatsAppApiTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/Messages.json')
             && $request['To'] === 'whatsapp:+255700000001'
             && $request['From'] === 'whatsapp:+14155238886'
-            && str_contains((string) $request['Body'], $this->guest->guest_code));
+            && ($request['MessagingServiceSid'] ?? null) === 'MGtestservice'
+            && ($request['ContentSid'] ?? null) === 'HX2c9286b4c43b6540813ad9c3c86c1e55'
+            && ! isset($request['Body'])
+            && str_contains((string) $request['ContentVariables'], $this->guest->guest_code));
     }
 
     public function test_send_refuses_localhost_invite_links_without_calling_twilio(): void

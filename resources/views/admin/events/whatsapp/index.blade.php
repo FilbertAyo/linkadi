@@ -1,6 +1,6 @@
 <x-event-workspace-layout>
     <div class="pt-6" x-data="whatsappPreview(@js([
-        'template' => $template,
+        'templateId' => $selectedTemplate?->id ? (string) $selectedTemplate->id : '',
         'configured' => $configured,
         'pendingCount' => $stats['pending'],
         'batchSize' => $batchSize,
@@ -24,9 +24,20 @@
             <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
                 Twilio credentials are not set. Add <code class="text-xs">TWILIO_ACCOUNT_SID</code> and <code class="text-xs">TWILIO_AUTH_TOKEN</code> to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
             </div>
-        @else
+        @elseif($usingSandbox)
             <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
                 Sandbox: the guest must send <code class="text-xs">{{ $sandboxJoin }}</code> to <code class="text-xs">{{ $sandboxNumber }}</code> before they can receive a message.
+            </div>
+        @endif
+
+        @if($templates->isEmpty())
+            <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
+                No approved WhatsApp template is available.
+                @if(auth()->user()?->isPlatformStaff())
+                    Add one under <a href="{{ route('admin.event-settings.whatsapp-templates.index') }}" class="underline">Event Settings → WhatsApp Templates</a>.
+                @else
+                    Ask an admin to add an approved template.
+                @endif
             </div>
         @endif
 
@@ -68,19 +79,24 @@
         <div class="grid lg:grid-cols-2 gap-6">
             <div class="space-y-4">
                 <div class="bg-white rounded-lg border p-4">
-                    <h2 class="font-semibold text-gray-900 mb-2">Message Template</h2>
-                    <form method="POST" action="{{ \App\Support\EventWorkspace::route('whatsapp.template', $event) }}">
-                        @csrf
-                        <textarea name="template" x-model="template" rows="8"
-                            class="w-full px-3 py-2 border rounded-lg text-sm font-mono leading-relaxed"
-                            @input.debounce.400ms="refreshPreview()">{{ $template }}</textarea>
-                        <div class="flex flex-wrap gap-1 mt-2 mb-3">
-                            @foreach(['{guest_name}', '{event_title}', '{couple_names}', '{event_date}', '{event_time}', '{venue}', '{link}', '{guest_code}'] as $tag)
-                                <button type="button" @click="insertTag('{{ $tag }}')" class="text-xs px-2 py-0.5 bg-gray-100 hover:bg-gray-200 rounded text-gray-600">{{ $tag }}</button>
-                            @endforeach
-                        </div>
-                        <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900">Save Template</button>
-                    </form>
+                    <h2 class="font-semibold text-gray-900 mb-2">WhatsApp template</h2>
+                    @if($templates->isEmpty())
+                        <p class="text-sm text-gray-500">No approved templates to select.</p>
+                    @else
+                        <form method="POST" action="{{ \App\Support\EventWorkspace::route('whatsapp.template', $event) }}">
+                            @csrf
+                            <select name="whatsapp_template_id" x-model="templateId" @change="refreshPreview()" class="w-full rounded-lg border px-3 py-2 text-sm">
+                                @foreach($templates as $item)
+                                    <option value="{{ $item->id }}" @selected($selectedTemplate?->id === $item->id)>{{ $item->label }} ({{ $item->name }})</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-2 text-xs text-gray-500">Meta-approved card with image header and “Angalia mwaliko” button. Wording is managed in Event Settings.</p>
+                            <button type="submit" class="mt-3 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900">Use this template</button>
+                        </form>
+                    @endif
+                    @if($selectedTemplate)
+                        <pre class="mt-3 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs text-gray-700">{{ $selectedTemplate->body }}</pre>
+                    @endif
                 </div>
 
                 <div class="bg-white rounded-lg border p-4">
@@ -193,8 +209,9 @@
                         <template x-if="selectedGuestId && !loading && previewMessage">
                             <div class="flex justify-end mb-4">
                                 <div class="max-w-[85%] bg-[#DCF8C6] rounded-lg rounded-tr-none shadow-sm px-3 py-2 relative">
-                                    <img x-show="posterShareUrl" x-cloak :src="posterShareUrl" alt="Invitation poster" class="w-full rounded-md mb-2 object-cover max-h-64">
+                                    <img x-show="posterShareUrl || templateMediaUrl" x-cloak :src="posterShareUrl || templateMediaUrl" alt="Invitation" class="w-full rounded-md mb-2 object-cover max-h-64">
                                     <p class="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed" x-text="previewMessage"></p>
+                                    <p x-show="templateButtonText" class="mt-2 text-center text-xs font-medium text-brand-700" x-text="templateButtonText"></p>
                                     <p class="text-right text-xs text-gray-400 mt-1" x-text="previewTime"></p>
                                     <div class="absolute -right-2 top-0 w-0 h-0 border-t-8 border-t-[#DCF8C6] border-r-8 border-r-transparent"></div>
                                 </div>
@@ -300,7 +317,7 @@
     <script>
     function whatsappPreview(config) {
         return {
-            template: config.template,
+            templateId: config.templateId || '',
             configured: config.configured,
             pendingCount: config.pendingCount,
             selectedGuestId: null,
@@ -311,6 +328,8 @@
             previewUrl: '',
             whatsappUrl: '',
             posterShareUrl: '',
+            templateMediaUrl: '',
+            templateButtonText: '',
             canSharePoster: false,
             previewTime: '',
             loading: false,
@@ -339,7 +358,7 @@
             },
 
             get canSendApi() {
-                return this.configured && this.selectedGuestId && this.selectedGuestPhone && !this.sending && this.previewMessage;
+                return this.configured && this.selectedGuestId && this.selectedGuestPhone && !this.sending && this.previewMessage && this.templateId;
             },
 
             batchPercent() {
@@ -368,7 +387,7 @@
                 if (!this.selectedGuestId) return;
                 this.loading = true;
                 const url = config.previewUrl.replace('__GUEST__', this.selectedGuestId)
-                    + '?template=' + encodeURIComponent(this.template);
+                    + '?whatsapp_template_id=' + encodeURIComponent(this.templateId || '');
                 try {
                     const res = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }});
                     const data = await res.json();
@@ -377,6 +396,8 @@
                     this.whatsappUrl = data.whatsapp_url;
                     this.canSharePoster = !!data.can_share_poster;
                     this.posterShareUrl = data.poster_share_url || '';
+                    this.templateMediaUrl = data.template_media_url || '';
+                    this.templateButtonText = data.template_button_text || '';
                     this.previewTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     this.hasQr = data.has_qr !== false;
                     this.hasSent = !!data.has_sent;
@@ -387,11 +408,6 @@
                 } finally {
                     this.loading = false;
                 }
-            },
-
-            insertTag(tag) {
-                this.template += tag;
-                this.refreshPreview();
             },
 
             async sendApi(force) {
@@ -407,7 +423,7 @@
                             'Accept': 'application/json',
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({ force: !!force, template: this.template }),
+                        body: JSON.stringify({ force: !!force, whatsapp_template_id: this.templateId || null }),
                     });
                     const data = await res.json();
                     if (data.status === 'sent') {
@@ -429,7 +445,7 @@
             },
 
             async sendAllPending(resume) {
-                if (!this.configured || this.batchRunning) return;
+                if (!this.configured || this.batchRunning || !this.templateId) return;
                 if (!resume && !confirm('Send WhatsApp to all guests who have a phone and have not received one yet?')) return;
                 this.batchRunning = true;
                 this.batch.error = '';
@@ -451,7 +467,7 @@
                                 force: false,
                                 limit: config.batchSize,
                                 after_id: this.batchResumeAfterId,
-                                template: this.template,
+                                whatsapp_template_id: this.templateId || null,
                             }),
                         });
                         const data = await res.json();
@@ -495,7 +511,7 @@
                         body: JSON.stringify({
                             phone: this.testPhone,
                             guest_id: this.selectedGuestId,
-                            template: this.template,
+                            whatsapp_template_id: this.templateId || null,
                         }),
                     });
                     const data = await res.json();

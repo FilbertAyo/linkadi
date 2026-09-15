@@ -301,6 +301,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('types', [App\Http\Controllers\Admin\EventTypeSettingsController::class, 'index'])->name('types.index');
         Route::put('types/{eventType}', [App\Http\Controllers\Admin\EventTypeSettingsController::class, 'update'])->name('types.update');
         Route::get('sample-cards', [App\Http\Controllers\Admin\SampleInvitationController::class, 'index'])->name('sample-cards.index');
+        Route::get('whatsapp-templates', [App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'index'])->name('whatsapp-templates.index');
+        Route::post('whatsapp-templates', [App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'store'])->name('whatsapp-templates.store');
+        Route::put('whatsapp-templates/{whatsappTemplate}', [App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'update'])->name('whatsapp-templates.update');
+        Route::delete('whatsapp-templates/{whatsappTemplate}', [App\Http\Controllers\Admin\WhatsAppTemplateController::class, 'destroy'])->name('whatsapp-templates.destroy');
     });
 
     Route::get('event-service-requests', [App\Http\Controllers\Admin\EventServiceRequestController::class, 'index'])

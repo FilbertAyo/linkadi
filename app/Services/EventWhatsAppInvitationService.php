@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\WhatsAppMessage;
+use App\Models\WhatsAppTemplate;
 use Illuminate\Support\Facades\Cache;
 
 class EventWhatsAppInvitationService
@@ -67,14 +68,15 @@ class EventWhatsAppInvitationService
     /**
      * @return array<string, mixed>
      */
-    public function preview(Event $event, Guest $guest, ?string $template = null): array
+    public function preview(Event $event, Guest $guest, ?int $templateId = null): array
     {
         $guest->loadMissing('event', 'qrCode');
         $url = $this->ensureInvitationUrl($guest);
-        $template = $this->invitationService->ensureGuestCodePlaceholder(
-            $template ?? $event->whatsapp_template ?: $this->invitationService->defaultWhatsAppTemplate()
-        );
-        $message = $this->invitationService->buildWhatsAppMessage($guest, $url, $template);
+        $template = $this->resolveTemplate($event, $templateId);
+        $variables = $this->contentVariables($guest, $url, $template);
+        $message = $template
+            ? $template->renderBody($variables)
+            : $this->invitationService->buildWhatsAppMessage($guest, $url);
         $normalizedPhone = $guest->phone ? $this->twilio->toWhatsAppAddress($guest->phone) : null;
         $latest = $guest->invitations()->where('channel', 'whatsapp')->latest()->first();
         $latestMessage = WhatsAppMessage::query()
@@ -93,20 +95,24 @@ class EventWhatsAppInvitationService
             ],
             'invitation_url' => $url,
             'message' => $message,
-            'whatsapp_url' => $this->invitationService->buildWhatsAppLink($guest, $url, $template),
+            'whatsapp_url' => $this->invitationService->buildWhatsAppLink($guest, $url),
             'has_phone' => $normalizedPhone !== null,
             'normalized_phone' => $normalizedPhone,
             'has_sent' => $this->hasBeenSent($guest),
             'last_sent' => $latest?->sent_at?->diffForHumans(),
             'delivery_status' => $latestMessage?->status,
             'url_warning' => $this->invitationService->localWhatsAppUrlError($url),
+            'template_id' => $template?->id,
+            'template_label' => $template?->label,
+            'template_media_url' => $template?->media_url,
+            'template_button_text' => $template?->button_text,
         ];
     }
 
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string}
      */
-    public function sendToGuest(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId): array
+    public function sendToGuest(Event $event, Guest $guest, ?int $templateId, bool $force, ?int $userId): array
     {
         abort_unless($guest->event_id === $event->id, 404);
 
@@ -121,7 +127,7 @@ class EventWhatsAppInvitationService
         }
 
         try {
-            return $this->sendToGuestLocked($event, $guest, $template, $force, $userId);
+            return $this->sendToGuestLocked($event, $guest, $templateId, $force, $userId);
         } finally {
             $lock->release();
         }
@@ -138,7 +144,7 @@ class EventWhatsAppInvitationService
         int $limit,
         int $afterId,
         ?int $userId,
-        ?string $template,
+        ?int $templateId,
     ): array {
         $limit = max(1, min($limit, 25));
 
@@ -154,7 +160,7 @@ class EventWhatsAppInvitationService
         $failed = 0;
 
         foreach ($guests as $guest) {
-            $row = $this->sendToGuest($event, $guest, $template, $force, $userId);
+            $row = $this->sendToGuest($event, $guest, $templateId, $force, $userId);
             $results[] = array_merge($row, ['name' => $guest->full_name]);
 
             match ($row['status']) {
@@ -182,7 +188,7 @@ class EventWhatsAppInvitationService
     /**
      * @return array{ok: bool, error: ?string, message: ?string}
      */
-    public function sendTest(Event $event, string $phone, ?Guest $guest, ?string $template, ?int $userId): array
+    public function sendTest(Event $event, string $phone, ?Guest $guest, ?int $templateId, ?int $userId): array
     {
         $to = $this->twilio->toWhatsAppAddress($phone);
         if ($to === null) {
@@ -194,37 +200,41 @@ class EventWhatsAppInvitationService
         }
 
         $guest ??= $event->guests()->first();
-        $template = $this->invitationService->ensureGuestCodePlaceholder(
-            $template ?? $event->whatsapp_template ?: $this->invitationService->defaultWhatsAppTemplate()
-        );
+        $template = $this->resolveTemplate($event, $templateId);
+        if ($template === null) {
+            return ['ok' => false, 'error' => 'Select an approved WhatsApp template first.', 'message' => null];
+        }
 
         $invitationUrl = $this->invitationService->buildWhatsAppShortUrl('XXXXXXXXXX');
 
         if ($guest) {
-            $preview = $this->preview($event, $guest, $template);
+            $preview = $this->preview($event, $guest, $template->id);
             $message = $preview['message'];
             $invitationUrl = $preview['invitation_url'];
+            $variables = $this->contentVariables($guest, $invitationUrl, $template);
         } else {
             $dummy = new Guest([
                 'full_name' => 'Guest',
                 'guest_code' => 'G-00001',
             ]);
             $dummy->setRelation('event', $event);
-            $message = $this->invitationService->buildWhatsAppMessage($dummy, $invitationUrl, $template);
+            $variables = $this->contentVariables($dummy, $invitationUrl, $template);
+            $message = $template->renderBody($variables);
         }
 
         if ($urlError = $this->invitationService->localWhatsAppUrlError($invitationUrl)) {
             return ['ok' => false, 'error' => $urlError, 'message' => $message];
         }
 
-        $mediaUrl = $guest ? $this->publicPosterUrl($guest) : null;
-
         $result = $this->twilio->send($to, $message, [
             'event_id' => $event->id,
             'user_id' => $userId,
             'context_type' => Event::class,
             'context_id' => $event->id,
-        ], $mediaUrl);
+        ], null, [
+            'content_sid' => $template->content_sid,
+            'content_variables' => $variables,
+        ]);
 
         return [
             'ok' => $result['ok'],
@@ -236,12 +246,21 @@ class EventWhatsAppInvitationService
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string}
      */
-    protected function sendToGuestLocked(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId): array
+    protected function sendToGuestLocked(Event $event, Guest $guest, ?int $templateId, bool $force, ?int $userId): array
     {
         if (! $this->twilio->isConfigured()) {
             return [
                 'status' => 'failed',
                 'reason' => 'Twilio credentials missing.',
+                'guest_id' => $guest->uuid,
+            ];
+        }
+
+        $template = $this->resolveTemplate($event, $templateId);
+        if ($template === null) {
+            return [
+                'status' => 'failed',
+                'reason' => 'Select an approved WhatsApp template first.',
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -273,20 +292,18 @@ class EventWhatsAppInvitationService
             ];
         }
 
-        $template = $this->invitationService->ensureGuestCodePlaceholder(
-            $template ?? $event->whatsapp_template ?: $this->invitationService->defaultWhatsAppTemplate()
-        );
-
-        $message = $this->invitationService->buildWhatsAppMessage($guest, $url, $template);
-
-        $mediaUrl = $this->publicPosterUrl($guest);
+        $variables = $this->contentVariables($guest, $url, $template);
+        $message = $template->renderBody($variables);
 
         $result = $this->twilio->send($phone, $message, [
             'context_type' => Guest::class,
             'context_id' => $guest->id,
             'event_id' => $event->id,
             'user_id' => $userId,
-        ], $mediaUrl);
+        ], null, [
+            'content_sid' => $template->content_sid,
+            'content_variables' => $variables,
+        ]);
 
         if (! $result['ok']) {
             return [
@@ -305,6 +322,54 @@ class EventWhatsAppInvitationService
             'guest_id' => $guest->uuid,
             'phone' => $phone,
         ];
+    }
+
+    public function resolveTemplate(Event $event, ?int $templateId = null): ?WhatsAppTemplate
+    {
+        if ($templateId) {
+            $selected = WhatsAppTemplate::query()->active()->find($templateId);
+            if ($selected) {
+                return $selected;
+            }
+        }
+
+        $event->loadMissing('whatsappTemplate');
+        if ($event->whatsappTemplate?->is_active) {
+            return $event->whatsappTemplate;
+        }
+
+        return WhatsAppTemplate::query()->active()->orderBy('id')->first();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function contentVariables(Guest $guest, string $invitationUrl, ?WhatsAppTemplate $template = null): array
+    {
+        $guest->loadMissing('event', 'qrCode');
+        $event = $guest->event;
+        $inviteCode = $guest->qrCode?->invite_code
+            ?? (string) (parse_url($invitationUrl, PHP_URL_PATH) ?: '');
+        $inviteCode = trim(str_replace('/g/', '', $inviteCode), '/');
+
+        $values = [
+            'guest_name' => (string) $guest->full_name,
+            'event_title' => (string) ($event?->title ?? ''),
+            'event_date' => $event?->event_date?->format('d M Y') ?? '',
+            'event_time' => $event?->event_date?->format('h:i A') ?? '',
+            'venue' => (string) ($event?->venue ?? ''),
+            'guest_code' => (string) ($guest->guest_code ?? ''),
+            'invite_code' => $inviteCode,
+        ];
+
+        $map = $template?->resolvedVariableMap() ?? WhatsAppTemplate::invitationVariableMap();
+        $variables = [];
+
+        foreach ($map as $index => $key) {
+            $variables[(string) $index] = $values[$key] ?? '';
+        }
+
+        return $variables;
     }
 
     protected function ensureInvitationUrl(Guest $guest): string

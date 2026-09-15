@@ -103,6 +103,9 @@ php artisan optimize:clear
 log "Applying pending database migrations..."
 php artisan migrate --force
 
+log "Seeding WhatsApp templates..."
+php artisan db:seed --class=WhatsAppTemplateSeeder --force
+
 log "Rebuilding production caches..."
 php artisan config:cache
 php artisan route:cache

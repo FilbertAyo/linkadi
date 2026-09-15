@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\WhatsAppMessage;
+use App\Models\WhatsAppTemplate;
 use App\Services\EventInvitationService;
 use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
@@ -25,13 +26,13 @@ class EventWhatsAppController extends Controller
         Request $request,
         Event $event,
         EventInvitationService $invitationService,
+        EventWhatsAppInvitationService $whatsappInvites,
         TwilioWhatsAppService $twilio,
     ): View {
         $this->authorize('manageGuests', $event);
 
-        $template = $invitationService->ensureGuestCodePlaceholder(
-            $event->whatsapp_template ?: $invitationService->defaultWhatsAppTemplate()
-        );
+        $templates = WhatsAppTemplate::query()->active()->orderBy('label')->get();
+        $selectedTemplate = $whatsappInvites->resolveTemplate($event);
 
         $query = $event->guests()->with([
             'qrCode',
@@ -82,9 +83,11 @@ class EventWhatsAppController extends Controller
         return view('admin.events.whatsapp.index', [
             'event' => $event,
             'guests' => $guests,
-            'template' => $template,
+            'templates' => $templates,
+            'selectedTemplate' => $selectedTemplate,
             'stats' => $stats,
             'configured' => $twilio->isConfigured(),
+            'usingSandbox' => $twilio->isSandboxFrom(),
             'batchSize' => EventWhatsAppInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localWhatsAppUrlError(),
             'testPhone' => (string) config('twilio.whatsapp.test_to'),
@@ -98,12 +101,14 @@ class EventWhatsAppController extends Controller
         $this->authorize('manageGuests', $event);
 
         $validated = $request->validate([
-            'template' => ['required', 'string', 'max:2000'],
+            'whatsapp_template_id' => ['required', 'integer', 'exists:whatsapp_templates,id'],
         ]);
 
-        $event->update(['whatsapp_template' => $validated['template']]);
+        abort_unless(WhatsAppTemplate::query()->active()->whereKey($validated['whatsapp_template_id'])->exists(), 422);
 
-        return back()->with('success', 'Message template saved.');
+        $event->update(['whatsapp_template_id' => $validated['whatsapp_template_id']]);
+
+        return back()->with('success', 'WhatsApp template selected.');
     }
 
     public function preview(
@@ -116,7 +121,11 @@ class EventWhatsAppController extends Controller
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
 
-        $preview = $whatsappInvites->preview($event, $guest, $request->input('template'));
+        $preview = $whatsappInvites->preview(
+            $event,
+            $guest,
+            $request->integer('whatsapp_template_id') ?: null,
+        );
         $canSharePoster = $sharePoster->canSharePoster($event);
         $guest->loadMissing('qrCode');
         $posterVersion = implode('-', [
@@ -144,13 +153,13 @@ class EventWhatsAppController extends Controller
 
         $validated = $request->validate([
             'force' => ['sometimes', 'boolean'],
-            'template' => ['nullable', 'string', 'max:2000'],
+            'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
         ]);
 
         $result = $whatsappInvites->sendToGuest(
             $event,
             $guest,
-            $validated['template'] ?? null,
+            isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
             $request->boolean('force'),
             $request->user()?->id,
         );
@@ -171,7 +180,7 @@ class EventWhatsAppController extends Controller
             'after_id' => ['sometimes', 'integer', 'min:0'],
             'guest_ids' => ['sometimes', 'array'],
             'guest_ids.*' => ['string'],
-            'template' => ['nullable', 'string', 'max:2000'],
+            'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
         ]);
 
         $result = $whatsappInvites->sendBatch(
@@ -182,7 +191,7 @@ class EventWhatsAppController extends Controller
             (int) ($validated['limit'] ?? EventWhatsAppInvitationService::BATCH_SIZE),
             (int) ($validated['after_id'] ?? 0),
             $request->user()?->id,
-            $validated['template'] ?? null,
+            isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
         );
 
         return response()->json($result);
@@ -195,7 +204,7 @@ class EventWhatsAppController extends Controller
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:32'],
             'guest_id' => ['nullable', 'string'],
-            'template' => ['nullable', 'string', 'max:2000'],
+            'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
         ]);
 
         $guest = null;
@@ -208,7 +217,7 @@ class EventWhatsAppController extends Controller
             $event,
             $validated['phone'],
             $guest,
-            $validated['template'] ?? null,
+            isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
             $request->user()?->id,
         );
 

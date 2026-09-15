@@ -24,11 +24,17 @@ class TwilioWhatsAppService
         return $this->phones->toWhatsAppAddress($phone);
     }
 
+    public function isSandboxFrom(): bool
+    {
+        return str_contains((string) config('twilio.whatsapp.from'), '14155238886');
+    }
+
     /**
      * @param  array{context_type?: string|null, context_id?: int|null, event_id?: int|null, user_id?: int|null}  $meta
+     * @param  array{content_sid?: string|null, content_variables?: array<string, string>|null}  $content
      * @return array{ok: bool, error: string|null, log: WhatsAppMessage}
      */
-    public function send(string $phone, string $body, array $meta = [], ?string $mediaUrl = null): array
+    public function send(string $phone, string $body, array $meta = [], ?string $mediaUrl = null, array $content = []): array
     {
         $e164 = $this->phones->fromWhatsAppAddress($phone) ?? $this->phones->normalize($phone);
         $to = $e164 ? $this->phones->toWhatsAppAddress($e164) : null;
@@ -84,14 +90,29 @@ class TwilioWhatsAppService
         $sid = (string) config('twilio.account_sid');
         $token = (string) config('twilio.auth_token');
         $baseUrl = rtrim((string) config('twilio.api_base_url'), '/');
+        $contentSid = trim((string) ($content['content_sid'] ?? ''));
+        $contentVariables = $content['content_variables'] ?? null;
+        $messagingServiceSid = trim((string) config('twilio.whatsapp.messaging_service_sid'));
+
         $payload = [
             'From' => $from,
             'To' => $to,
-            'Body' => $body,
         ];
 
-        if ($mediaUrl !== null && $mediaUrl !== '' && ! $this->isPrivateCallbackHost($mediaUrl)) {
-            $payload['MediaUrl'] = $mediaUrl;
+        if ($contentSid !== '') {
+            $payload['ContentSid'] = $contentSid;
+            if (is_array($contentVariables) && $contentVariables !== []) {
+                $payload['ContentVariables'] = json_encode($contentVariables, JSON_UNESCAPED_UNICODE);
+            }
+            if ($messagingServiceSid !== '') {
+                $payload['MessagingServiceSid'] = $messagingServiceSid;
+            }
+        } else {
+            $payload['Body'] = $body;
+
+            if ($mediaUrl !== null && $mediaUrl !== '' && ! $this->isPrivateCallbackHost($mediaUrl)) {
+                $payload['MediaUrl'] = $mediaUrl;
+            }
         }
 
         $statusCallback = trim((string) config('twilio.whatsapp.status_callback'));

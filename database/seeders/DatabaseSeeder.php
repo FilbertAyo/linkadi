@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             PackageSeeder::class,
             EventTypeSeeder::class,
             LegalSettingsSeeder::class,
+            WhatsAppTemplateSeeder::class,
         ]);
 
         // Admin user — create only if missing (do not overwrite existing password/name)

@@ -174,34 +174,49 @@ class EventWhatsAppSentTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
         $this->assertStringContainsString('Namba yako', $response->json('message'));
+        $this->assertSame('Angalia mwaliko', $response->json('template_button_text'));
     }
 
-    public function test_saved_template_without_guest_code_still_appends_it(): void
+    public function test_saved_template_selection_is_used_for_preview(): void
     {
-        $this->event->update([
-            'whatsapp_template' => "Habari {guest_name},\nKaribu kwenye {event_title}.\n{link}",
+        $other = \App\Models\WhatsAppTemplate::factory()->create([
+            'label' => 'Alt invite',
+            'body' => 'Karibu {{1}} kwenye {{2}}. Code {{6}}',
         ]);
+        $this->event->update(['whatsapp_template_id' => $other->id]);
 
         $response = $this->actingAs($this->admin)
             ->getJson(route('admin.events.whatsapp.preview', [$this->event, $this->guest]));
 
         $response->assertOk();
+        $this->assertStringContainsString($this->guest->full_name, $response->json('message'));
         $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
+        $this->assertSame($other->id, $response->json('template_id'));
     }
 
-    public function test_whatsapp_page_renders_template_in_textarea(): void
+    public function test_whatsapp_page_lets_admin_select_template(): void
     {
-        $this->event->update([
-            'whatsapp_template' => 'Habari {guest_name}, karibu {event_title}',
-        ]);
-
         $this->actingAs($this->admin)
             ->get(route('admin.events.whatsapp.index', $this->event))
             ->assertOk()
-            ->assertSee('Message Template')
-            ->assertSee('Habari {guest_name}, karibu {event_title}', false)
+            ->assertSee('WhatsApp template')
+            ->assertSee('event_invite_v2', false)
+            ->assertDontSee('Save Template', false)
             ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
             ->assertSee('On a phone, Share sends the poster with this caption', false);
+    }
+
+    public function test_event_can_save_selected_whatsapp_template(): void
+    {
+        $other = \App\Models\WhatsAppTemplate::factory()->create(['label' => 'Second invite']);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.whatsapp.template', $this->event), [
+                'whatsapp_template_id' => $other->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame($other->id, $this->event->fresh()->whatsapp_template_id);
     }
 
     public function test_preview_without_poster_cannot_share_poster(): void
