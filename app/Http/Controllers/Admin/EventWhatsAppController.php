@@ -90,7 +90,6 @@ class EventWhatsAppController extends Controller
             'usingSandbox' => $twilio->isSandboxFrom(),
             'batchSize' => EventWhatsAppInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localWhatsAppUrlError(),
-            'testPhone' => (string) config('twilio.whatsapp.test_to'),
             'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),
             'sandboxNumber' => (string) config('twilio.whatsapp.sandbox_number'),
         ]);

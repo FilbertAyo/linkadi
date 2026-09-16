@@ -4,11 +4,9 @@
         'configured' => $configured,
         'pendingCount' => $stats['pending'],
         'batchSize' => $batchSize,
-        'testPhone' => $testPhone,
         'previewUrl' => \App\Support\EventWorkspace::route('whatsapp.preview', [$event, '__GUEST__']),
         'sendUrl' => \App\Support\EventWorkspace::route('whatsapp.send', [$event, '__GUEST__']),
         'batchUrl' => \App\Support\EventWorkspace::route('whatsapp.send-batch', $event),
-        'testUrl' => \App\Support\EventWorkspace::route('whatsapp.test', $event),
         'sentUrl' => \App\Support\EventWorkspace::route('whatsapp.sent', [$event, '__GUEST__']),
         'revokeUrl' => \App\Support\EventWorkspace::route('whatsapp.revoke-sent', [$event, '__GUEST__']),
         'csrf' => csrf_token(),
@@ -294,20 +292,6 @@
                         <p x-show="canSharePoster" class="text-xs text-gray-500 dark:text-gray-400 text-center">On a phone, Share sends the poster with this caption. On desktop it opens WhatsApp with text only.</p>
                         <p x-show="copied" class="text-green-600 text-sm text-center">Message copied!</p>
                         <p x-show="revokedFlash" x-cloak class="text-gray-500 text-sm text-center">Send record removed.</p>
-
-                        <div class="border-t border-gray-100 pt-3">
-                            <p class="mb-2 text-xs font-medium text-gray-500">Test send (does not mark a guest as invited)</p>
-                            <div class="flex gap-2">
-                                <input type="text" x-model="testPhone" placeholder="+255783519451" class="flex-1 rounded-lg border px-3 py-2 text-sm">
-                                <button type="button"
-                                    @click="sendTest()"
-                                    :disabled="!configured || !testPhone || testing"
-                                    class="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40">
-                                    <span x-show="!testing">Send test</span>
-                                    <span x-show="testing" x-cloak>Sending…</span>
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -335,7 +319,6 @@
             loading: false,
             sharing: false,
             sending: false,
-            testing: false,
             copied: false,
             hasSent: false,
             lastSent: '',
@@ -344,7 +327,6 @@
             revokedFlash: false,
             statusMessage: '',
             statusOk: true,
-            testPhone: config.testPhone || '',
             batchRunning: false,
             batchResumeAfterId: 0,
             batch: { sent: 0, skipped: 0, failed: 0, remaining: null, error: '' },
@@ -493,35 +475,6 @@
                     this.batch.error = 'Batch stopped. Retry to continue.';
                 } finally {
                     this.batchRunning = false;
-                }
-            },
-
-            async sendTest() {
-                if (!this.testPhone || this.testing) return;
-                this.testing = true;
-                this.statusMessage = '';
-                try {
-                    const res = await fetch(config.testUrl, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': config.csrf,
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            phone: this.testPhone,
-                            guest_id: this.selectedGuestId,
-                            whatsapp_template_id: this.templateId || null,
-                        }),
-                    });
-                    const data = await res.json();
-                    this.statusOk = !!data.ok;
-                    this.statusMessage = data.ok ? 'Test WhatsApp sent.' : (data.error || 'Test WhatsApp failed.');
-                } catch (e) {
-                    this.statusOk = false;
-                    this.statusMessage = 'Test WhatsApp failed.';
-                } finally {
-                    this.testing = false;
                 }
             },
 

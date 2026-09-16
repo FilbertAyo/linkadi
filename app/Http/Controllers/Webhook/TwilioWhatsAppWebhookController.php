@@ -39,7 +39,11 @@ class TwilioWhatsAppWebhookController extends Controller
             'payload' => $request->except(['MediaUrl0']),
         ]);
 
-        return $this->twimlReply((string) config('twilio.whatsapp.inbound_reply'));
+        $reply = config('twilio.whatsapp.inbound_reply_enabled')
+            ? (string) config('twilio.whatsapp.inbound_reply')
+            : '';
+
+        return $this->twimlReply($reply);
     }
 
     public function status(Request $request): Response

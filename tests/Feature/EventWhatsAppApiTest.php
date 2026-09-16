@@ -43,6 +43,7 @@ class EventWhatsAppApiTest extends TestCase
             'twilio.whatsapp.from' => 'whatsapp:+14155238886',
             'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
             'twilio.whatsapp.status_callback' => 'https://www.linkadi.co.tz/webhooks/twilio/whatsapp/status',
+            'twilio.whatsapp.inbound_reply_enabled' => false,
             'twilio.whatsapp.inbound_reply' => 'Asante, tumepokea ujumbe wako kwenye Linkadi.',
         ]);
 
@@ -83,7 +84,7 @@ class EventWhatsAppApiTest extends TestCase
             ->get(route('admin.events.whatsapp.index', $this->event))
             ->assertOk()
             ->assertSee('Send via WhatsApp')
-            ->assertSee('Send test')
+            ->assertDontSee('Send test')
             ->assertSee('join afraid-but', false);
     }
 
@@ -334,7 +335,7 @@ class EventWhatsAppApiTest extends TestCase
         $this->assertSame(0, WhatsAppMessage::query()->inbound()->count());
     }
 
-    public function test_inbound_webhook_stores_message_and_replies(): void
+    public function test_inbound_webhook_stores_message_without_auto_reply(): void
     {
         $params = [
             'From' => 'whatsapp:+255783519451',
@@ -346,7 +347,8 @@ class EventWhatsAppApiTest extends TestCase
         $this->postTwilio(route('webhooks.twilio.whatsapp.inbound'), $params)
             ->assertOk()
             ->assertHeader('Content-Type', 'text/xml; charset=UTF-8')
-            ->assertSee('Asante, tumepokea ujumbe wako kwenye Linkadi.', false);
+            ->assertSee('<Response></Response>', false)
+            ->assertDontSee('Asante, tumepokea ujumbe wako kwenye Linkadi.', false);
 
         $this->assertDatabaseHas('whatsapp_messages', [
             'direction' => WhatsAppMessage::DIRECTION_INBOUND,
@@ -355,6 +357,20 @@ class EventWhatsAppApiTest extends TestCase
             'status' => WhatsAppMessage::STATUS_RECEIVED,
             'twilio_sid' => 'SMinbound1',
         ]);
+    }
+
+    public function test_inbound_webhook_replies_when_enabled(): void
+    {
+        config(['twilio.whatsapp.inbound_reply_enabled' => true]);
+
+        $this->postTwilio(route('webhooks.twilio.whatsapp.inbound'), [
+            'From' => 'whatsapp:+255783519451',
+            'To' => 'whatsapp:+14155238886',
+            'Body' => 'Habari',
+            'MessageSid' => 'SMinbound2',
+        ])
+            ->assertOk()
+            ->assertSee('Asante, tumepokea ujumbe wako kwenye Linkadi.', false);
     }
 
     public function test_status_webhook_updates_delivery(): void
