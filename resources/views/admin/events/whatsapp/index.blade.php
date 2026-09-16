@@ -191,7 +191,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-[#ECE5DD] min-h-[400px] p-4">
+                    <div class="bg-[#ECE5DD] min-h-[400px] max-h-[calc(100vh-8rem)] overflow-y-auto p-4">
                         <template x-if="!selectedGuestId">
                             <div class="flex items-center justify-center h-64 text-gray-400 text-sm">
                                 Select a guest from the list to preview the message
@@ -207,7 +207,7 @@
                         <template x-if="selectedGuestId && !loading && previewMessage">
                             <div class="flex justify-end mb-4">
                                 <div class="max-w-[85%] bg-[#DCF8C6] rounded-lg rounded-tr-none shadow-sm px-3 py-2 relative">
-                                    <img x-show="posterShareUrl || templateMediaUrl" x-cloak :src="posterShareUrl || templateMediaUrl" alt="Invitation" class="w-full rounded-md mb-2 object-cover max-h-64">
+                                    <img x-show="posterShareUrl || templateMediaUrl" x-cloak :src="posterShareUrl || templateMediaUrl" alt="Invitation" class="mb-2 block h-auto w-full rounded-md object-contain">
                                     <p class="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed" x-text="previewMessage"></p>
                                     <p x-show="templateButtonText" class="mt-2 text-center text-xs font-medium text-brand-700" x-text="templateButtonText"></p>
                                     <p class="text-right text-xs text-gray-400 mt-1" x-text="previewTime"></p>
