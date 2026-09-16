@@ -47,6 +47,22 @@ class GuestSharePosterServiceTest extends TestCase
         imagedestroy($image);
     }
 
+    public function test_brand_label_is_s_for_single_and_d_for_double(): void
+    {
+        [$event, $single] = $this->makeShareContext();
+
+        $this->assertSame('Linkadi S', GuestSharePosterService::brandLabel($single));
+        $this->assertNotSame($single->guest_code, GuestSharePosterService::brandLabel($single));
+
+        $double = Guest::create([
+            'event_id' => $event->id,
+            'full_name' => 'Bob Guest',
+            'guest_category' => 'Double',
+        ]);
+
+        $this->assertSame('Linkadi D', GuestSharePosterService::brandLabel($double));
+    }
+
     public function test_returns_null_for_video_or_missing_poster(): void
     {
         $service = app(GuestSharePosterService::class);

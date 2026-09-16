@@ -14,7 +14,9 @@ class GuestSharePosterService
 {
     public const DIRECTORY = 'event-share-posters';
 
-    private const QR_RATIO = 0.28;
+    public const COMPOSITION_VERSION = 2;
+
+    private const QR_RATIO = 0.22;
 
     private const MAX_SIDE = 1600;
 
@@ -26,7 +28,12 @@ class GuestSharePosterService
 
     public static function relativePath(Guest $guest): string
     {
-        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'.jpg';
+        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'-v'.self::COMPOSITION_VERSION.'.jpg';
+    }
+
+    public static function brandLabel(Guest $guest): string
+    {
+        return Guest::partySizeFor($guest->guest_category) === 2 ? 'Linkadi D' : 'Linkadi S';
     }
 
     public static function eventDirectory(Event $event): string
@@ -107,8 +114,9 @@ class GuestSharePosterService
         $posterTime = $disk->lastModified($guest->event->poster_path);
         $qrPath = $guest->qrCode?->qr_image_path;
         $qrTime = $qrPath && $disk->exists($qrPath) ? $disk->lastModified($qrPath) : $shareTime + 1;
+        $guestTime = $guest->updated_at?->getTimestamp() ?? 0;
 
-        return $posterTime > $shareTime || $qrTime > $shareTime;
+        return $posterTime > $shareTime || $qrTime > $shareTime || $guestTime > $shareTime;
     }
 
     protected function composeAndStore(Guest $guest, string $path): void
@@ -138,8 +146,7 @@ class GuestSharePosterService
         $innerPad = max(8, (int) round($qrSize * 0.08));
         $outerMargin = max(16, (int) round(min($width, $height) * 0.035));
 
-        $code = strtoupper((string) $guest->guest_code);
-        $label = $this->buildLabel($code, $qrSize);
+        $label = $this->buildLabel(self::brandLabel($guest), $qrSize);
         $labelHeight = imagesy($label);
 
         $boxW = $qrSize + ($innerPad * 2);
