@@ -11,6 +11,7 @@ use App\Models\SmsLog;
 use App\Models\TestCardRequest;
 use App\Models\User;
 use App\Services\EventStatusLifecycleService;
+use App\Support\SalesWhatsApp;
 use Database\Seeders\SampleWeddingInvitationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -287,6 +288,22 @@ class TestCardRequestTest extends TestCase
             ->assertSee('Web Page yenyewe na details zote', false)
             ->assertSee('>mfano bofya hapa</a>', false)
             ->assertSee('href="'.e($url).'"', false);
+    }
+
+    public function test_homepage_request_package_opens_whatsapp_with_package_message(): void
+    {
+        $starter = SalesWhatsApp::packageRequestUrl('Starter', 'TZS 1,000');
+        $standard = SalesWhatsApp::packageRequestUrl('Standard', 'TZS 1,500');
+        $premium = SalesWhatsApp::packageRequestUrl('Premium', 'TZS 2,000');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('href="'.e($starter).'"', false)
+            ->assertSee('href="'.e($standard).'"', false)
+            ->assertSee('href="'.e($premium).'"', false)
+            ->assertSee('wa.me/255783519451', false)
+            ->assertSee('target="_blank"', false)
+            ->assertDontSee('data-request-package-open', false);
     }
 
     public function test_sample_event_is_hidden_from_admin_and_client_lists(): void

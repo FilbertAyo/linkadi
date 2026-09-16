@@ -54,7 +54,7 @@
                                     <span class="text-sm text-gray-700 dark:text-gray-300">
                                         {{ $featureText }}
                                         @if ($exampleUrl)
-                                            (<a href="{{ $exampleUrl }}" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-600 underline decoration-brand-600/40 underline-offset-2 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">mfano</a>)
+                                            (<a href="{{ $exampleUrl }}" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-600 underline decoration-brand-600/40 underline-offset-2 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">mfano bofya hapa</a>)
                                         @endif
                                     </span>
                                 </li>
@@ -64,7 +64,9 @@
                     @php
                         $ctaLabel = $tier['cta']['text'] ?? $tier['cta']['label'] ?? 'Request Package';
                         $ctaClass = $featured ? 'landing-btn-primary w-full text-center' : 'landing-btn-secondary w-full text-center';
-                        $opensRequest = ($tier['cta']['action'] ?? null) === 'request';
+                        $ctaHref = $tier['cta']['href'] ?? null;
+                        $opensRequest = $ctaHref === null && ($tier['cta']['action'] ?? null) === 'request';
+                        $ctaExternal = (bool) ($tier['cta']['external'] ?? false);
                     @endphp
                     @if ($opensRequest)
                         <button
@@ -76,7 +78,14 @@
                             {{ $ctaLabel }}
                         </button>
                     @else
-                        <a href="{{ $tier['cta']['href'] }}" class="{{ $ctaClass }}">
+                        <a
+                            href="{{ $ctaHref }}"
+                            class="{{ $ctaClass }}"
+                            @if ($ctaExternal)
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            @endif
+                        >
                             {{ $ctaLabel }}
                         </a>
                     @endif

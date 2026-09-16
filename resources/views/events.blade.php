@@ -178,7 +178,11 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                     'Siku ya tukio: Utalipia Tsh 30,000 nauli ya scanner',
                     'Ujumbe wa shukrani baada ya tukio',
                 ],
-                'cta' => ['text' => 'Request Package', 'action' => 'request'],
+                'cta' => [
+                    'text' => 'Request Package',
+                    'href' => \App\Support\SalesWhatsApp::packageRequestUrl('Starter', 'TZS 1,000'),
+                    'external' => true,
+                ],
             ],
             [
                 'name' => 'Standard',
@@ -199,7 +203,11 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                         'example_url' => $sampleDemo['url'] ?? null,
                     ],
                 ],
-                'cta' => ['text' => 'Request Package', 'action' => 'request'],
+                'cta' => [
+                    'text' => 'Request Package',
+                    'href' => \App\Support\SalesWhatsApp::packageRequestUrl('Standard', 'TZS 1,500'),
+                    'external' => true,
+                ],
             ],
             [
                 'name' => 'Premium',
@@ -219,7 +227,11 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
                         'example_url' => $sampleDemo['url'] ?? null,
                     ],
                 ],
-                'cta' => ['text' => 'Request Package', 'action' => 'request'],
+                'cta' => [
+                    'text' => 'Request Package',
+                    'href' => \App\Support\SalesWhatsApp::packageRequestUrl('Premium', 'TZS 2,000'),
+                    'external' => true,
+                ],
             ],
         ]"
     />
