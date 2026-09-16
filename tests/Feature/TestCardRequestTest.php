@@ -278,6 +278,17 @@ class TestCardRequestTest extends TestCase
         }
     }
 
+    public function test_homepage_packages_link_mfano_to_sample_test_card(): void
+    {
+        $url = route('invitation.short', $this->inviteCode);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Web Page yenyewe na details zote', false)
+            ->assertSee('>mfano bofya hapa</a>', false)
+            ->assertSee('href="'.e($url).'"', false);
+    }
+
     public function test_sample_event_is_hidden_from_admin_and_client_lists(): void
     {
         $this->actingAs($this->admin)

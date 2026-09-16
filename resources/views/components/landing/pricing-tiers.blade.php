@@ -43,11 +43,20 @@
                     @if (! empty($tier['features']))
                         <ul class="mb-6 flex-1 space-y-2">
                             @foreach ($tier['features'] as $feature)
+                                @php
+                                    $featureText = is_array($feature) ? (string) ($feature['text'] ?? '') : (string) $feature;
+                                    $exampleUrl = is_array($feature) ? ($feature['example_url'] ?? null) : null;
+                                @endphp
                                 <li class="flex items-start gap-2">
                                     <svg class="mt-0.5 h-4 w-4 shrink-0 text-gray-900 dark:text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polyline points="20 6 9 17 4 12" />
                                     </svg>
-                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ $feature }}</span>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">
+                                        {{ $featureText }}
+                                        @if ($exampleUrl)
+                                            (<a href="{{ $exampleUrl }}" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-600 underline decoration-brand-600/40 underline-offset-2 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">mfano</a>)
+                                        @endif
+                                    </span>
                                 </li>
                             @endforeach
                         </ul>

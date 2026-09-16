@@ -28,7 +28,7 @@ class EventsController extends Controller
     /**
      * Hero phone demo content, using the live sample wedding when it exists.
      *
-     * @return array{names: string, type: string, honoreeLabel: string, date: string, time: string, venue: string, guest: string, category: string, guestCode: ?string, icon: string, poster: ?string, qr: ?string, description: string, sms: string}
+     * @return array{names: string, type: string, honoreeLabel: string, date: string, time: string, venue: string, guest: string, category: string, guestCode: ?string, icon: string, poster: ?string, qr: ?string, description: string, sms: string, url: ?string}
      */
     protected function sampleDemo(): array
     {
@@ -47,6 +47,7 @@ class EventsController extends Controller
             'qr' => null,
             'description' => 'Join us for the ceremony and reception as we begin this new chapter together.',
             'sms' => 'Habari Amina, hii ni mfano wa invitation ya Linkadi.',
+            'url' => null,
         ];
 
         if (! Schema::hasTable('sample_invitations')) {
@@ -67,6 +68,7 @@ class EventsController extends Controller
         }
 
         $qrPath = $guest?->qrCode?->qr_image_path;
+        $inviteCode = $guest?->qrCode?->invite_code;
 
         return [
             'names' => $event->display_name ?: $fallback['names'],
@@ -83,6 +85,7 @@ class EventsController extends Controller
             'qr' => $qrPath ? asset('storage/'.$qrPath) : null,
             'description' => $this->sampleDescription($event->description) ?: $fallback['description'],
             'sms' => $fallback['sms'],
+            'url' => $inviteCode ? route('invitation.short', $inviteCode) : route('invitation.show', $event),
         ];
     }
 
