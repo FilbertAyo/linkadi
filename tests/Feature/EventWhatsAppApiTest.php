@@ -11,8 +11,10 @@ use App\Models\User;
 use App\Models\WhatsAppMessage;
 use App\Services\TwilioWhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -110,13 +112,44 @@ class EventWhatsAppApiTest extends TestCase
             'phone' => '+255700000001',
         ]);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/Messages.json')
-            && $request['To'] === 'whatsapp:+255700000001'
-            && $request['From'] === 'whatsapp:+14155238886'
-            && ($request['MessagingServiceSid'] ?? null) === 'MGtestservice'
-            && ($request['ContentSid'] ?? null) === 'HX2c9286b4c43b6540813ad9c3c86c1e55'
-            && ! isset($request['Body'])
-            && str_contains((string) $request['ContentVariables'], $this->guest->guest_code));
+        Http::assertSent(function ($request) {
+            $variables = json_decode((string) $request['ContentVariables'], true);
+
+            return str_contains($request->url(), '/Messages.json')
+                && $request['To'] === 'whatsapp:+255700000001'
+                && $request['From'] === 'whatsapp:+14155238886'
+                && ($request['MessagingServiceSid'] ?? null) === 'MGtestservice'
+                && ($request['ContentSid'] ?? null) === 'HXe0b94e0f5318e9bc94f40deea191db2e'
+                && ! isset($request['Body'])
+                && ($variables['6'] ?? null) === $this->guest->guest_code
+                && ($variables['8'] ?? null) === 'images/og-image.png';
+        });
+    }
+
+    public function test_send_with_event_poster_passes_public_poster_path_as_variable_eight(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD extension is required to compose share posters.');
+        }
+
+        Storage::fake('public');
+        $file = UploadedFile::fake()->image('poster.png', 400, 320);
+        $this->event->update(['poster_path' => $file->store('event-posters', 'public')]);
+        $this->event->refresh();
+
+        $this->fakeTwilioSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        Http::assertSent(function ($request) {
+            $variables = json_decode((string) $request['ContentVariables'], true);
+
+            return ($variables['8'] ?? null) === 'g/'.($variables['7'] ?? '').'/poster.jpg'
+                && filled($variables['7'] ?? null);
+        });
     }
 
     public function test_send_refuses_localhost_invite_links_without_calling_twilio(): void

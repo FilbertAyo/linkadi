@@ -9,6 +9,8 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Models\WhatsAppTemplate;
+use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use App\Services\GuestSharePosterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -200,7 +202,7 @@ class EventWhatsAppSentTest extends TestCase
             ->get(route('admin.events.whatsapp.index', $this->event))
             ->assertOk()
             ->assertSee('WhatsApp template')
-            ->assertSee('event_invite_v2', false)
+            ->assertSee('event_invite_v3', false)
             ->assertDontSee('Save Template', false)
             ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false)
             ->assertSee('On a phone, Share sends the poster with this caption', false);
@@ -217,6 +219,25 @@ class EventWhatsAppSentTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame($other->id, $this->event->fresh()->whatsapp_template_id);
+    }
+
+    public function test_unselected_event_defaults_to_invite_v3_when_v2_is_inactive(): void
+    {
+        $v2 = WhatsAppTemplate::query()->where('name', 'event_invite_v2')->first();
+        $this->assertNotNull($v2);
+        $this->assertFalse($v2->is_active);
+        $this->assertNull($this->event->whatsapp_template_id);
+
+        $service = app(EventWhatsAppInvitationService::class);
+
+        $this->assertSame(WhatsAppTemplate::DEFAULT_NAME, $service->resolveTemplate($this->event)?->name);
+
+        $this->event->update(['whatsapp_template_id' => $v2->id]);
+
+        $resolved = $service->resolveTemplate($this->event->fresh());
+
+        $this->assertSame(WhatsAppTemplate::DEFAULT_NAME, $resolved?->name);
+        $this->assertSame('HXe0b94e0f5318e9bc94f40deea191db2e', $resolved?->content_sid);
     }
 
     public function test_preview_without_poster_cannot_share_poster(): void
@@ -295,6 +316,36 @@ class EventWhatsAppSentTest extends TestCase
         $rebuilt = $service->ensureForGuest($this->guest->fresh());
         $this->assertNotNull($rebuilt);
         Storage::disk('public')->assertExists($rebuilt);
+    }
+
+    public function test_public_poster_route_returns_jpeg_for_still_poster(): void
+    {
+        $this->skipWithoutGd();
+        $this->attachStillPoster();
+
+        $inviteCode = app(GuestQrCodeService::class)->generateForGuest($this->guest)['invite_code'];
+
+        $response = $this->get(route('invitation.short.poster', $inviteCode));
+
+        $response->assertOk();
+        $this->assertStringStartsWith("\xFF\xD8", $response->getContent());
+        $this->assertStringContainsString('image/jpeg', (string) $response->headers->get('content-type'));
+    }
+
+    public function test_public_poster_route_falls_back_to_og_image_without_event_poster(): void
+    {
+        $inviteCode = app(GuestQrCodeService::class)->generateForGuest($this->guest)['invite_code'];
+
+        $response = $this->get(route('invitation.short.poster', $inviteCode));
+
+        $response->assertOk();
+        $this->assertStringContainsString('image/png', (string) $response->headers->get('content-type'));
+    }
+
+    public function test_public_poster_route_is_not_found_for_unknown_code(): void
+    {
+        $this->get(route('invitation.short.poster', 'NOCODEHERE'))
+            ->assertNotFound();
     }
 
     public function test_scanner_cannot_download_share_poster(): void

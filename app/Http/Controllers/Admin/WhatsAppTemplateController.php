@@ -68,7 +68,7 @@ class WhatsAppTemplateController extends Controller
             'language' => ['required', 'string', 'max:16'],
             'category' => ['required', 'in:marketing,utility,authentication'],
             'body' => ['required', 'string', 'max:2000'],
-            'media_url' => ['nullable', 'url', 'max:500'],
+            'media_url' => ['nullable', 'string', 'max:500'],
             'button_text' => ['nullable', 'string', 'max:25'],
         ]);
     }

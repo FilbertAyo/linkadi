@@ -15,7 +15,11 @@
 
         <div class="mb-6 landing-card p-6">
             <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Add approved template</h2>
-            <p class="mt-1 text-xs text-gray-500">Paste the Content SID from Twilio after Meta approves the template.</p>
+            <p class="mt-1 text-xs text-gray-500">
+                For a personalized guest poster, Media URL in Twilio must be
+                <code class="text-xs">https://www.linkadi.co.tz/@{{8}}</code>
+                with sample <code class="text-xs">images/og-image.png</code>. The current static logo template cannot change its image.
+            </p>
             <form method="POST" action="{{ route('admin.event-settings.whatsapp-templates.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">
                 @csrf
                 <div>
@@ -50,7 +54,7 @@
                 </div>
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-600">Header image URL</label>
-                    <input name="media_url" value="{{ old('media_url') }}" class="w-full rounded-lg border px-3 py-2 text-sm" placeholder="https://www.linkadi.co.tz/images/og-image.png">
+                    <input name="media_url" value="{{ old('media_url') }}" class="w-full rounded-lg border px-3 py-2 text-sm font-mono" placeholder="https://www.linkadi.co.tz/@{{8}}">
                 </div>
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-600">Button text</label>

@@ -21,7 +21,7 @@ class WhatsAppTemplateFactory extends Factory
             'language' => 'sw',
             'category' => 'marketing',
             'body' => "Habari {{1}}, Unakaribishwa kwenye {{2}}.\nTarehe: {{3}}\nSaa: {{4}}\nMahali: {{5}}\nNamba yako: {{6}}\nBofya kitufe kuona mwaliko.",
-            'media_url' => 'https://www.linkadi.co.tz/images/og-image.png',
+            'media_url' => 'https://www.linkadi.co.tz/{{8}}',
             'button_text' => 'Angalia mwaliko',
             'variable_map' => WhatsAppTemplate::invitationVariableMap(),
             'is_active' => true,

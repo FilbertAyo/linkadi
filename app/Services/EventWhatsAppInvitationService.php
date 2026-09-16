@@ -338,7 +338,8 @@ class EventWhatsAppInvitationService
             return $event->whatsappTemplate;
         }
 
-        return WhatsAppTemplate::query()->active()->orderBy('id')->first();
+        return WhatsAppTemplate::query()->active()->where('name', WhatsAppTemplate::DEFAULT_NAME)->first()
+            ?? WhatsAppTemplate::query()->active()->orderBy('id')->first();
     }
 
     /**
@@ -348,9 +349,7 @@ class EventWhatsAppInvitationService
     {
         $guest->loadMissing('event', 'qrCode');
         $event = $guest->event;
-        $inviteCode = $guest->qrCode?->invite_code
-            ?? (string) (parse_url($invitationUrl, PHP_URL_PATH) ?: '');
-        $inviteCode = trim(str_replace('/g/', '', $inviteCode), '/');
+        $inviteCode = $this->inviteCodeFromUrl($invitationUrl) ?: (string) ($guest->qrCode?->invite_code ?? '');
 
         $values = [
             'guest_name' => (string) $guest->full_name,
@@ -360,6 +359,7 @@ class EventWhatsAppInvitationService
             'venue' => (string) ($event?->venue ?? ''),
             'guest_code' => (string) ($guest->guest_code ?? ''),
             'invite_code' => $inviteCode,
+            'poster_path' => $this->twilioPosterPath($guest, $inviteCode),
         ];
 
         $map = $template?->resolvedVariableMap() ?? WhatsAppTemplate::invitationVariableMap();
@@ -370,6 +370,28 @@ class EventWhatsAppInvitationService
         }
 
         return $variables;
+    }
+
+    public function twilioPosterPath(Guest $guest, string $inviteCode): string
+    {
+        $inviteCode = $this->inviteCodeFromUrl($inviteCode) ?: strtoupper(trim($inviteCode));
+        $guest->unsetRelation('qrCode');
+        $guest->loadMissing('event', 'qrCode');
+
+        if ($inviteCode !== '' && $this->posterService->canSharePoster($guest->event)) {
+            $this->posterService->ensureForGuest($guest);
+
+            return 'g/'.$inviteCode.'/poster.jpg';
+        }
+
+        return 'images/og-image.png';
+    }
+
+    public function inviteCodeFromUrl(string $urlOrCode): string
+    {
+        $path = (string) (parse_url($urlOrCode, PHP_URL_PATH) ?: $urlOrCode);
+
+        return strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', str_replace('/g/', '', $path)));
     }
 
     protected function ensureInvitationUrl(Guest $guest): string

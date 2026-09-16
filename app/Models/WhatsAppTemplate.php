@@ -11,6 +11,8 @@ class WhatsAppTemplate extends Model
 {
     use HasFactory;
 
+    public const DEFAULT_NAME = 'event_invite_v3';
+
     protected $table = 'whatsapp_templates';
 
     /**
@@ -53,6 +55,7 @@ class WhatsAppTemplate extends Model
             '5' => 'venue',
             '6' => 'guest_code',
             '7' => 'invite_code',
+            '8' => 'poster_path',
         ];
     }
 

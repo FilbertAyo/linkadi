@@ -27,8 +27,8 @@ class WhatsAppTemplateAdminTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.event-settings.whatsapp-templates.index'))
             ->assertOk()
-            ->assertSee('event_invite_v2')
-            ->assertSee('HX2c9286b4c43b6540813ad9c3c86c1e55');
+            ->assertSee('event_invite_v3')
+            ->assertSee('HXe0b94e0f5318e9bc94f40deea191db2e');
     }
 
     public function test_admin_can_add_template(): void
@@ -41,6 +41,7 @@ class WhatsAppTemplateAdminTest extends TestCase
                 'language' => 'sw',
                 'category' => 'marketing',
                 'body' => 'Habari {{1}}',
+                'media_url' => 'https://www.linkadi.co.tz/{{8}}',
                 'button_text' => 'Angalia mwaliko',
                 'is_active' => '1',
             ])
@@ -49,6 +50,7 @@ class WhatsAppTemplateAdminTest extends TestCase
         $this->assertDatabaseHas('whatsapp_templates', [
             'name' => 'kitchen_party_invite',
             'content_sid' => 'HXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+            'media_url' => 'https://www.linkadi.co.tz/{{8}}',
         ]);
     }
 

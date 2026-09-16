@@ -9,15 +9,18 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EventInvitationService;
 use App\Services\GuestQrCodeService;
+use App\Services\GuestSharePosterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 
 class InvitationController extends Controller
 {
     public function __construct(
         protected EventInvitationService $invitationService,
-        protected GuestQrCodeService $qrCodeService
+        protected GuestQrCodeService $qrCodeService,
+        protected GuestSharePosterService $sharePoster,
     ) {}
 
     public function showByCode(Request $request, string $inviteCode)
@@ -49,6 +52,38 @@ class InvitationController extends Controller
                 'fastReveal' => $request->query('from') === 'sms',
             ])
             ->header('Cache-Control', 'private, max-age=0, must-revalidate');
+    }
+
+    /**
+     * Public JPEG Twilio fetches as the WhatsApp card header for a guest.
+     */
+    public function posterByCode(string $inviteCode)
+    {
+        $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
+
+        if (! $guest) {
+            abort(404);
+        }
+
+        $path = $this->sharePoster->ensureForGuest($guest);
+        if ($path && Storage::disk('public')->exists($path)) {
+            $contents = Storage::disk('public')->get($path);
+            if (is_string($contents) && $contents !== '') {
+                return response($contents, 200, [
+                    'Content-Type' => 'image/jpeg',
+                    'Content-Disposition' => 'inline; filename="invite-'.$guest->guest_code.'.jpg"',
+                    'Cache-Control' => 'public, max-age=300',
+                ]);
+            }
+        }
+
+        $fallback = public_path('images/og-image.png');
+        abort_unless(is_file($fallback), 404);
+
+        return response((string) file_get_contents($fallback), 200, [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
     }
 
     public function rsvpByCode(Request $request, string $inviteCode)
