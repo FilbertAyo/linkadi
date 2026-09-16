@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EventStatus;
 use App\Models\Event;
+use App\Models\Guest;
 use App\Models\Rsvp;
 use App\Models\SampleInvitation;
 use App\Models\SmsLog;
@@ -97,6 +98,15 @@ class TestCardRequestTest extends TestCase
 
         $this->assertSame(1, SmsLog::query()->count());
         $this->assertSame(1, TestCardRequest::query()->count());
+
+        $event = $this->sample->event;
+        $this->assertDatabaseHas('guests', [
+            'event_id' => $event->id,
+            'full_name' => 'Amina Guest',
+            'phone' => '+255712345678',
+        ]);
+        $this->assertSame(2, $event->guests()->count());
+        $this->assertSame('Honoured Guest', $this->sample->fresh()->sampleGuest()?->full_name);
     }
 
     public function test_same_number_in_local_or_255_format_does_not_send_again(): void
@@ -122,6 +132,7 @@ class TestCardRequestTest extends TestCase
 
         $this->assertSame(1, TestCardRequest::query()->count());
         Http::assertNothingSent();
+        $this->assertSame(2, $this->sample->event->guests()->count());
     }
 
     public function test_different_number_can_request_a_test_card(): void
@@ -141,6 +152,7 @@ class TestCardRequestTest extends TestCase
         $this->assertDatabaseHas('test_card_requests', ['phone' => '255712345678']);
         $this->assertDatabaseHas('test_card_requests', ['phone' => '255755555555']);
         $this->assertSame(2, TestCardRequest::query()->count());
+        $this->assertSame(3, $this->sample->event->guests()->count());
     }
 
     public function test_06_numbers_are_normalized_to_255(): void
@@ -199,6 +211,11 @@ class TestCardRequestTest extends TestCase
         $this->assertDatabaseHas('test_card_requests', [
             'phone' => '255712345678',
             'status' => TestCardRequest::STATUS_FAILED,
+        ]);
+        $this->assertDatabaseHas('guests', [
+            'event_id' => $this->sample->event_id,
+            'full_name' => 'Amina Guest',
+            'phone' => '+255712345678',
         ]);
 
         $this->postJson(route('test-card.store'), [
@@ -330,5 +347,76 @@ class TestCardRequestTest extends TestCase
             ->assertJsonPath('code', 'unavailable');
 
         Http::assertNothingSent();
+    }
+
+    public function test_test_card_requesters_appear_on_sample_event_guests_and_sample_cards(): void
+    {
+        $this->fakeBeemSuccess();
+
+        $this->postJson(route('test-card.store'), [
+            'name' => 'Amina Guest',
+            'phone' => '0712345678',
+        ])->assertOk();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.event-settings.sample-cards.index'))
+            ->assertOk()
+            ->assertSee('Amina Guest')
+            ->assertSee('255712345678')
+            ->assertSee('SMS')
+            ->assertSee('View guests');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.index', $this->sample->event))
+            ->assertOk()
+            ->assertSee('Amina Guest')
+            ->assertSee('+255712345678');
+    }
+
+    public function test_whatsapp_send_on_sample_guest_is_listed_as_whatsapp_on_sample_cards(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'apisms.beem.africa')) {
+                return Http::response(['successful' => true, 'request_id' => 'req-123'], 200);
+            }
+
+            if (str_contains($request->url(), 'api.twilio.com')) {
+                return Http::response(['sid' => 'SMtest123', 'status' => 'queued'], 201);
+            }
+
+            return Http::response(['unexpected' => $request->url()], 500);
+        });
+
+        config([
+            'twilio.account_sid' => 'ACtestsid',
+            'twilio.auth_token' => 'test-token',
+            'twilio.api_base_url' => 'https://api.twilio.com',
+            'twilio.link_base_url' => 'https://www.linkadi.co.tz',
+            'twilio.whatsapp.from' => 'whatsapp:+14155238886',
+            'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
+        ]);
+
+        $this->postJson(route('test-card.store'), [
+            'name' => 'Amina Guest',
+            'phone' => '0712345678',
+        ])->assertOk();
+
+        $guest = Guest::query()
+            ->where('event_id', $this->sample->event_id)
+            ->where('full_name', 'Amina Guest')
+            ->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->sample->event, $guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertNotNull(TestCardRequest::query()->where('guest_id', $guest->id)->value('whatsapp_sent_at'));
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.event-settings.sample-cards.index'))
+            ->assertOk()
+            ->assertSee('SMS')
+            ->assertSee('WhatsApp');
     }
 }

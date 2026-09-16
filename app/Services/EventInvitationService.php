@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Models\TestCardRequest;
 use Illuminate\Support\Facades\URL;
 
 class EventInvitationService
@@ -228,6 +229,12 @@ class EventInvitationService
             'channel' => $channel,
             'event_id' => $guest->event_id,
         ], "Invitation sent to {$guest->full_name} via {$channel}");
+
+        if ($channel === 'whatsapp') {
+            TestCardRequest::query()
+                ->where('guest_id', $guest->id)
+                ->update(['whatsapp_sent_at' => now()]);
+        }
     }
 
     public function isEventPubliclyAccessible(Event $event): bool

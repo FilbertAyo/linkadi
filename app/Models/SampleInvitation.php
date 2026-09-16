@@ -57,13 +57,13 @@ class SampleInvitation extends Model
         }
 
         if ($event->relationLoaded('guests')) {
-            $guest = $event->guests->first();
+            $guest = $event->guests->sortBy('id')->first();
             $guest?->loadMissing('qrCode');
 
             return $guest;
         }
 
-        return $event->guests()->with('qrCode')->first();
+        return $event->guests()->with('qrCode')->orderBy('id')->first();
     }
 
     public function inviteCode(): ?string

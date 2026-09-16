@@ -392,6 +392,39 @@ class EventWhatsAppApiTest extends TestCase
         $this->assertSame(WhatsAppMessage::STATUS_DELIVERED, $log->fresh()->status);
     }
 
+    public function test_status_webhook_marks_missing_whatsapp_number_as_failed_and_unrecords_invite(): void
+    {
+        $log = WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'hello',
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'twilio_sid' => 'SMnowa',
+            'event_id' => $this->event->id,
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+        ]);
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'sent_at' => now(),
+            'sent_by' => $this->admin->id,
+            'link_snapshot' => 'https://www.linkadi.co.tz/g/abc',
+        ]);
+
+        $this->postTwilio(route('webhooks.twilio.whatsapp.status'), [
+            'MessageSid' => 'SMnowa',
+            'MessageStatus' => 'failed',
+            'ErrorCode' => '63003',
+            'ErrorMessage' => 'Channel could not find To address',
+        ])->assertOk();
+
+        $this->assertSame(WhatsAppMessage::STATUS_FAILED, $log->fresh()->status);
+        $this->assertSame('This number is not on WhatsApp.', $log->fresh()->error_message);
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
     public function test_send_on_guest_from_other_event_returns_404(): void
     {
         $otherEvent = Event::create([

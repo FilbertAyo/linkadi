@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Webhook;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guest;
+use App\Models\Invitation;
+use App\Models\TestCardRequest;
 use App\Models\WhatsAppMessage;
 use App\Services\PhoneNumberService;
 use App\Services\TwilioWhatsAppService;
@@ -75,13 +78,28 @@ class TwilioWhatsAppWebhookController extends Controller
             $payload = [];
         }
 
+        $errorMessage = $mapped === WhatsAppMessage::STATUS_FAILED
+            ? $this->twilio->describeError($request->input('ErrorCode'), is_scalar($error) ? (string) $error : $message->error_message)
+            : $message->error_message;
+
         $message->update([
             'status' => $mapped,
-            'error_message' => $mapped === WhatsAppMessage::STATUS_FAILED
-                ? (is_scalar($error) ? (string) $error : $message->error_message)
-                : $message->error_message,
+            'error_message' => $errorMessage,
             'payload' => array_merge($payload, $request->all()),
         ]);
+
+        if ($mapped === WhatsAppMessage::STATUS_FAILED && $message->context_type === Guest::class && $message->context_id) {
+            Invitation::query()
+                ->where('guest_id', $message->context_id)
+                ->where('channel', 'whatsapp')
+                ->orderByDesc('id')
+                ->limit(1)
+                ->delete();
+
+            TestCardRequest::query()
+                ->where('guest_id', $message->context_id)
+                ->update(['whatsapp_sent_at' => null]);
+        }
 
         return response('OK', 200);
     }

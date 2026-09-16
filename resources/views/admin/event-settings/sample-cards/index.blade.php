@@ -44,6 +44,7 @@
                                 <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="landing-btn-secondary px-4 py-2 text-sm">Preview</a>
                             @endif
                             @if($event)
+                                <a href="{{ route('admin.events.guests.index', $event) }}" class="landing-btn-secondary px-4 py-2 text-sm">View guests</a>
                                 <a href="{{ route('admin.events.edit', $event) }}" class="landing-btn-primary px-4 py-2 text-sm">Edit invitation</a>
                             @endif
                         </div>
@@ -66,6 +67,7 @@
                                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Name</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Phone</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Sent via</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Sent</th>
                             </tr>
                         </thead>
@@ -76,12 +78,15 @@
                                     <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{{ $request->phone }}</td>
                                     <td class="px-6 py-4 text-sm capitalize text-gray-600 dark:text-gray-400">{{ $request->status }}</td>
                                     <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
+                                        {{ $request->sentViaLabels() !== [] ? implode(' · ', $request->sentViaLabels()) : '—' }}
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
                                         {{ $request->sent_at?->timezone(config('app.timezone'))->format('M d, Y h:i A') ?: '—' }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-8 text-center text-gray-500">No test card requests yet.</td>
+                                    <td colspan="5" class="px-6 py-8 text-center text-gray-500">No test card requests yet.</td>
                                 </tr>
                             @endforelse
                         </tbody>

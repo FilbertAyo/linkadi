@@ -14,6 +14,8 @@ class TestCardService
     public function __construct(
         protected BeemSmsService $beem,
         protected EventInvitationService $invitationService,
+        protected GuestQrCodeService $qrCodeService,
+        protected PhoneNumberService $phones,
     ) {}
 
     /**
@@ -61,6 +63,8 @@ class TestCardService
                     ])->save();
                 }
 
+                $this->attachToSampleEvent($sample, $row, $name, $normalized);
+
                 $dispatched = $this->dispatchSms($sample, $row, $name, $normalized);
 
                 if ($dispatched['ok']) {
@@ -88,6 +92,59 @@ class TestCardService
         } catch (UniqueConstraintViolationException) {
             return $this->alreadySent();
         }
+    }
+
+    public function attachToSampleEvent(SampleInvitation $sample, TestCardRequest $row, string $name, string $normalizedPhone): Guest
+    {
+        $event = $sample->event;
+        $e164 = $this->phones->normalize($normalizedPhone) ?: '+'.$normalizedPhone;
+
+        $guest = $event->guests()
+            ->whereNotNull('phone')
+            ->where('phone', '!=', '')
+            ->where(function ($query) use ($e164, $normalizedPhone) {
+                $query->where('phone', $e164)
+                    ->orWhere('phone', $normalizedPhone)
+                    ->orWhere('phone', ltrim($e164, '+'));
+            })
+            ->first();
+
+        if ($guest) {
+            $guest->update([
+                'full_name' => $name,
+                'phone' => $e164,
+            ]);
+        } else {
+            $guest = $event->guests()->create([
+                'full_name' => $name,
+                'phone' => $e164,
+                'guest_category' => 'Single',
+            ]);
+        }
+
+        $guest->loadMissing('qrCode');
+        if (! $guest->qrCode) {
+            $this->qrCodeService->generateForGuest($guest);
+        }
+
+        $row->update(['guest_id' => $guest->id]);
+
+        return $guest->fresh('qrCode');
+    }
+
+    public function backfillSampleGuests(): void
+    {
+        TestCardRequest::query()
+            ->with('sampleInvitation.event')
+            ->orderBy('id')
+            ->each(function (TestCardRequest $row) {
+                $sample = $row->sampleInvitation;
+                if (! $sample?->event) {
+                    return;
+                }
+
+                $this->attachToSampleEvent($sample, $row, $row->name, $row->phone);
+            });
     }
 
     protected function resolveSample(string $slug): ?SampleInvitation

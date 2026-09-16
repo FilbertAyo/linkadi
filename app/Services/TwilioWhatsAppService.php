@@ -151,6 +151,8 @@ class TwilioWhatsAppService
             $errorMessage = data_get($data, 'message')
                 ?? data_get($data, 'error_message')
                 ?? 'Twilio WhatsApp failed with HTTP '.$response->status();
+            $errorCode = data_get($data, 'code') ?? data_get($data, 'error_code');
+            $errorMessage = $this->describeError($errorCode, is_string($errorMessage) ? $errorMessage : null);
 
             Log::warning('Twilio WhatsApp failed', [
                 'phone' => $to,
@@ -162,12 +164,12 @@ class TwilioWhatsAppService
                 'status' => WhatsAppMessage::STATUS_FAILED,
                 'twilio_sid' => is_string($twilioSid) ? $twilioSid : null,
                 'payload' => $data,
-                'error_message' => is_string($errorMessage) ? $errorMessage : 'Twilio WhatsApp failed',
+                'error_message' => $errorMessage,
             ]);
 
             return [
                 'ok' => false,
-                'error' => is_string($errorMessage) ? $errorMessage : 'Twilio WhatsApp failed',
+                'error' => $errorMessage,
                 'log' => $log->fresh(),
             ];
         } catch (\Throwable $e) {
@@ -229,6 +231,21 @@ class TwilioWhatsAppService
             'undelivered', 'failed' => WhatsAppMessage::STATUS_FAILED,
             default => null,
         };
+    }
+
+    public function describeError(mixed $code, ?string $message): string
+    {
+        $code = trim((string) $code);
+
+        if (in_array($code, ['63003', '63024', '21614'], true)) {
+            return 'This number is not on WhatsApp.';
+        }
+
+        if (is_string($message) && trim($message) !== '') {
+            return trim($message);
+        }
+
+        return $code !== '' ? 'WhatsApp error '.$code : 'WhatsApp delivery failed.';
     }
 
     public function localhostMessageError(string $message): ?string
