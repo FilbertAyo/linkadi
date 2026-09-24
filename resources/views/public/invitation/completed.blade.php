@@ -34,8 +34,9 @@
                 <a href="{{ route('welcome') }}" class="invite-completed__btn">Rudi Linkadi</a>
             </div>
         </div>
-        <p class="invite-completed__foot">
-            Powered by <a href="https://www.linkadi.co.tz" target="_blank" rel="noopener">Linkadi</a>
+        <p class="text-center text-xs text-gray-400 py-6">
+            <span class="mb-1 block font-semibold uppercase tracking-[0.18em] text-brand-600/80">{{ config('seo.motto') }}</span>
+            Powered by <a href="https://linkadi.co.tz" target="_blank" class="underline text-brand-600 hover:text-brand-800">Linkadi</a>
         </p>
     </main>
 </body>
