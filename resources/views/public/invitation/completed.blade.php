@@ -25,10 +25,10 @@
             <p class="invite-completed__date">{{ $event->event_date->format('l, F d, Y') }}</p>
             <div class="invite-completed__divider" aria-hidden="true"></div>
             <p class="invite-completed__message">
-                Sherehe hii imekamilika. Asante kwa kuwa nasi — mkumbukumbu mzuri kwenu.
+                Sherehe hii imekamilika. Asante kwa kuwa nasi na kumbukumbu mzuri kwenu.
             </p>
             <p class="invite-completed__message invite-completed__message--en">
-                This celebration has ended. Thank you for being part of it — carry the joy with you.
+                This celebration has ended. Thank you for being part of it and carry the joy with you.
             </p>
             <div class="invite-completed__actions">
                 <a href="{{ route('welcome') }}" class="invite-completed__btn">Rudi Linkadi</a>
