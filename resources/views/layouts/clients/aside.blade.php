@@ -58,7 +58,7 @@
                         <!-- Cards & Packages Section -->
                         <div class="pt-4 mt-4  border-gray-200">
                             <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Cards & Subscriptions
+                              NFC Smart Cards
                             </p>
                             <a href="{{ route('profile.builder.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('profile.builder.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
                                 <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

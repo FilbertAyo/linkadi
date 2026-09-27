@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
 
         // Admin user — create only if missing (do not overwrite existing password/name)
         $admin = User::query()->firstOrCreate(
-            ['email' => 'ayo@linkadi.co.tz'],
+            ['email' => 'ayo1@linkadi.co.tz'],
             [
                 'name' => 'Filbert',
                 'password' => '123',
@@ -34,8 +34,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        if (! $admin->hasRole('admin')) {
-            $admin->assignRole('admin');
+        if (! $admin->hasRole('client')) {
+            $admin->assignRole('client');
         }
 
         $this->call([
