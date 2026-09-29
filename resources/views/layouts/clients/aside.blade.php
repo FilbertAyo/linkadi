@@ -77,28 +77,54 @@
                                     </span>
                                 @endif
                             </a>
-                            <a href="{{ route('dashboard.orders.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('dashboard.orders.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
-                                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                                </svg>
-                                My Orders
-                                @if(auth()->user()->pending_orders_count > 0)
-                                    <span class="ml-auto inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-yellow-500 rounded-full">
-                                        {{ auth()->user()->pending_orders_count }}
+                            @php
+                                $pendingOrdersCount = auth()->user()->pending_orders_count;
+                                $expiringProfilesCount = auth()->user()->expiring_profiles_count;
+                                $billingActive = request()->routeIs('dashboard.orders.*') || request()->routeIs('dashboard.subscriptions.*');
+                            @endphp
+                            <div x-data="{ open: @js($billingActive) }">
+                                <button type="button" @click="open = ! open" :aria-expanded="open.toString()" aria-controls="billing-menu"
+                                        class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg {{ $billingActive ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
+                                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                    </svg>
+                                    Orders & Subscriptions
+                                    <span class="ml-auto flex items-center gap-2">
+                                        @if($pendingOrdersCount + $expiringProfilesCount > 0)
+                                            <span x-show="! open" class="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-yellow-500 rounded-full">
+                                                {{ $pendingOrdersCount + $expiringProfilesCount }}
+                                            </span>
+                                        @endif
+                                        <svg class="w-4 h-4 flex-shrink-0 text-gray-400 transition-transform" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                        </svg>
                                     </span>
-                                @endif
-                            </a>
-                            <a href="{{ route('dashboard.subscriptions.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('dashboard.subscriptions.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
-                                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                Subscriptions
-                                @if(auth()->user()->expiring_profiles_count > 0)
-                                    <span class="ml-auto inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-orange-500 rounded-full">
-                                        {{ auth()->user()->expiring_profiles_count }}
-                                    </span>
-                                @endif
-                            </a>
+                                </button>
+                                <div id="billing-menu" x-show="open" x-cloak x-transition.opacity class="mt-1 ml-4 pl-3 border-l border-gray-200 space-y-1">
+                                    <a href="{{ route('dashboard.orders.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('dashboard.orders.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
+                                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                                        </svg>
+                                        My Orders
+                                        @if($pendingOrdersCount > 0)
+                                            <span class="ml-auto inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-yellow-500 rounded-full">
+                                                {{ $pendingOrdersCount }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                    <a href="{{ route('dashboard.subscriptions.index') }}" class="flex items-center px-3 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('dashboard.subscriptions.*') ? 'bg-gray-100 text-gray-900' : 'text-gray-700 hover:bg-gray-50' }}">
+                                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        Subscriptions
+                                        @if($expiringProfilesCount > 0)
+                                            <span class="ml-auto inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-orange-500 rounded-full">
+                                                {{ $expiringProfilesCount }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                   
                     </nav>

@@ -15,6 +15,9 @@
 
     <div class="landing-modal-body" data-send-test-card-form>
        
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            Tutakutumia mfano wa mwaliko kupitia SMS. Ikiwa namba hii ipo WhatsApp, utaupata pia kupitia WhatsApp.
+       </p>
         <form id="send-test-card-form" class="space-y-4" novalidate data-action="{{ route('test-card.store') }}">
             <div>
                 <label for="test-card-name" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
@@ -59,7 +62,7 @@
         </div>
         <p class="mt-4 text-xl font-semibold text-gray-900 dark:text-white">Sent</p>
         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            A sample invitation is on its way.
+            A sample invitation is on its way by SMS, and on WhatsApp if that number is registered.
         </p>
         <button type="button" class="landing-btn-secondary mt-6 w-full" data-send-test-card-close>
             Close

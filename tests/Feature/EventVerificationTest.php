@@ -505,16 +505,6 @@ class EventVerificationTest extends TestCase
             ->assertDontSee('Or enter guest code');
     }
 
-    public function test_qr_share_modal_is_hidden_until_opened(): void
-    {
-        $this->actingAs($this->admin)
-            ->get(route('admin.events.qr.index', $this->event))
-            ->assertOk()
-            ->assertSee('x-show="open"', false)
-            ->assertSee('x-cloak', false)
-            ->assertSee('cdn.jsdelivr.net/npm/alpinejs', false);
-    }
-
     public function test_single_guest_scans_to_fully_checked_in_in_one_scan(): void
     {
         $guest = $this->event->guests()->create([

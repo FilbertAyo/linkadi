@@ -157,11 +157,6 @@ class Event extends Model
         return $this->hasMany(EventTable::class)->orderBy('sort_order');
     }
 
-    public function giftRegistryItems(): HasMany
-    {
-        return $this->hasMany(GiftRegistryItem::class);
-    }
-
     public function checkIns(): HasMany
     {
         return $this->hasMany(CheckIn::class);

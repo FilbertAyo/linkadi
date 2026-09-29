@@ -13,7 +13,6 @@
     @endcan
     @can('manageGuests', $event)
         <a href="{{ \App\Support\EventWorkspace::route('guests.index', $event) }}" class="{{ $tabClass($active === 'guests') }}">Guests</a>
-        <a href="{{ \App\Support\EventWorkspace::route('qr.index', $event) }}" class="{{ $tabClass($active === 'qr') }}">QR Codes</a>
         <a href="{{ \App\Support\EventWorkspace::route('whatsapp.index', $event) }}" class="{{ $tabClass($active === 'whatsapp') }}">WhatsApp</a>
         @if(auth()->user()?->isPlatformStaff())
             <a href="{{ route('admin.events.sms.index', $event) }}" class="{{ $tabClass($active === 'sms') }}">SMS</a>
@@ -33,7 +32,6 @@
     @can('manageSettings', $event)
         <a href="{{ \App\Support\EventWorkspace::route('tables.index', $event) }}" class="{{ $tabClass($active === 'tables') }}">Tables</a>
         <a href="{{ \App\Support\EventWorkspace::route('story.edit', $event) }}" class="{{ $tabClass($active === 'story') }}">Story</a>
-        <a href="{{ \App\Support\EventWorkspace::route('gift-registry.index', $event) }}" class="{{ $tabClass($active === 'gift-registry') }}">Gifts</a>
     @endcan
     @can('manageStaff', $event)
         <a href="{{ \App\Support\EventWorkspace::route('staff.index', $event) }}" class="{{ $tabClass($active === 'staff') }}">Staff</a>

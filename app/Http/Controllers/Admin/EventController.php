@@ -58,7 +58,7 @@ class EventController extends Controller
                 $query->where('event_type', $request->event_type);
             }
 
-            $events = $query->paginate(15)->withQueryString();
+            $events = $query->paginate(16)->withQueryString();
             $eventTypes = EventType::query()->ordered()->get();
 
             return view('admin.events.index', compact('events', 'eventTypes'));

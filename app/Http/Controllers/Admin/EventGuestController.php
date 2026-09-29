@@ -179,7 +179,6 @@ class EventGuestController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'guest_category' => ['nullable', 'string', 'max:100'],
             'vip_category' => ['nullable', Rule::enum(VipCategory::class)],
-            'notes' => ['nullable', 'string'],
             'event_table_id' => [
                 'nullable',
                 Rule::exists('event_tables', 'id')->where('event_id', $event->id),

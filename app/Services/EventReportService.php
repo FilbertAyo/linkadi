@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\VipCategory;
 use App\Models\Event;
 use App\Models\Invitation;
+use App\Models\TestCardRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use TCPDF;
@@ -63,7 +64,10 @@ class EventReportService
             $guestQuery = $event->guests();
 
             $totalGuests = $stats['totalInvited'];
-            $invitesSent = (clone $guestQuery)->whereHas('invitations')->count();
+            $invitesSent = (clone $guestQuery)->where(function ($q) {
+                $q->whereHas('invitations')
+                    ->orWhereHas('testCardRequest', fn ($query) => $query->where('status', TestCardRequest::STATUS_SENT));
+            })->count();
             $withPhone = (clone $guestQuery)->whereNotNull('phone')->where('phone', '!=', '')->count();
             $rsvpNotAttending = (clone $guestQuery)->whereHas('rsvp', fn ($q) => $q->where('status', 'not_attending'))->count();
             $rsvpMaybe = (clone $guestQuery)->whereHas('rsvp', fn ($q) => $q->where('status', 'maybe'))->count();
@@ -126,8 +130,6 @@ class EventReportService
                 'tables_count' => $event->tables()->count(),
                 'table_capacity' => $tableCapacity,
                 'staff_count' => $event->staff()->count(),
-                'gifts_count' => $event->giftRegistryItems()->count(),
-                'gifts_purchased' => $event->giftRegistryItems()->where('is_purchased', true)->count(),
                 'charts' => [
                     'rsvp' => [
                         'labels' => ['Attending', 'Not Attending', 'Maybe', 'Pending'],

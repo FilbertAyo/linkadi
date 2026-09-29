@@ -13,7 +13,7 @@ class EventStoryController extends Controller
             abort(404);
         }
 
-        $event->load(['story', 'giftRegistryItems', 'committeeMembers', 'eventTypeSetting']);
+        $event->load(['story', 'committeeMembers', 'eventTypeSetting']);
 
         return view('public.event-story.show', compact('event'));
     }

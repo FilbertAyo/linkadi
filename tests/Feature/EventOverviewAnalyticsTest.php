@@ -104,4 +104,28 @@ class EventOverviewAnalyticsTest extends TestCase
         $this->assertSame(1, $stats['invites_pending']);
         $this->assertSame(3, $stats['expected_heads']);
     }
+
+    public function test_overview_counts_test_card_invites_without_invitation_rows(): void
+    {
+        $guest = $this->event->guests()->create(['full_name' => 'Test Card Guest', 'guest_category' => 'Single']);
+        \App\Models\SampleInvitation::query()->create([
+            'slug' => 'overview-sample',
+            'event_id' => $this->event->id,
+            'is_active' => true,
+        ]);
+        $sampleId = \App\Models\SampleInvitation::query()->where('event_id', $this->event->id)->value('id');
+        \App\Models\TestCardRequest::query()->create([
+            'sample_invitation_id' => $sampleId,
+            'guest_id' => $guest->id,
+            'name' => 'Test Card Guest',
+            'phone' => '255700000099',
+            'status' => \App\Models\TestCardRequest::STATUS_SENT,
+            'sent_at' => now(),
+        ]);
+
+        $stats = app(EventReportService::class)->getOverviewAnalytics($this->event);
+
+        $this->assertSame(1, $stats['invites_sent']);
+        $this->assertSame(0, $stats['invites_pending']);
+    }
 }

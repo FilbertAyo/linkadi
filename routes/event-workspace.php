@@ -4,14 +4,12 @@ use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\EventFinanceController;
 use App\Http\Controllers\Admin\EventGuestController;
 use App\Http\Controllers\Admin\EventGuestImportController;
-use App\Http\Controllers\Admin\EventQrController;
 use App\Http\Controllers\Admin\EventReportController;
 use App\Http\Controllers\Admin\EventScannerController;
 use App\Http\Controllers\Admin\EventStaffController;
 use App\Http\Controllers\Admin\EventStoryAdminController;
 use App\Http\Controllers\Admin\EventTableController;
 use App\Http\Controllers\Admin\EventWhatsAppController;
-use App\Http\Controllers\Admin\GiftRegistryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [EventController::class, 'index'])->name('index');
@@ -34,13 +32,6 @@ Route::prefix('{event}')->group(function () {
     Route::post('import/{import}/process', [EventGuestImportController::class, 'processPending'])->name('import.process');
     Route::get('import/{import}/errors', [EventGuestImportController::class, 'downloadErrors'])->name('import.errors');
     Route::delete('import/guests', [EventGuestImportController::class, 'destroyAll'])->name('import.destroy-all');
-
-    Route::get('qr', [EventQrController::class, 'index'])->name('qr.index');
-    Route::post('qr/generate-all', [EventQrController::class, 'generateAll'])->name('qr.generate-all');
-    Route::post('qr/{guest}/generate', [EventQrController::class, 'generate'])->name('qr.generate');
-    Route::get('qr/{guest}/download', [EventQrController::class, 'download'])->name('qr.download');
-    Route::get('qr/{guest}/share', [EventQrController::class, 'shareLinks'])->name('qr.share');
-    Route::post('qr/{guest}/sent', [EventQrController::class, 'markShareSent'])->name('qr.sent');
 
     Route::get('whatsapp', [EventWhatsAppController::class, 'index'])->name('whatsapp.index');
     Route::post('whatsapp/template', [EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
@@ -75,10 +66,6 @@ Route::prefix('{event}')->group(function () {
 
     Route::get('story', [EventStoryAdminController::class, 'edit'])->name('story.edit');
     Route::put('story', [EventStoryAdminController::class, 'update'])->name('story.update');
-
-    Route::get('gift-registry', [GiftRegistryController::class, 'index'])->name('gift-registry.index');
-    Route::post('gift-registry', [GiftRegistryController::class, 'store'])->name('gift-registry.store');
-    Route::delete('gift-registry/{item}', [GiftRegistryController::class, 'destroy'])->name('gift-registry.destroy');
 
     Route::get('finance', [EventFinanceController::class, 'index'])->name('finance.index');
     Route::post('finance', [EventFinanceController::class, 'store'])->name('finance.store');

@@ -19,7 +19,7 @@ Route::permanentRedirect('/events', '/')->name('events');
 Route::get('/contact', [App\Http\Controllers\ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [App\Http\Controllers\ContactController::class, 'store'])->name('contact.store');
 Route::post('/test-card', [App\Http\Controllers\TestCardController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:30,1')
     ->name('test-card.store');
 Route::post('/package-request', [App\Http\Controllers\EventServiceRequestController::class, 'store'])
     ->middleware('throttle:5,1')

@@ -79,7 +79,8 @@ class EventGuestImportTest extends TestCase
             ->assertOk()
             ->assertSee('Download Excel Template')
             ->assertDontSee('Phone numbers and Excel')
-            ->assertDontSee('scientific notation');
+            ->assertDontSee('scientific notation')
+            ->assertDontSee(', Notes');
     }
 
     public function test_import_keeps_plus_prefixed_phone_numbers(): void

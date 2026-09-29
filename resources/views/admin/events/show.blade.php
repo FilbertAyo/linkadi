@@ -158,7 +158,6 @@
                         </dd>
                     </div>
                     <div class="flex justify-between"><dt class="text-gray-500">Staff</dt><dd class="text-gray-900">{{ number_format($stats['staff_count']) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Gift Registry</dt><dd class="text-gray-900">{{ number_format($stats['gifts_purchased']) }} / {{ number_format($stats['gifts_count']) }} reserved</dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">Paid Guests</dt><dd class="text-gray-900">{{ number_format($stats['paid_guests']) }}</dd></div>
                     @if($event->location_map_url)
                     <div><a href="{{ $event->location_map_url }}" target="_blank" class="text-brand-600 hover:underline">View on Map</a></div>

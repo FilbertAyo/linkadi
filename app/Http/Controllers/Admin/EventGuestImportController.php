@@ -75,22 +75,20 @@ class EventGuestImportController extends Controller
             'Amount Contributed',
             'Payment Date',
             'Guest Category',
-            'Notes',
         ];
 
         $sheet->fromArray($headers, null, 'A1');
-        $sheet->getStyle('A1:F1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:E1')->getFont()->setBold(true);
 
         // Format the whole Phone Number column as Text so Excel/Sheets keep
         // values like +255715022228 instead of converting them to 2.55715E+11.
         $sheet->getStyle('B:B')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sheet->getStyle('A:A')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sheet->getStyle('E:E')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
-        $sheet->getStyle('F:F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
 
         $sampleData = [
-            ['John Doe', '+255123456789', 50000, '2024-01-15', 'Single', 'Sample guest 1'],
-            ['Jane Smith', '+255987654321', 30000, '2024-01-16', 'Double', 'Sample guest 2'],
+            ['John Doe', '+255123456789', 50000, '2024-01-15', 'Single'],
+            ['Jane Smith', '+255987654321', 30000, '2024-01-16', 'Double'],
         ];
 
         foreach ($sampleData as $index => $row) {
@@ -100,10 +98,9 @@ class EventGuestImportController extends Controller
             $sheet->setCellValue("C{$excelRow}", $row[2]);
             $sheet->setCellValueExplicit("D{$excelRow}", $row[3], DataType::TYPE_STRING);
             $sheet->setCellValueExplicit("E{$excelRow}", $row[4], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit("F{$excelRow}", $row[5], DataType::TYPE_STRING);
         }
 
-        foreach (range('A', 'F') as $column) {
+        foreach (range('A', 'E') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 

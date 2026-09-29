@@ -72,7 +72,6 @@ class EventGuestImportService
                             $guest->update([
                                 'full_name' => $data['full_name'],
                                 'guest_category' => $data['guest_category'] ?? $guest->guest_category,
-                                'notes' => $data['notes'] ?? $guest->notes,
                             ]);
                         } else {
                             $guest = Guest::create([
@@ -80,7 +79,6 @@ class EventGuestImportService
                                 'full_name' => $data['full_name'],
                                 'phone' => $data['phone'],
                                 'guest_category' => $data['guest_category'],
-                                'notes' => $data['notes'],
                                 'payment_status' => PaymentStatus::Unpaid,
                             ]);
                         }
@@ -188,7 +186,6 @@ class EventGuestImportService
             'amount' => ['amount', 'amount contributed', 'contribution', 'paid'],
             'payment_date' => ['payment date', 'date paid', 'paid date'],
             'guest_category' => ['guest category', 'category', 'type'],
-            'notes' => ['notes', 'note', 'remarks'],
         ];
 
         foreach ($header as $colIndex => $value) {
@@ -228,7 +225,6 @@ class EventGuestImportService
             'amount' => max(0, $amount),
             'payment_date' => $parsedDate,
             'guest_category' => $get('guest_category') ?: null,
-            'notes' => $get('notes') ?: null,
         ];
     }
 

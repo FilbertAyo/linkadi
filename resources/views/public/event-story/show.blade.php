@@ -114,28 +114,6 @@
                 </div>
             </section>
             @endif
-
-            @if($event->giftRegistryItems->isNotEmpty())
-            <section class="border-t border-gray-100 pt-6">
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Gift Registry</h2>
-                <div class="space-y-3">
-                    @foreach($event->giftRegistryItems as $item)
-                    <div class="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                        <div>
-                            <p class="font-medium text-gray-900">{{ $item->name }}</p>
-                            @if($item->description)<p class="text-sm text-gray-500">{{ $item->description }}</p>@endif
-                        </div>
-                        <div class="text-right">
-                            @if($item->price)<p class="text-sm font-medium text-gray-900">TZS {{ number_format($item->price, 0) }}</p>@endif
-                            @if($item->is_purchased)
-                                <span class="text-xs text-green-600">Reserved</span>
-                            @endif
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
-            </section>
-            @endif
         </main>
 
         <p class="text-center text-xs text-gray-400 py-6">

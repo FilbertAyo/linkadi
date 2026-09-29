@@ -3,7 +3,7 @@
 @section('title')
 Linkadi | Digital Event Invitations, RSVP & Guest Management
 @endsection
-@section('meta_description', 'Linkadi creates and manages digital event invitations in Tanzania — RSVP tracking, guest lists, gift registry, and QR sharing for weddings, celebrations, and corporate events.')
+@section('meta_description', 'Linkadi creates and manages digital event invitations in Tanzania — RSVP tracking, guest lists, and QR sharing for weddings, celebrations, and corporate events.')
 @section('canonical', url('/'))
 
 @push('meta')
@@ -25,7 +25,7 @@ Linkadi | Digital Event Invitations, RSVP & Guest Management
         '@type' => 'Country',
         'name' => 'Tanzania',
     ],
-    'description' => 'Fully managed digital event invitations, RSVP tracking, guest lists, gift registry, and QR sharing for weddings, celebrations, and corporate events.',
+    'description' => 'Fully managed digital event invitations, RSVP tracking, guest lists, and QR sharing for weddings, celebrations, and corporate events.',
     'url' => url('/'),
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
 </script>

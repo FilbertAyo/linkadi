@@ -8,14 +8,18 @@ use App\Models\SmsLog;
 use App\Models\TestCardRequest;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class TestCardService
 {
     public function __construct(
         protected BeemSmsService $beem,
         protected EventInvitationService $invitationService,
+        protected EventWhatsAppInvitationService $whatsappInvites,
         protected GuestQrCodeService $qrCodeService,
         protected PhoneNumberService $phones,
+        protected TwilioWhatsAppService $twilio,
     ) {}
 
     /**
@@ -36,7 +40,7 @@ class TestCardService
         }
 
         try {
-            return DB::transaction(function () use ($sample, $name, $normalized, $ipAddress) {
+            $result = DB::transaction(function () use ($sample, $name, $normalized, $ipAddress) {
                 $row = TestCardRequest::query()
                     ->where('sample_invitation_id', $sample->id)
                     ->where('phone', $normalized)
@@ -63,35 +67,53 @@ class TestCardService
                     ])->save();
                 }
 
-                $this->attachToSampleEvent($sample, $row, $name, $normalized);
+                $guest = $this->attachToSampleEvent($sample, $row, $name, $normalized);
 
                 $dispatched = $this->dispatchSms($sample, $row, $name, $normalized);
 
-                if ($dispatched['ok']) {
+                if (! $dispatched['ok']) {
                     $row->update([
-                        'status' => TestCardRequest::STATUS_SENT,
+                        'status' => TestCardRequest::STATUS_FAILED,
                         'sms_log_id' => $dispatched['log']?->id,
-                        'sent_at' => now(),
+                        'sent_at' => null,
                     ]);
 
-                    return $this->result(true, 'sent', 'A sample invitation is on its way.');
+                    return $this->result(
+                        false,
+                        'sms_failed',
+                        $dispatched['error'] ?: 'Could not send the test card. Please try again.',
+                    );
                 }
 
+                $this->invitationService->recordInvitationSent(
+                    $guest->fresh(),
+                    'sms',
+                    $dispatched['url'],
+                );
+
                 $row->update([
-                    'status' => TestCardRequest::STATUS_FAILED,
+                    'status' => TestCardRequest::STATUS_SENT,
                     'sms_log_id' => $dispatched['log']?->id,
-                    'sent_at' => null,
+                    'sent_at' => now(),
                 ]);
 
-                return $this->result(
-                    false,
-                    'sms_failed',
-                    $dispatched['error'] ?: 'Could not send the test card. Please try again.',
-                );
+                return [
+                    'ok' => true,
+                    'code' => 'sent',
+                    'message' => 'A sample invitation is on its way by SMS. If this number is on WhatsApp, you will get it there too.',
+                    'row' => $row->fresh(),
+                    'guest' => $guest->fresh(['event', 'qrCode']),
+                ];
             });
         } catch (UniqueConstraintViolationException) {
             return $this->alreadySent();
         }
+
+        if ($result['ok'] && isset($result['row'], $result['guest'])) {
+            $this->dispatchWhatsApp($result['row'], $result['guest']);
+        }
+
+        return $this->result($result['ok'], $result['code'], $result['message']);
     }
 
     public function attachToSampleEvent(SampleInvitation $sample, TestCardRequest $row, string $name, string $normalizedPhone): Guest
@@ -171,7 +193,42 @@ class TestCardService
     }
 
     /**
-     * @return array{ok: bool, error: ?string, log: ?SmsLog}
+     * WhatsApp is best-effort: SMS already succeeded, and numbers not on WhatsApp are skipped.
+     */
+    protected function dispatchWhatsApp(TestCardRequest $row, Guest $guest): void
+    {
+        $guest->loadMissing('event');
+
+        if ($row->whatsapp_sent_at || ! $guest->event) {
+            return;
+        }
+
+        if (! $this->twilio->isConfigured()) {
+            return;
+        }
+
+        try {
+            $result = $this->whatsappInvites->sendToGuest($guest->event, $guest, null, false, null);
+
+            if ($result['status'] !== 'sent') {
+                Log::info('Test card WhatsApp not sent', [
+                    'request_id' => $row->id,
+                    'guest_id' => $guest->id,
+                    'status' => $result['status'],
+                    'reason' => $result['reason'] ?? null,
+                ]);
+            }
+        } catch (Throwable $e) {
+            Log::warning('Test card WhatsApp failed', [
+                'request_id' => $row->id,
+                'guest_id' => $guest->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * @return array{ok: bool, error: ?string, log: ?SmsLog, url: ?string}
      */
     protected function dispatchSms(SampleInvitation $sample, TestCardRequest $request, string $name, string $normalizedPhone): array
     {
@@ -180,7 +237,7 @@ class TestCardService
         $invitationUrl = $this->invitationService->buildSmsShortUrl((string) $inviteCode);
 
         if ($urlError = $this->invitationService->localSmsUrlError($invitationUrl)) {
-            return ['ok' => false, 'error' => $urlError, 'log' => null];
+            return ['ok' => false, 'error' => $urlError, 'log' => null, 'url' => null];
         }
 
         $recipient = new Guest([
@@ -193,7 +250,7 @@ class TestCardService
         $message = $this->invitationService->buildSmsMessage($recipient, $invitationUrl, $template, requireGuestCode: false);
 
         if (mb_strlen($message) > EventInvitationService::SMS_MAX_LENGTH) {
-            return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'log' => null];
+            return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'log' => null, 'url' => null];
         }
 
         $result = $this->beem->sendSms($normalizedPhone, $message, [
@@ -206,6 +263,7 @@ class TestCardService
             'ok' => $result['ok'],
             'error' => $result['error'],
             'log' => $result['log'],
+            'url' => $invitationUrl,
         ];
     }
 

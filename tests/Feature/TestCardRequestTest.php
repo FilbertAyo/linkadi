@@ -99,6 +99,11 @@ class TestCardRequestTest extends TestCase
 
         $this->assertSame(1, SmsLog::query()->count());
         $this->assertSame(1, TestCardRequest::query()->count());
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => Guest::query()->where('full_name', 'Amina Guest')->value('id'),
+            'channel' => 'sms',
+        ]);
+        $this->assertNull(TestCardRequest::query()->value('whatsapp_sent_at'));
 
         $event = $this->sample->event;
         $this->assertDatabaseHas('guests', [
@@ -119,6 +124,7 @@ class TestCardRequestTest extends TestCase
             'phone' => '0712345678',
         ])->assertOk();
 
+        $this->travel(1)->day();
         Http::fake();
 
         $this->postJson(route('test-card.store'), [
@@ -434,17 +440,63 @@ class TestCardRequestTest extends TestCase
             ->where('full_name', 'Amina Guest')
             ->firstOrFail();
 
-        $this->actingAs($this->admin)
-            ->postJson(route('admin.events.whatsapp.send', [$this->sample->event, $guest]))
-            ->assertOk()
-            ->assertJson(['status' => 'sent']);
-
         $this->assertNotNull(TestCardRequest::query()->where('guest_id', $guest->id)->value('whatsapp_sent_at'));
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $guest->id,
+            'channel' => 'sms',
+        ]);
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $guest->id,
+            'channel' => 'whatsapp',
+        ]);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.twilio.com'));
 
         $this->actingAs($this->admin)
             ->get(route('admin.event-settings.sample-cards.index'))
             ->assertOk()
             ->assertSee('SMS')
             ->assertSee('WhatsApp');
+    }
+
+    public function test_number_not_on_whatsapp_still_sends_sms(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'apisms.beem.africa')) {
+                return Http::response(['successful' => true, 'request_id' => 'req-123'], 200);
+            }
+
+            if (str_contains($request->url(), 'api.twilio.com')) {
+                return Http::response([
+                    'code' => 63003,
+                    'message' => 'Channel could not find To address',
+                ], 400);
+            }
+
+            return Http::response(['unexpected' => $request->url()], 500);
+        });
+
+        config([
+            'twilio.account_sid' => 'ACtestsid',
+            'twilio.auth_token' => 'test-token',
+            'twilio.api_base_url' => 'https://api.twilio.com',
+            'twilio.link_base_url' => 'https://www.linkadi.co.tz',
+            'twilio.whatsapp.from' => 'whatsapp:+14155238886',
+            'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
+        ]);
+
+        $this->postJson(route('test-card.store'), [
+            'name' => 'Amina Guest',
+            'phone' => '0712345678',
+        ])
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->assertDatabaseHas('test_card_requests', [
+            'phone' => '255712345678',
+            'status' => TestCardRequest::STATUS_SENT,
+        ]);
+        $this->assertNull(TestCardRequest::query()->value('whatsapp_sent_at'));
+        $this->assertSame(1, SmsLog::query()->count());
     }
 }

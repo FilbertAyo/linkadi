@@ -129,6 +129,11 @@ class Guest extends Model
         return $this->hasMany(Invitation::class);
     }
 
+    public function testCardRequest(): HasOne
+    {
+        return $this->hasOne(TestCardRequest::class);
+    }
+
     public function latestWhatsAppInvitation(): HasOne
     {
         return $this->hasOne(Invitation::class)->ofMany(

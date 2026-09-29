@@ -576,10 +576,10 @@
     width: 100%;
     max-width: 14.5rem;
     border-radius: 1rem;
-    border: 1px solid rgb(16 185 129 / 0.25);
+    border: 1px solid rgb(125 10 10 / 0.25);
     background: #fff;
     padding: 0.95rem 0.85rem 0.85rem;
-    box-shadow: 0 16px 32px -16px rgb(16 185 129 / 0.4), 0 6px 12px -6px rgb(0 0 0 / 0.12);
+    box-shadow: 0 16px 32px -16px rgb(125 10 10 / 0.4), 0 6px 12px -6px rgb(0 0 0 / 0.12);
     transform: scale(0.92);
 }
 
@@ -589,7 +589,7 @@
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #047857;
+    color: #7d0a0a;
     text-align: center;
 }
 
@@ -618,7 +618,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    background: #059669;
+    background: #7d0a0a;
     color: #fff;
 }
 

@@ -41,6 +41,10 @@ class EventStoryAdminController extends Controller
             'remove_program_image' => ['nullable', 'boolean'],
         ]);
 
+        $validated['timeline'] = collect($validated['timeline'] ?? [])
+            ->filter(fn ($item) => is_array($item) && (filled($item['year'] ?? null) || filled($item['title'] ?? null) || filled($item['description'] ?? null)))
+            ->values()
+            ->all() ?: null;
         $validated['program_schedule'] = EventStory::filterProgramSchedule($validated['program_schedule'] ?? []);
 
         $story = $event->story()->firstOrNew(['event_id' => $event->id]);
