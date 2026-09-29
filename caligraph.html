@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modern Calligraphy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Allura&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3ebe1; --card:#f8f2ea; --ink:#2a2422; --muted:#6b5f58; --line:#d9ccbd;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;display:flex;justify-content:center;padding:20px}
+.card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-10px;padding:48px 24px 40px;text-align:center}
+.intro{font-size:12px;letter-spacing:.3em;color:var(--muted);margin:0 0 8px}
+.hero{font-family:"Pinyon Script","Allura",cursive;font-weight:400;font-size:clamp(56px,16vw,104px);line-height:1;margin:0;color:var(--ink)}
+.hero span{display:block}
+.hero span+span{margin-top:-.05em;padding-left:.8em}
+.rule{display:flex;align-items:center;gap:12px;justify-content:center;margin:26px auto 14px;color:var(--ink)}
+.rule i{display:block;width:34px;border-top:1px solid var(--muted)}
+.rule b{font-size:12px}
+.tag{font-size:15px;letter-spacing:.22em;margin:0}
+.by{font-style:italic;color:var(--muted);margin:6px 0 0}
+.samples{margin-top:40px;border-top:1px solid var(--line);padding-top:28px;display:grid;gap:18px}
+.samples p{margin:0;font-family:"Allura","Pinyon Script",cursive;font-size:clamp(30px,8vw,42px);line-height:1.2}
+.samples p.a{font-family:"Pinyon Script",cursive}
+</style>
+</head>
+<body>
+<main class="card">
+  <p class="intro">INTRODUCING</p>
+  <h1 class="hero"><span>Beloved</span><span>Lovely</span></h1>
+  <div class="rule"><i></i><b>♥</b><i></i></div>
+  <p class="tag">MODERN CALLIGRAPHY</p>
+  <p class="by">with soft ink on ivory</p>
+  <section class="samples">
+    <p class="a">Adilisha</p>
+    <p>Together with joy</p>
+    <p class="a">Forever begins today</p>
+    <p>Filbert &amp; Friends</p>
+  </section>
+</main>
+</body>
+</html>

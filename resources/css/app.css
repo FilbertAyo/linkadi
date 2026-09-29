@@ -681,18 +681,46 @@ html[data-invite-theme="soft_blush"] {
     color: var(--invite-accent);
 }
 
-/* Cormorant's small x-height needs a larger size than body text to stay readable. */
+.invite-names {
+    font-family: "Pinyon Script", "Allura", cursive;
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(1.9rem, 4.8vw, 2.85rem);
+    line-height: 1.2;
+    color: var(--invite-ink);
+    text-wrap: balance;
+}
+
+.invite-guest {
+    font-family: "Allura", "Pinyon Script", cursive;
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(1.9rem, 5.4vw, 2.55rem);
+    line-height: 1.2;
+    color: var(--invite-ink);
+}
+
+.invite-note {
+    font-family: "Cormorant Garamond", ui-serif, Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--invite-muted);
+}
+
 .invite-description {
     font-family: "Cormorant Garamond", ui-serif, Georgia, serif;
     font-style: italic;
     font-weight: 500;
     font-size: 1.2rem;
-    line-height: 1.65;
-    color: rgb(55 65 81);
+    line-height: 1.6;
+    color: var(--invite-muted);
     text-wrap: pretty;
 }
 
 @media (min-width: 640px) {
+    .invite-note,
     .invite-description {
         font-size: 1.35rem;
     }
@@ -1000,8 +1028,8 @@ html.invite-sealed .invite-pass-jump {
 .invite-envelope {
     --invite-envelope-ink: var(--invite-boot-ink, #f8efe2);
     --invite-envelope-gold: var(--invite-ornament, #e8c872);
-    --invite-envelope-display-font: "Bodoni Moda", ui-serif, Georgia, serif;
-    --invite-envelope-name-font: Allura, cursive;
+    --invite-envelope-display-font: "Cormorant Garamond", ui-serif, Georgia, serif;
+    --invite-envelope-name-font: "Pinyon Script", Allura, cursive;
     position: fixed;
     inset: 0;
     z-index: 80;
@@ -1115,10 +1143,10 @@ html.invite-sealed .invite-pass-jump {
 .invite-envelope__name {
     display: block;
     overflow: visible;
-    font-size: clamp(2.35rem, 10vw, 3.55rem);
+    font-size: clamp(2.7rem, 11.5vw, 4.15rem);
     font-weight: 400;
-    line-height: 1.28;
-    letter-spacing: 0.02em;
+    line-height: 1.05;
+    letter-spacing: 0;
     text-wrap: balance;
 }
 

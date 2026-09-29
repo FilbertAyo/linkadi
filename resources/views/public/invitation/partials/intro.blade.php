@@ -17,17 +17,17 @@
             <p class="mt-4 text-sm text-gray-500 sm:text-base">{{ $event->title }}</p>
         @endif
 
-        <h1 class="mt-2 font-serif text-3xl leading-tight text-gray-900 sm:text-4xl">
+        <h1 class="invite-names mt-3">
             {{ $event->honoree_names ?: $event->title }}
         </h1>
 
         <div class="invite-intro-divider mx-auto mt-6" aria-hidden="true"><span></span></div>
 
-        <p class="mt-5 text-lg font-medium text-gray-900 sm:text-xl">{{ $guest->full_name }}</p>
+        <p class="invite-guest mt-4">{{ $guest->full_name }}</p>
         <p class="invite-kicker mt-1">You are invited</p>
 
         @if($event->hasHostNote())
-            <p class="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->host_note }}</p>
+            <p class="invite-note mx-auto mt-5 max-w-xl whitespace-pre-line">{{ $event->host_note }}</p>
         @endif
     </div>
 

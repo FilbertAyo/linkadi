@@ -10,11 +10,11 @@
     <meta name="description" content="You are invited to {{ $event->title }}">
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
-    {{-- Trimmed to two families + a script for the envelope: 5 faces total (was 38). --}}
+    {{-- Cormorant for editorial text, Allura + Pinyon Script for the modern calligraphy. --}}
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=cormorant-garamond:500i,600|figtree:400,600|allura:400&display=swap">
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500i,600|figtree:400,600|allura:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.bunny.net/css?family=cormorant-garamond:500i,600|figtree:400,600|allura:400&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap">
+    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap" rel="stylesheet"></noscript>
     @vite(['resources/css/app.css'])
     <script>
         (() => {
