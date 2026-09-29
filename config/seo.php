@@ -11,6 +11,8 @@ return [
     'locale' => 'en_US',
     'logo' => 'images/icon-dark.png',
     'og_image' => 'images/og-image.png',
+    // Bump when og-image.png changes so WhatsApp/Facebook refetch the preview.
+    'og_image_version' => '2',
     'google_site_verification' => env('GOOGLE_SITE_VERIFICATION', 'GSd1deWqqye7uCziR_zFhccch-MdNWIs7HDZCnd7vGY'),
     'same_as' => [
         'https://www.instagram.com/linkadi_tz',

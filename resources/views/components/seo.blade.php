@@ -12,10 +12,11 @@
     $title = $title ?: config('seo.title');
     $description = $description ?: config('seo.description');
     $canonical = $canonical ?: url()->current();
-    $image = $image ?: asset(config('seo.og_image'));
+    $defaultOgImage = asset(config('seo.og_image')).'?v='.config('seo.og_image_version', '1');
+    $image = $image ?: $defaultOgImage;
     $siteName = config('seo.name', config('app.name', 'Linkadi'));
     $logoUrl = asset(config('seo.logo'));
-    $ogImageIsDefault = $image === asset(config('seo.og_image'));
+    $ogImageIsDefault = $image === $defaultOgImage;
 
     $organization = [
         '@type' => 'Organization',
@@ -31,7 +32,7 @@
             'height' => 1024,
             'caption' => $siteName,
         ],
-        'image' => asset(config('seo.og_image')),
+        'image' => $defaultOgImage,
         'description' => config('seo.description'),
         'email' => config('seo.email'),
         'telephone' => config('seo.phone'),

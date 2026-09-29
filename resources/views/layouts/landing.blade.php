@@ -9,7 +9,7 @@
         $seoTitle = trim($__env->yieldContent('title')) ?: config('seo.title');
         $seoDescription = trim($__env->yieldContent('meta_description')) ?: config('seo.description');
         $seoCanonical = trim($__env->yieldContent('canonical')) ?: url()->current();
-        $seoImage = trim($__env->yieldContent('og_image')) ?: asset(config('seo.og_image'));
+        $seoImage = trim($__env->yieldContent('og_image')) ?: null;
         $figtree = 'https://fonts.bunny.net/css?family=figtree:400,600,700&display=swap';
     @endphp
     <x-seo

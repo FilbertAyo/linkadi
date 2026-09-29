@@ -41,7 +41,7 @@
                 ? asset('storage/'.$profile->profile_image)
                 : ($profile->company_logo
                     ? asset('storage/'.$profile->company_logo)
-                    : asset(config('seo.og_image'))));
+                    : null));
         $seoCanonical = url('/p/'.$profile->slug);
     @endphp
     <x-seo
