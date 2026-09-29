@@ -9,6 +9,7 @@ use App\Models\TestCardRequest;
 use App\Models\WhatsAppMessage;
 use App\Services\PhoneNumberService;
 use App\Services\TwilioWhatsAppService;
+use App\Services\WhatsAppQuickReplyService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,7 @@ class TwilioWhatsAppWebhookController extends Controller
     public function __construct(
         protected TwilioWhatsAppService $twilio,
         protected PhoneNumberService $phones,
+        protected WhatsAppQuickReplyService $quickReplies,
     ) {}
 
     public function inbound(Request $request): Response
@@ -33,7 +35,7 @@ class TwilioWhatsAppWebhookController extends Controller
         $body = (string) $request->input('Body', '');
         $sid = (string) ($request->input('MessageSid') ?: $request->input('SmsSid', ''));
 
-        WhatsAppMessage::create([
+        $message = WhatsAppMessage::create([
             'direction' => WhatsAppMessage::DIRECTION_INBOUND,
             'phone' => $from,
             'body' => $body,
@@ -42,9 +44,19 @@ class TwilioWhatsAppWebhookController extends Controller
             'payload' => $request->except(['MediaUrl0']),
         ]);
 
-        $reply = config('twilio.whatsapp.inbound_reply_enabled')
-            ? (string) config('twilio.whatsapp.inbound_reply')
-            : '';
+        $handled = $this->quickReplies->handle($from, $body);
+        if ($handled['guest_id']) {
+            $message->update([
+                'context_type' => Guest::class,
+                'context_id' => $handled['guest_id'],
+                'event_id' => $handled['event_id'],
+            ]);
+        }
+
+        $reply = $handled['reply']
+            ?? (config('twilio.whatsapp.inbound_reply_enabled')
+                ? (string) config('twilio.whatsapp.inbound_reply')
+                : '');
 
         return $this->twimlReply($reply);
     }

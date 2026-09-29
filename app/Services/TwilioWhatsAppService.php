@@ -30,7 +30,7 @@ class TwilioWhatsAppService
     }
 
     /**
-     * @param  array{context_type?: string|null, context_id?: int|null, event_id?: int|null, user_id?: int|null}  $meta
+     * @param  array{context_type?: string|null, context_id?: int|null, event_id?: int|null, user_id?: int|null, whatsapp_template_id?: int|null}  $meta
      * @param  array{content_sid?: string|null, content_variables?: array<string, string>|null}  $content
      * @return array{ok: bool, error: string|null, log: WhatsAppMessage}
      */
@@ -49,6 +49,7 @@ class TwilioWhatsAppService
                 'context_type' => $meta['context_type'] ?? null,
                 'context_id' => $meta['context_id'] ?? null,
                 'event_id' => $meta['event_id'] ?? null,
+                'whatsapp_template_id' => $meta['whatsapp_template_id'] ?? null,
                 'user_id' => $meta['user_id'] ?? Auth::id(),
                 'error_message' => $blocked,
             ]);
@@ -64,6 +65,7 @@ class TwilioWhatsAppService
             'context_type' => $meta['context_type'] ?? null,
             'context_id' => $meta['context_id'] ?? null,
             'event_id' => $meta['event_id'] ?? null,
+            'whatsapp_template_id' => $meta['whatsapp_template_id'] ?? null,
             'user_id' => $meta['user_id'] ?? Auth::id(),
         ]);
 

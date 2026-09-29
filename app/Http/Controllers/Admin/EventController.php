@@ -244,12 +244,13 @@ class EventController extends Controller
             $allowedTypeSlugs[] = $event->event_type->value;
         }
 
-        return $request->validate([
+        $validated = $request->validate([
             'event_type' => ['required', 'string', Rule::in(array_values(array_unique($allowedTypeSlugs)))],
             'bride_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'groom_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'person_name' => [$requiresPerson ? 'required' : 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
+            'family_name' => ['nullable', 'string', 'max:255'],
             'message_title' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'host_note' => ['nullable', 'string', 'max:1000'],
@@ -282,6 +283,10 @@ class EventController extends Controller
             'status' => ['nullable', Rule::enum(EventStatus::class)],
             'invite_theme' => ['nullable', Rule::enum(InviteTheme::class)],
         ]);
+
+        $validated['family_name'] = trim((string) ($validated['family_name'] ?? '')) ?: null;
+
+        return $validated;
     }
 
     /**

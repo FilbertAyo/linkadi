@@ -36,6 +36,7 @@ class WhatsAppTemplateAdminTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('admin.event-settings.whatsapp-templates.store'), [
                 'label' => 'Kitchen party',
+                'kind' => 'invite_link',
                 'name' => 'kitchen_party_invite',
                 'content_sid' => 'HXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
                 'language' => 'sw',

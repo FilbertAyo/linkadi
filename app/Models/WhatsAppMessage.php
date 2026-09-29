@@ -41,6 +41,7 @@ class WhatsAppMessage extends Model
         'context_type',
         'context_id',
         'event_id',
+        'whatsapp_template_id',
         'user_id',
         'sent_at',
     ];
@@ -64,6 +65,11 @@ class WhatsAppMessage extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    public function whatsappTemplate(): BelongsTo
+    {
+        return $this->belongsTo(WhatsAppTemplate::class);
     }
 
     public function context(): MorphTo

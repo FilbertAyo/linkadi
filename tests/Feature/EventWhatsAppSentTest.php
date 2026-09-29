@@ -175,7 +175,7 @@ class EventWhatsAppSentTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString($this->guest->guest_code, $response->json('message'));
-        $this->assertStringContainsString('Namba yako', $response->json('message'));
+        $this->assertStringContainsString('unakuja na kadi hii', $response->json('message'));
         $this->assertSame('Angalia mwaliko', $response->json('template_button_text'));
     }
 
@@ -221,23 +221,105 @@ class EventWhatsAppSentTest extends TestCase
         $this->assertSame($other->id, $this->event->fresh()->whatsapp_template_id);
     }
 
-    public function test_unselected_event_defaults_to_invite_v3_when_v2_is_inactive(): void
+    public function test_unselected_event_defaults_to_invite_v1(): void
     {
+        $v1 = WhatsAppTemplate::query()->where('name', 'event_invite_v1')->first();
         $v2 = WhatsAppTemplate::query()->where('name', 'event_invite_v2')->first();
+        $this->assertNotNull($v1);
         $this->assertNotNull($v2);
+        $this->assertTrue($v1->is_active);
         $this->assertFalse($v2->is_active);
+        $this->assertSame('HX1634427e329f50aa5d1a1fd6c74de7fb', $v1->content_sid);
         $this->assertNull($this->event->whatsapp_template_id);
 
         $service = app(EventWhatsAppInvitationService::class);
 
         $this->assertSame(WhatsAppTemplate::DEFAULT_NAME, $service->resolveTemplate($this->event)?->name);
+        $this->assertSame('event_invite_v1', $service->resolveTemplate($this->event)?->name);
 
         $this->event->update(['whatsapp_template_id' => $v2->id]);
 
-        $resolved = $service->resolveTemplate($this->event->fresh());
+        $this->assertSame('event_invite_v1', $service->resolveTemplate($this->event->fresh())?->name);
 
-        $this->assertSame(WhatsAppTemplate::DEFAULT_NAME, $resolved?->name);
-        $this->assertSame('HXe0b94e0f5318e9bc94f40deea191db2e', $resolved?->content_sid);
+        $v3 = WhatsAppTemplate::query()->where('name', 'event_invite_v3')->first();
+        $this->assertTrue($v3->is_active);
+        $this->event->update(['whatsapp_template_id' => $v3->id]);
+
+        $this->assertSame('event_invite_v3', $service->resolveTemplate($this->event->fresh())?->name);
+    }
+
+    public function test_new_templates_are_active_with_twilio_sids(): void
+    {
+        $expected = [
+            'event_invite_v1' => 'HX1634427e329f50aa5d1a1fd6c74de7fb',
+            'event_invite_v4' => 'HXd8e841223ced0c1bc8ba0f4bc3db9ccd',
+            'event_contribution_v1' => 'HX1c13ca04ac9983b5bd6f047d69c72eb4',
+            'event_contribution_v2' => 'HX0fea4bdc71329b090307fc301ea3f9e7',
+            'event_contribution_v3' => 'HXa5568e5a49aa636cd697098ff7c8ea21',
+        ];
+
+        foreach ($expected as $name => $sid) {
+            $template = WhatsAppTemplate::query()->where('name', $name)->first();
+            $this->assertNotNull($template, $name);
+            $this->assertTrue($template->is_active, $name);
+            $this->assertSame($sid, $template->content_sid, $name);
+        }
+    }
+
+    public function test_rsvp_invite_variables_match_twilio_placeholders(): void
+    {
+        $template = WhatsAppTemplate::query()->where('name', 'event_invite_v4')->firstOrFail();
+
+        $variables = app(EventWhatsAppInvitationService::class)
+            ->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $template);
+
+        $this->assertSame([1, 2, 3, 4, 5, 6, 8], array_keys($variables));
+        $this->assertSame('images/og-image.png', $variables['8']);
+    }
+
+    public function test_contribution_template_variables_use_family_name_and_skip_guest_qr(): void
+    {
+        $template = WhatsAppTemplate::query()->where('name', 'event_contribution_v1')->first();
+        $invite = WhatsAppTemplate::query()->where('name', 'event_invite_v1')->first();
+        $this->assertNotNull($template);
+        $this->assertNotNull($invite);
+
+        $this->event->update([
+            'family_name' => 'DAVID MDOKE',
+            'contribution_deadline' => '2026-10-01',
+            'event_date' => '2026-10-10 14:00:00',
+            'settings' => ['message_title' => 'HARUSI YA HABILI MDOKE'],
+        ]);
+        $this->event->refresh();
+        $this->guest->setRelation('event', $this->event);
+
+        $service = app(EventWhatsAppInvitationService::class);
+        $variables = $service->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $template);
+
+        $this->assertSame($this->guest->full_name, $variables['1']);
+        $this->assertSame('DAVID MDOKE', $variables['2']);
+        $this->assertSame('HARUSI YA HABILI MDOKE', $variables['3']);
+        $this->assertStringContainsString('Jumamosi', $variables['4']);
+        $this->assertStringContainsString('Oktoba', $variables['4']);
+        $this->assertStringContainsString('2026', $variables['4']);
+        $this->assertSame('01 Oktoba 2026', $variables['5']);
+        $this->assertSame('images/og-image.png', $variables['6']);
+        $this->assertArrayNotHasKey('7', $variables);
+        $this->assertDoesNotMatchRegularExpression('#^g/#', $variables['6']);
+
+        $inviteVariables = $service->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $invite);
+        $this->assertStringContainsString('Jumamosi', $inviteVariables['3']);
+        $this->assertArrayHasKey('8', $inviteVariables);
+        $this->assertSame('images/og-image.png', $inviteVariables['8']);
+
+        $blocked = $template->replicate();
+        $blocked->content_sid = 'HXcontributiontest00000000000001';
+        $this->event->family_name = null;
+
+        $this->assertSame(
+            'Add a family name on the event before sending a contribution message.',
+            $service->sendBlockReason($this->event, $blocked)
+        );
     }
 
     public function test_preview_without_poster_cannot_share_poster(): void

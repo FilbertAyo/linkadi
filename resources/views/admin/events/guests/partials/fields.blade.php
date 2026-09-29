@@ -24,6 +24,14 @@
             @endforeach
         </select>
     </div>
+    @if(filled($guest->contribution?->pledge_label) || $guest->contribution?->pledged_at)
+        <div class="md:col-span-2 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            Ahadi: {{ $guest->contribution->pledge_label }}
+            @if($guest->contribution->pledged_amount)
+                · TZS {{ number_format((float) $guest->contribution->pledged_amount, 0) }}
+            @endif
+        </div>
+    @endif
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Amount Contributed</label>
         <input type="number" name="amount" step="0.01" min="0" value="{{ old('amount', $guest->contribution->amount ?? '') }}" class="w-full px-4 py-2 border rounded-lg">

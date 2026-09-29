@@ -160,6 +160,15 @@
         </div>
 
         <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Family name</label>
+            <input type="text" name="family_name" value="{{ old('family_name', $event?->family_name ?? '') }}" maxlength="255" placeholder="e.g. DAVID MDOKE" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Fills <span class="font-medium">Familia ya …</span> in contribution WhatsApp messages.</p>
+            @error('family_name')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">{{ old('description', $event?->description ?? '') }}</textarea>
         </div>

@@ -27,7 +27,8 @@ class WhatsAppTemplateController extends Controller
         $this->ensurePlatformStaff();
 
         $validated = $this->validated($request);
-        $validated['variable_map'] = WhatsAppTemplate::invitationVariableMap();
+        $validated['variable_map'] = WhatsAppTemplate::variableMapForKind($validated['kind']);
+        $validated['buttons'] = WhatsAppTemplate::defaultButtonsForKind($validated['kind']);
         $validated['is_active'] = $request->boolean('is_active');
 
         WhatsAppTemplate::query()->create($validated);
@@ -63,6 +64,7 @@ class WhatsAppTemplateController extends Controller
     {
         return $request->validate([
             'label' => ['required', 'string', 'max:120'],
+            'kind' => [$template ? 'nullable' : 'required', 'in:invite_link,invite_rsvp,contribution'],
             'name' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/', Rule::unique('whatsapp_templates', 'name')->ignore($template)],
             'content_sid' => ['required', 'string', 'max:64', 'regex:/^HX[A-Za-z0-9]+$/', Rule::unique('whatsapp_templates', 'content_sid')->ignore($template)],
             'language' => ['required', 'string', 'max:16'],

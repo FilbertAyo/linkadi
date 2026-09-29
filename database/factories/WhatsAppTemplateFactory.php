@@ -16,6 +16,7 @@ class WhatsAppTemplateFactory extends Factory
     {
         return [
             'name' => 'event_invite_'.fake()->unique()->numerify('###'),
+            'kind' => WhatsAppTemplate::KIND_INVITE_LINK,
             'label' => 'Event invitation',
             'content_sid' => 'HX'.fake()->unique()->sha1(),
             'language' => 'sw',

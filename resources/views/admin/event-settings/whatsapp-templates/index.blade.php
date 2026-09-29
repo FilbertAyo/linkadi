@@ -31,6 +31,14 @@
                     <input name="name" value="{{ old('name') }}" required class="w-full rounded-lg border px-3 py-2 text-sm font-mono" placeholder="event_invite_v2">
                 </div>
                 <div>
+                    <label class="mb-1 block text-xs font-medium text-gray-600">Kind</label>
+                    <select name="kind" class="w-full rounded-lg border px-3 py-2 text-sm">
+                        <option value="invite_link" @selected(old('kind', 'invite_link') === 'invite_link')>Invite with link</option>
+                        <option value="invite_rsvp" @selected(old('kind') === 'invite_rsvp')>Invite with RSVP replies</option>
+                        <option value="contribution" @selected(old('kind') === 'contribution')>Contribution pledge</option>
+                    </select>
+                </div>
+                <div>
                     <label class="mb-1 block text-xs font-medium text-gray-600">Content SID</label>
                     <input name="content_sid" value="{{ old('content_sid') }}" required class="w-full rounded-lg border px-3 py-2 text-sm font-mono" placeholder="HXxxxxxxxx">
                 </div>
@@ -94,7 +102,8 @@
                                     @method('PUT')
                                     <input name="label" value="{{ old('label_'.$template->id, $template->label) }}" class="w-full rounded border px-2 py-1 text-sm font-medium">
                                     <input name="name" value="{{ $template->name }}" class="w-full rounded border px-2 py-1 font-mono text-xs text-gray-500">
-                                    <input type="hidden" name="content_sid" value="{{ $template->content_sid }}">
+                                    <p class="text-xs text-gray-400">{{ str_replace('_', ' ', $template->kind ?? 'invite_link') }}</p>
+                                    <input name="content_sid" value="{{ $template->content_sid }}" required class="w-full rounded border px-2 py-1 font-mono text-xs" placeholder="HX Content SID">
                                     <input type="hidden" name="language" value="{{ $template->language }}">
                                     <input type="hidden" name="category" value="{{ $template->category }}">
                                     <textarea name="body" rows="5" class="w-full rounded border px-2 py-1 font-mono text-xs">{{ $template->body }}</textarea>
@@ -107,7 +116,7 @@
                                     <button type="submit" class="text-xs font-medium text-brand-600 hover:underline">Update</button>
                                 </form>
                             </td>
-                            <td class="px-6 py-4 align-top font-mono text-xs text-gray-500">{{ $template->content_sid }}</td>
+                            <td class="px-6 py-4 align-top font-mono text-xs text-gray-500">{{ $template->content_sid ?: 'SID not set' }}</td>
                             <td class="px-6 py-4 align-top text-sm">
                                 <span class="{{ $template->is_active ? 'text-emerald-700' : 'text-gray-400' }}">
                                     {{ $template->is_active ? 'Active' : 'Inactive' }}

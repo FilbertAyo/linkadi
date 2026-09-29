@@ -11,6 +11,9 @@ class Contribution extends Model
         'guest_id',
         'event_id',
         'amount',
+        'pledged_amount',
+        'pledged_at',
+        'pledge_label',
         'currency',
         'payment_date',
         'category',
@@ -21,6 +24,8 @@ class Contribution extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'pledged_amount' => 'decimal:2',
+            'pledged_at' => 'datetime',
             'payment_date' => 'date',
         ];
     }

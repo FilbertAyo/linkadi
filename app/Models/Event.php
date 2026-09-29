@@ -29,6 +29,7 @@ class Event extends Model
         'groom_name',
         'person_name',
         'title',
+        'family_name',
         'description',
         'host_note',
         'poster_path',

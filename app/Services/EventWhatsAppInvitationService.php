@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Models\WhatsAppMessage;
 use App\Models\WhatsAppTemplate;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 class EventWhatsAppInvitationService
@@ -205,6 +206,10 @@ class EventWhatsAppInvitationService
             return ['ok' => false, 'error' => 'Select an approved WhatsApp template first.', 'message' => null];
         }
 
+        if ($blocked = $this->sendBlockReason($event, $template)) {
+            return ['ok' => false, 'error' => $blocked, 'message' => null];
+        }
+
         $invitationUrl = $this->invitationService->buildWhatsAppShortUrl('XXXXXXXXXX');
 
         if ($guest) {
@@ -231,6 +236,7 @@ class EventWhatsAppInvitationService
             'user_id' => $userId,
             'context_type' => Event::class,
             'context_id' => $event->id,
+            'whatsapp_template_id' => $template->id,
         ], null, [
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
@@ -261,6 +267,14 @@ class EventWhatsAppInvitationService
             return [
                 'status' => 'failed',
                 'reason' => 'Select an approved WhatsApp template first.',
+                'guest_id' => $guest->uuid,
+            ];
+        }
+
+        if ($blocked = $this->sendBlockReason($event, $template)) {
+            return [
+                'status' => 'failed',
+                'reason' => $blocked,
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -300,6 +314,7 @@ class EventWhatsAppInvitationService
             'context_id' => $guest->id,
             'event_id' => $event->id,
             'user_id' => $userId,
+            'whatsapp_template_id' => $template->id,
         ], null, [
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
@@ -353,13 +368,17 @@ class EventWhatsAppInvitationService
 
         $values = [
             'guest_name' => (string) $guest->full_name,
+            'family_name' => (string) ($event?->family_name ?? ''),
             'event_title' => (string) ($event?->messageTitle() ?? ''),
             'event_date' => $event?->event_date?->format('d M Y') ?? '',
+            'event_date_sw' => $this->swahiliLongDate($event?->event_date),
             'event_time' => $event?->event_date?->format('h:i A') ?? '',
             'venue' => (string) ($event?->venue ?? ''),
             'guest_code' => (string) ($guest->guest_code ?? ''),
             'invite_code' => $inviteCode,
             'poster_path' => $this->twilioPosterPath($guest, $inviteCode),
+            'contribution_deadline_sw' => $this->swahiliLongDate($event?->contribution_deadline, withWeekday: false),
+            'event_poster_path' => $event ? $this->eventPosterPath($event) : 'images/og-image.png',
         ];
 
         $map = $template?->resolvedVariableMap() ?? WhatsAppTemplate::invitationVariableMap();
@@ -385,6 +404,49 @@ class EventWhatsAppInvitationService
         }
 
         return 'images/og-image.png';
+    }
+
+    public function eventPosterPath(Event $event): string
+    {
+        if (filled($event->poster_path) && ! $event->posterIsVideo()) {
+            return 'storage/'.$event->poster_path;
+        }
+
+        return 'images/og-image.png';
+    }
+
+    public function swahiliLongDate(mixed $date, bool $withWeekday = true): string
+    {
+        if ($date === null || $date === '') {
+            return '';
+        }
+
+        $formatted = Carbon::parse($date)
+            ->locale('sw')
+            ->isoFormat($withWeekday ? 'dddd, D MMMM YYYY' : 'DD MMMM YYYY');
+
+        return mb_convert_case($formatted, MB_CASE_TITLE, 'UTF-8');
+    }
+
+    public function sendBlockReason(Event $event, WhatsAppTemplate $template): ?string
+    {
+        if (blank($template->content_sid)) {
+            return 'This WhatsApp template needs a Twilio Content SID before it can be sent.';
+        }
+
+        if ($template->kind !== WhatsAppTemplate::KIND_CONTRIBUTION) {
+            return null;
+        }
+
+        if (blank($event->family_name)) {
+            return 'Add a family name on the event before sending a contribution message.';
+        }
+
+        if ($event->contribution_deadline === null) {
+            return 'Add a contribution deadline on the event before sending a contribution message.';
+        }
+
+        return null;
     }
 
     public function inviteCodeFromUrl(string $urlOrCode): string

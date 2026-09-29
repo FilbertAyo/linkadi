@@ -88,7 +88,7 @@
                                     <option value="{{ $item->id }}" @selected($selectedTemplate?->id === $item->id)>{{ $item->label }} ({{ $item->name }})</option>
                                 @endforeach
                             </select>
-                            <p class="mt-2 text-xs text-gray-500">Meta-approved card with image header and “Angalia mwaliko” button. Wording is managed in Event Settings.</p>
+                            <p class="mt-2 text-xs text-gray-500">Link invites open the guest page. RSVP replies save attendance. Contribution replies save a pledge. Template wording is managed in Event Settings.</p>
                             <button type="submit" class="mt-3 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900">Use this template</button>
                         </form>
                     @endif

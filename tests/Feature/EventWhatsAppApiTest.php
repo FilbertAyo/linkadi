@@ -9,6 +9,7 @@ use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Models\WhatsAppMessage;
+use App\Models\WhatsAppTemplate;
 use App\Services\TwilioWhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -120,7 +121,7 @@ class EventWhatsAppApiTest extends TestCase
                 && $request['To'] === 'whatsapp:+255700000001'
                 && $request['From'] === 'whatsapp:+14155238886'
                 && ($request['MessagingServiceSid'] ?? null) === 'MGtestservice'
-                && ($request['ContentSid'] ?? null) === 'HXe0b94e0f5318e9bc94f40deea191db2e'
+                && ($request['ContentSid'] ?? null) === 'HX1634427e329f50aa5d1a1fd6c74de7fb'
                 && ! isset($request['Body'])
                 && ($variables['6'] ?? null) === $this->guest->guest_code
                 && ($variables['8'] ?? null) === 'images/og-image.png';
@@ -215,6 +216,15 @@ class EventWhatsAppApiTest extends TestCase
             ->assertJson(['status' => 'sent']);
 
         $this->assertSame(2, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+
+        $template = WhatsAppTemplate::query()->where('name', WhatsAppTemplate::DEFAULT_NAME)->first();
+        $this->assertNotNull($template);
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'whatsapp_template_id' => $template->id,
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+        ]);
     }
 
     public function test_failed_twilio_response_does_not_mark_invitation_sent(): void
