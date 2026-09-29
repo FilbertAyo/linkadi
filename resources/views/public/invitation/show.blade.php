@@ -12,9 +12,9 @@
     <x-favicons />
     {{-- Cormorant for editorial text, Allura + Pinyon Script for the modern calligraphy. --}}
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap">
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600|allura:400|pinyon-script:400&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600,700|allura:400|pinyon-script:400&display=swap">
+    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600,700|allura:400|pinyon-script:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.bunny.net/css?family=cormorant-garamond:400i,500i,600|figtree:400,600,700|allura:400|pinyon-script:400&display=swap" rel="stylesheet"></noscript>
     @vite(['resources/css/app.css'])
     <script>
         (() => {
