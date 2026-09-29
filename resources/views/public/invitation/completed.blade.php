@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <x-favicons />
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:600|figtree:400,600|allura:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:600|figtree:400,600|allura:400|pinyon-script:400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     @vite(['resources/css/app.css'])
     <style>
         html { @foreach($event->inviteTheme()->cssVariables() as $name => $value) {{ $name }}: {{ $value }}; @endforeach }
