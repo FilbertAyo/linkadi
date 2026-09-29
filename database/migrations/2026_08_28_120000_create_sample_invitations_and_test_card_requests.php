@@ -8,11 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('events', function (Blueprint $table) {
-            $table->boolean('is_sample')->default(false)->after('status');
-            $table->index('is_sample');
-        });
-
         Schema::create('sample_invitations', function (Blueprint $table) {
             $table->id();
             $table->string('slug')->unique();
@@ -24,12 +19,14 @@ return new class extends Migration
         Schema::create('test_card_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('sample_invitation_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('guest_id')->nullable()->constrained()->nullOnDelete();
             $table->string('name', 40);
             $table->string('phone', 20);
             $table->string('status', 20)->default('pending');
             $table->foreignId('sms_log_id')->nullable()->constrained('sms_logs')->nullOnDelete();
             $table->string('ip_address', 45)->nullable();
             $table->timestamp('sent_at')->nullable();
+            $table->timestamp('whatsapp_sent_at')->nullable();
             $table->timestamps();
 
             $table->unique(['sample_invitation_id', 'phone']);
@@ -42,10 +39,5 @@ return new class extends Migration
     {
         Schema::dropIfExists('test_card_requests');
         Schema::dropIfExists('sample_invitations');
-
-        Schema::table('events', function (Blueprint $table) {
-            $table->dropIndex(['is_sample']);
-            $table->dropColumn('is_sample');
-        });
     }
 };

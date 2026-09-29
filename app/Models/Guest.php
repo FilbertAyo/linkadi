@@ -33,7 +33,6 @@ class Guest extends Model
         'guest_category',
         'party_size',
         'vip_category',
-        'notes',
         'payment_status',
         'event_table_id',
     ];

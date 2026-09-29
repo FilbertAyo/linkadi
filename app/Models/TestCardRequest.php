@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LandingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,12 @@ class TestCardRequest extends Model
             'sent_at' => 'datetime',
             'whatsapp_sent_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => LandingCache::forget());
+        static::deleted(fn () => LandingCache::forget());
     }
 
     public function sampleInvitation(): BelongsTo

@@ -154,21 +154,6 @@ class TestCardService
         return $guest->fresh('qrCode');
     }
 
-    public function backfillSampleGuests(): void
-    {
-        TestCardRequest::query()
-            ->with('sampleInvitation.event')
-            ->orderBy('id')
-            ->each(function (TestCardRequest $row) {
-                $sample = $row->sampleInvitation;
-                if (! $sample?->event) {
-                    return;
-                }
-
-                $this->attachToSampleEvent($sample, $row, $row->name, $row->phone);
-            });
-    }
-
     protected function resolveSample(string $slug): ?SampleInvitation
     {
         $sample = SampleInvitation::query()

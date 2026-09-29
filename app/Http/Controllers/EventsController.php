@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\SampleInvitation;
+use App\Models\TestCardRequest;
 use App\Support\LandingCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -116,6 +117,12 @@ class EventsController extends Controller
             $guestCount = Guest::invitedHeadcount(
                 Guest::query()->whereHas('event', fn ($query) => $query->notSample())
             );
+        }
+
+        if (Schema::hasTable('test_card_requests')) {
+            $guestCount += TestCardRequest::query()
+                ->where('status', TestCardRequest::STATUS_SENT)
+                ->count();
         }
 
         return [

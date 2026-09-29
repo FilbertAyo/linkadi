@@ -115,6 +115,22 @@ class TestCardRequestTest extends TestCase
         $this->assertSame('Honoured Guest', $this->sample->fresh()->sampleGuest()?->full_name);
     }
 
+    public function test_sent_test_card_counts_in_homepage_invitations_stat(): void
+    {
+        $this->fakeBeemSuccess();
+
+        $before = $this->get('/')->assertOk()->viewData('stats')[1];
+        $this->assertSame('Invitations', $before['label']);
+        $this->assertSame('0+', $before['value']);
+
+        $this->postJson(route('test-card.store'), [
+            'name' => 'Amina Guest',
+            'phone' => '0712345678',
+        ])->assertOk();
+
+        $this->assertSame('1+', $this->get('/')->viewData('stats')[1]['value']);
+    }
+
     public function test_same_number_in_local_or_255_format_does_not_send_again(): void
     {
         $this->fakeBeemSuccess();

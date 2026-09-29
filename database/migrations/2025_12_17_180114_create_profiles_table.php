@@ -20,20 +20,37 @@ return new class extends Migration
                 ->comment('User-friendly name for this profile (e.g., "Personal Card", "Company Card")');
             $table->enum('profile_type', ['individual', 'business'])
                 ->default('individual');
-            $table->string('slug');
+            $table->string('slug')->unique();
             
             // Profile information
             $table->string('title')->nullable();
             $table->string('company')->nullable();
             $table->string('business_name')->nullable();
+            $table->string('industry')->nullable();
+            $table->string('company_size')->nullable();
             $table->string('tax_id', 100)->nullable()
                 ->comment('Tax ID / VAT / Registration Number');
             $table->text('bio')->nullable();
+            $table->text('personal_bio')->nullable();
+            $table->text('company_bio')->nullable();
+            $table->text('services_offered')->nullable();
             $table->string('phone')->nullable();
+            $table->string('company_phone')->nullable();
             $table->string('email')->nullable();
+            $table->string('company_email')->nullable();
             $table->string('website')->nullable();
+            $table->string('company_website')->nullable();
+            $table->string('linkedin_url')->nullable();
+            $table->string('facebook_url')->nullable();
+            $table->string('twitter_url')->nullable();
+            $table->string('instagram_url')->nullable();
             $table->text('address')->nullable();
+            $table->text('company_address')->nullable();
+            $table->decimal('company_latitude', 10, 7)->nullable();
+            $table->decimal('company_longitude', 10, 7)->nullable();
+            $table->string('location_map_url', 2048)->nullable();
             $table->string('profile_image')->nullable();
+            $table->string('company_logo')->nullable();
             $table->string('cover_image')->nullable();
             
             // Display and visibility
@@ -66,7 +83,6 @@ return new class extends Migration
             $table->timestamps();
             
             // Indexes
-            $table->unique(['user_id', 'slug'], 'profiles_user_slug_unique');
             $table->index('profile_type');
             $table->index(['user_id', 'is_primary']);
             $table->index('status');

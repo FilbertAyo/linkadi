@@ -30,6 +30,7 @@ return new class extends Migration
             $table->string('location_map_url')->nullable();
             $table->date('contribution_deadline')->nullable();
             $table->string('status')->default('draft');
+            $table->boolean('is_sample')->default(false);
             $table->boolean('show_on_website')->default(false);
             $table->string('organizer_name')->nullable();
             $table->json('contact_phones')->nullable();
@@ -41,6 +42,7 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->index('status');
+            $table->index('is_sample');
             $table->index('event_date');
             $table->index('event_type');
             $table->index('show_on_website');
