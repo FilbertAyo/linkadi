@@ -681,6 +681,23 @@ html[data-invite-theme="soft_blush"] {
     color: var(--invite-accent);
 }
 
+/* Cormorant's small x-height needs a larger size than body text to stay readable. */
+.invite-description {
+    font-family: "Cormorant Garamond", ui-serif, Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.2rem;
+    line-height: 1.65;
+    color: rgb(55 65 81);
+    text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+    .invite-description {
+        font-size: 1.35rem;
+    }
+}
+
 .invite-intro-divider {
     display: flex;
     align-items: center;

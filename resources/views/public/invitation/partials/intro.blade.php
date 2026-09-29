@@ -76,6 +76,6 @@
 @if($event->description)
     <section class="invite-section text-center" data-invite-reveal data-delay="2">
         <img src="{{ $event->invite_icon_url }}" alt="" class="mx-auto h-28 w-auto max-w-[70%] object-contain sm:h-32">
-        <p class="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->description }}</p>
+        <p class="invite-description mx-auto mt-6 max-w-2xl whitespace-pre-line">{{ $event->description }}</p>
     </section>
 @endif
