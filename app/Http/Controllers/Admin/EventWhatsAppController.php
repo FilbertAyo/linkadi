@@ -155,13 +155,23 @@ class EventWhatsAppController extends Controller
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
         ]);
 
-        $result = $whatsappInvites->sendToGuest(
-            $event,
-            $guest,
-            isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
-            $request->boolean('force'),
-            $request->user()?->id,
-        );
+        try {
+            $result = $whatsappInvites->sendToGuest(
+                $event,
+                $guest,
+                isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
+                $request->boolean('force'),
+                $request->user()?->id,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            $result = [
+                'status' => 'failed',
+                'reason' => $e->getMessage(),
+                'guest_id' => $guest->uuid,
+            ];
+        }
 
         $status = $result['status'] === 'sent' ? 200 : ($result['status'] === 'skipped' ? 409 : 422);
 

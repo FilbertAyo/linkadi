@@ -307,6 +307,13 @@ class EventWhatsAppInvitationService
         }
 
         $variables = $this->contentVariables($guest, $url, $template);
+        if ($blank = $this->blankVariableReason($template, $variables)) {
+            return [
+                'status' => 'failed',
+                'reason' => $blank,
+                'guest_id' => $guest->uuid,
+            ];
+        }
         $message = $template->renderBody($variables);
 
         $result = $this->twilio->send($phone, $message, [
@@ -447,6 +454,46 @@ class EventWhatsAppInvitationService
         }
 
         return null;
+    }
+
+    /**
+     * Twilio accepts the send and then fails it when a content variable is blank.
+     *
+     * @param  array<string, string>  $variables
+     */
+    public function blankVariableReason(WhatsAppTemplate $template, array $variables): ?string
+    {
+        $labels = [
+            'guest_name' => 'guest name',
+            'family_name' => 'family name',
+            'event_title' => 'event title',
+            'event_date' => 'event date',
+            'event_date_sw' => 'event date',
+            'event_time' => 'event time',
+            'venue' => 'venue',
+            'guest_code' => 'guest code',
+            'invite_code' => 'invite code',
+            'poster_path' => 'card image',
+            'contribution_deadline_sw' => 'contribution deadline',
+            'event_poster_path' => 'event poster',
+        ];
+        $map = $template->resolvedVariableMap();
+        $missing = [];
+
+        foreach ($variables as $index => $value) {
+            if (trim((string) $value) !== '') {
+                continue;
+            }
+
+            $key = $map[(string) $index] ?? $map[(int) $index] ?? null;
+            $missing[] = $labels[$key] ?? 'field {{'.$index.'}}';
+        }
+
+        if ($missing === []) {
+            return null;
+        }
+
+        return 'WhatsApp was not sent because this is empty: '.implode(', ', $missing).'.';
     }
 
     public function inviteCodeFromUrl(string $urlOrCode): string

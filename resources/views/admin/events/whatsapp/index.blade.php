@@ -339,6 +339,11 @@
                 return this.canSharePoster ? 'Share poster' : 'Open WhatsApp instead';
             },
 
+            sendFailureMessage(data) {
+                const errors = data && data.errors ? Object.values(data.errors).flat() : [];
+                return (data && (data.reason || errors[0] || data.message)) || 'Could not send WhatsApp.';
+            },
+
             get canSendApi() {
                 return this.configured && this.selectedGuestId && this.selectedGuestPhone && !this.sending && this.previewMessage && this.templateId;
             },
@@ -416,7 +421,7 @@
                         this.statusMessage = 'WhatsApp sent.';
                     } else {
                         this.statusOk = false;
-                        this.statusMessage = data.reason || 'Could not send WhatsApp.';
+                        this.statusMessage = this.sendFailureMessage(data);
                     }
                 } catch (e) {
                     this.statusOk = false;

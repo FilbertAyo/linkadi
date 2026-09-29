@@ -243,6 +243,14 @@ class TwilioWhatsAppService
             return 'This number is not on WhatsApp.';
         }
 
+        if ($code === '63019') {
+            return 'WhatsApp could not download the card image. The header image URL must be a public JPEG or PNG.';
+        }
+
+        if ($code === '21656') {
+            return 'WhatsApp rejected the template fields. A required value was empty or did not match the approved template.';
+        }
+
         if (is_string($message) && trim($message) !== '') {
             return trim($message);
         }
