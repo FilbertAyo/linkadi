@@ -48,7 +48,7 @@ class EventTypeCrudTest extends TestCase
             ->assertSee('Anniversary')
             ->assertDontSee('Priestly Anniversary')
             ->assertDontSee('Social Gathering')
-            ->assertSee('Owner Email')
+            ->assertDontSee('Owner Email')
             ->assertSee('Still image only', false)
             ->assertSee('Wedding Committee')
             ->assertSee('Send-Off Committee')
@@ -70,7 +70,7 @@ class EventTypeCrudTest extends TestCase
         ]));
 
         $event = Event::first();
-        $response->assertRedirect(route('admin.events.show', $event));
+        $response->assertRedirect(route('admin.events.staff.index', $event));
 
         $this->assertSame(EventType::Wedding, $event->event_type);
         $this->assertSame('Amina', $event->bride_name);
@@ -78,8 +78,9 @@ class EventTypeCrudTest extends TestCase
         $this->assertNull($event->person_name);
         $this->assertSame('Juma & Amina', $event->display_name);
         $this->assertSame($this->admin->id, $event->created_by);
-        $this->assertNotSame($this->admin->id, $event->user_id);
-        Mail::assertSent(EventOwnerInviteMail::class);
+        $this->assertSame($this->admin->id, $event->user_id);
+        $this->assertFalse($event->hasClientOwner());
+        Mail::assertNotSent(EventOwnerInviteMail::class);
     }
 
     public function test_can_create_anniversary_with_person_name(): void
@@ -94,7 +95,7 @@ class EventTypeCrudTest extends TestCase
         ]));
 
         $event = Event::first();
-        $response->assertRedirect(route('admin.events.show', $event));
+        $response->assertRedirect(route('admin.events.staff.index', $event));
 
         $this->assertSame(EventType::Anniversary, $event->event_type);
         $this->assertSame('Mama Grace', $event->person_name);
@@ -114,7 +115,7 @@ class EventTypeCrudTest extends TestCase
         ]));
 
         $event = Event::first();
-        $response->assertRedirect(route('admin.events.show', $event));
+        $response->assertRedirect(route('admin.events.staff.index', $event));
         $response->assertSessionHasNoErrors();
 
         $this->assertSame(EventType::Celebration, $event->event_type);

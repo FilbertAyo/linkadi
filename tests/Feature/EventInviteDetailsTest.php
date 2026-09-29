@@ -7,6 +7,8 @@ use App\Enums\EventType;
 use App\Enums\InviteTheme;
 use App\Models\Event;
 use App\Models\User;
+use App\Services\EventInvitationService;
+use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -481,6 +483,46 @@ class EventInviteDetailsTest extends TestCase
         $this->get('/g/'.$inviteCode)
             ->assertOk()
             ->assertSee('data-invite-theme="burgundy"', false);
+    }
+
+    public function test_message_title_is_used_in_sms_and_whatsapp_but_not_on_invitation(): void
+    {
+        [$inviteCode, $event, $guest] = $this->publishedInvitation([
+            'title' => 'Wedding of Juma & Amina',
+            'message_title' => 'Harusi ya Juma na Amina',
+        ]);
+
+        $this->assertSame('Harusi ya Juma na Amina', $event->settings['message_title']);
+        $this->assertSame('Harusi ya Juma na Amina', $event->messageTitle());
+
+        $invites = app(EventInvitationService::class);
+        $guest->setRelation('event', $event);
+        $sms = $invites->buildSmsMessage($guest, 'https://linkadi.test/g/x', '{guest_name} karibu {event_title} {link} {guest_code}');
+        $whatsapp = $invites->buildWhatsAppMessage($guest, 'https://linkadi.test/g/x', 'Karibu {event_title}');
+
+        $this->assertStringContainsString('Harusi ya Juma na Amina', $sms);
+        $this->assertStringNotContainsString('Wedding of Juma & Amina', $sms);
+        $this->assertStringContainsString('Harusi ya Juma na Amina', $whatsapp);
+        $this->assertSame(
+            'Harusi ya Juma na Amina',
+            app(EventWhatsAppInvitationService::class)->contentVariables($guest, 'https://linkadi.test/g/x')['2'],
+        );
+
+        $this->get('/g/'.$inviteCode)
+            ->assertOk()
+            ->assertSee('Wedding of Juma &amp; Amina', false)
+            ->assertDontSee('Harusi ya Juma na Amina');
+    }
+
+    public function test_empty_message_title_falls_back_to_event_title(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'message_title' => '  ',
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::query()->firstOrFail();
+        $this->assertNull($event->settings['message_title']);
+        $this->assertSame('Amina & Juma Wedding', $event->messageTitle());
     }
 
     public function test_map_embed_url_uses_the_maps_query(): void

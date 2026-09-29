@@ -681,6 +681,29 @@ html[data-invite-theme="soft_blush"] {
     color: var(--invite-accent);
 }
 
+.invite-intro-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 12rem;
+}
+
+.invite-intro-divider::before,
+.invite-intro-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: color-mix(in srgb, var(--invite-accent) 30%, transparent);
+}
+
+.invite-intro-divider span {
+    width: 0.4rem;
+    height: 0.4rem;
+    transform: rotate(45deg);
+    background: var(--invite-accent);
+    opacity: 0.7;
+}
+
 .invite-program-layout {
     display: grid;
     gap: 1.5rem;

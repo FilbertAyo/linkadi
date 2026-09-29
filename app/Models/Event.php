@@ -421,6 +421,22 @@ class Event extends Model
             ?? false;
     }
 
+    /**
+     * Events start owned by the platform staff member who created them until a client owner is assigned from the Staff page.
+     */
+    public function hasClientOwner(): bool
+    {
+        return $this->owner !== null && ! $this->owner->isPlatformStaff();
+    }
+
+    /**
+     * Title used in SMS and WhatsApp messages; falls back to the invitation title.
+     */
+    public function messageTitle(): string
+    {
+        return trim((string) ($this->settings['message_title'] ?? '')) ?: (string) $this->title;
+    }
+
     public function isRsvpEnabled(): bool
     {
         return (bool) ($this->settings['rsvp_enabled'] ?? true);

@@ -14,7 +14,7 @@ class EventBillingController extends Controller
     {
         $this->authorize('viewAny', Event::class);
 
-        $query = Event::with(['owner', 'charges', 'expenses'])
+        $query = Event::with(['owner.roles', 'charges', 'expenses'])
             ->notSample()
             ->withSum('charges', 'amount')
             ->withSum('expenses', 'amount')

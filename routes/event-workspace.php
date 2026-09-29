@@ -55,6 +55,8 @@ Route::prefix('{event}')->group(function () {
 
     Route::get('staff', [EventStaffController::class, 'index'])->name('staff.index');
     Route::post('staff', [EventStaffController::class, 'store'])->name('staff.store');
+    Route::post('staff/owner/resend', [EventStaffController::class, 'resendOwner'])->name('staff.owner.resend');
+    Route::post('staff/owner/reset-password', [EventStaffController::class, 'resetOwnerPassword'])->name('staff.owner.reset-password');
     Route::post('staff/{staff}/resend', [EventStaffController::class, 'resend'])->name('staff.resend');
     Route::post('staff/{staff}/reset-password', [EventStaffController::class, 'resetPassword'])->name('staff.reset-password');
     Route::delete('staff/{staff}', [EventStaffController::class, 'destroy'])->name('staff.destroy');

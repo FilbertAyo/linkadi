@@ -41,7 +41,52 @@ class EventInviteIconTest extends TestCase
             ->assertOk()
             ->assertSee('Invitation emblem')
             ->assertSee('images/events/wedding.svg', false)
-            ->assertDontSee('name="invite_icon"', false);
+            ->assertSee('name="invite_icon"', false);
+    }
+
+    public function test_admin_can_upload_custom_emblem_for_one_event(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'status' => EventStatus::Published->value,
+            'description' => 'Join us.',
+        ]));
+
+        $event = Event::firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.events.update', $event), $this->ownerPayload([
+                'status' => EventStatus::Published->value,
+                'description' => 'Join us.',
+                'invite_icon' => UploadedFile::fake()->image('crest.png', 300, 300),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $event->refresh();
+        $this->assertTrue($event->hasCustomInviteIcon());
+        Storage::disk('public')->assertExists($event->invite_icon_path);
+
+        $guest = $event->guests()->create(['full_name' => 'Crest Guest']);
+        $result = app(GuestQrCodeService::class)->generateForGuest($guest);
+
+        $this->get('/g/'.$result['invite_code'])
+            ->assertOk()
+            ->assertSee('storage/'.$event->invite_icon_path, false);
+
+        $otherType = EventTypeSetting::query()->where('slug', 'wedding')->first();
+        $this->assertNull($otherType?->invite_icon_path);
+    }
+
+    public function test_emblem_upload_rejects_non_image_files(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload());
+        $event = Event::firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.events.update', $event), $this->ownerPayload([
+                'status' => EventStatus::Draft->value,
+                'invite_icon' => UploadedFile::fake()->create('emblem.pdf', 10, 'application/pdf'),
+            ]))
+            ->assertSessionHasErrors('invite_icon');
     }
 
     public function test_new_event_uses_type_default_invite_icon(): void

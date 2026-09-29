@@ -72,7 +72,7 @@
                         <tr class="hover:bg-gray-50 dark:hover:bg-neutral-900/50">
                             <td class="px-4 py-3">
                                 <p class="font-medium text-gray-900 dark:text-white">{{ $event->title }}</p>
-                                <p class="text-xs text-gray-500">{{ $event->owner?->name ?? '—' }}</p>
+                                <p class="text-xs text-gray-500">{{ $event->hasClientOwner() ? $event->owner->name : 'No owner yet' }}</p>
                             </td>
                             <td class="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ $event->event_date->format('M d, Y') }}</td>
                             <td class="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">{{ number_format($charged, 0) }}</td>

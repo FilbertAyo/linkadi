@@ -1,6 +1,6 @@
 <section class="invite-section" data-invite-reveal data-delay="1">
-    <div class="mb-6 text-center">
-        <div class="mb-3 flex flex-wrap items-center justify-center gap-2">
+    <div class="text-center">
+        <div class="flex flex-wrap items-center justify-center gap-2">
             @if($event->event_type)
                 <span class="invite-chip px-3 py-1 text-[11px] font-medium tracking-wide">
                     {{ $event->typeLabel() }}
@@ -12,62 +12,70 @@
                 </span>
             @endif
         </div>
-        <p class="invite-kicker">You are invited</p>
+
+        @if($event->honoree_names && $event->title !== $event->honoree_names)
+            <p class="mt-4 text-sm text-gray-500 sm:text-base">{{ $event->title }}</p>
+        @endif
+
         <h1 class="mt-2 font-serif text-3xl leading-tight text-gray-900 sm:text-4xl">
             {{ $event->honoree_names ?: $event->title }}
         </h1>
-        @if($event->honoree_names && $event->title !== $event->honoree_names)
-            <p class="mt-2 text-sm text-gray-500 sm:text-base">{{ $event->title }}</p>
-        @endif
-        <p class="mt-3 text-base font-medium text-gray-800 sm:text-lg">{{ $guest->full_name }}</p>
+
+        <div class="invite-intro-divider mx-auto mt-6" aria-hidden="true"><span></span></div>
+
+        <p class="mt-5 text-lg font-medium text-gray-900 sm:text-xl">{{ $guest->full_name }}</p>
+        <p class="invite-kicker mt-1">You are invited</p>
+
         @if($event->hasHostNote())
-            <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->host_note }}</p>
+            <p class="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->host_note }}</p>
         @endif
     </div>
 
-    <p class="invite-kicker text-center">Lini na wapi · When and where</p>
-    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div class="invite-panel rounded-2xl px-4 py-4 text-center">
-            <p class="text-xs uppercase tracking-widest text-gray-500">Tarehe · Date</p>
-            <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('l, M d, Y') }}</p>
+    <div class="mt-8 border-t border-gray-100 pt-7">
+        <p class="invite-kicker text-center">Lini na wapi · When and where</p>
+        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="invite-panel rounded-2xl px-4 py-4 text-center">
+                <p class="text-xs uppercase tracking-widest text-gray-500">Tarehe · Date</p>
+                <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('l, M d, Y') }}</p>
+            </div>
+            <div class="invite-panel rounded-2xl px-4 py-4 text-center">
+                <p class="text-xs uppercase tracking-widest text-gray-500">Muda · Time</p>
+                <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('h:i A') }}</p>
+            </div>
+            <div class="invite-panel rounded-2xl px-4 py-4 text-center">
+                <p class="text-xs uppercase tracking-widest text-gray-500">Mahali · Venue</p>
+                <p class="mt-1 font-medium text-gray-900">{{ $event->venue }}</p>
+            </div>
         </div>
-        <div class="invite-panel rounded-2xl px-4 py-4 text-center">
-            <p class="text-xs uppercase tracking-widest text-gray-500">Muda · Time</p>
-            <p class="mt-1 font-medium text-gray-900">{{ $event->event_date->format('h:i A') }}</p>
-        </div>
-        <div class="invite-panel rounded-2xl px-4 py-4 text-center">
-            <p class="text-xs uppercase tracking-widest text-gray-500">Mahali · Venue</p>
-            <p class="mt-1 font-medium text-gray-900">{{ $event->venue }}</p>
-        </div>
+
+        @isset($inviteCode)
+            @php
+                $googleUrl = 'https://calendar.google.com/calendar/render?'.http_build_query([
+                    'action' => 'TEMPLATE',
+                    'text' => $event->title,
+                    'dates' => $event->event_date->clone()->utc()->format('Ymd\THis\Z').'/'.$event->event_date->clone()->addHours(4)->utc()->format('Ymd\THis\Z'),
+                    'details' => $event->description ?: 'You are invited to '.$event->title.'.',
+                    'location' => $event->venue,
+                ]);
+                $icsUrl = route('invitation.short.ics', $inviteCode);
+            @endphp
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <a href="{{ $googleUrl }}" target="_blank" rel="noopener" class="invite-cal-btn" aria-label="Add to Google Calendar">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Google Calendar</span>
+                </a>
+                <a href="{{ $icsUrl }}" class="invite-cal-btn" aria-label="Download Apple / Outlook calendar file">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Apple / Outlook (.ics)</span>
+                </a>
+            </div>
+        @endisset
     </div>
-
-    @isset($inviteCode)
-        @php
-            $googleUrl = 'https://calendar.google.com/calendar/render?'.http_build_query([
-                'action' => 'TEMPLATE',
-                'text' => $event->title,
-                'dates' => $event->event_date->clone()->utc()->format('Ymd\THis\Z').'/'.$event->event_date->clone()->addHours(4)->utc()->format('Ymd\THis\Z'),
-                'details' => $event->description ?: 'You are invited to '.$event->title.'.',
-                'location' => $event->venue,
-            ]);
-            $icsUrl = route('invitation.short.ics', $inviteCode);
-        @endphp
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <a href="{{ $googleUrl }}" target="_blank" rel="noopener" class="invite-cal-btn" aria-label="Add to Google Calendar">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span>Google Calendar</span>
-            </a>
-            <a href="{{ $icsUrl }}" class="invite-cal-btn" aria-label="Download Apple / Outlook calendar file">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Apple / Outlook (.ics)</span>
-            </a>
-        </div>
-    @endisset
-
-    @if($event->description)
-        <div class="mt-6 border-t border-gray-100 pt-6 text-center">
-            <img src="{{ $event->invite_icon_url }}" alt="" class="mx-auto h-48 w-auto object-contain sm:h-48">
-            <p class="mt-4 text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->description }}</p>
-        </div>
-    @endif
 </section>
+
+@if($event->description)
+    <section class="invite-section text-center" data-invite-reveal data-delay="2">
+        <img src="{{ $event->invite_icon_url }}" alt="" class="mx-auto h-28 w-auto max-w-[70%] object-contain sm:h-32">
+        <p class="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-gray-600 whitespace-pre-line sm:text-base">{{ $event->description }}</p>
+    </section>
+@endif

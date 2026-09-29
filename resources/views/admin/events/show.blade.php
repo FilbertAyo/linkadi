@@ -147,7 +147,16 @@
                     <div class="flex justify-between"><dt class="text-gray-500">{{ $event->typePersonLabel() }}</dt><dd class="text-gray-900">{{ $event->person_name }}</dd></div>
                     @endif
                     <div class="flex justify-between"><dt class="text-gray-500">Venue</dt><dd class="text-gray-900">{{ $event->venue }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Owner</dt><dd class="text-gray-900">{{ $event->owner?->name ?? '—' }}{{ $event->owner?->email ? ' · '.$event->owner->email : '' }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Owner</dt><dd class="text-gray-900 text-right ml-4">
+                        @if($event->hasClientOwner())
+                            {{ $event->owner->name }} · {{ $event->owner->email }}
+                        @else
+                            <span class="text-amber-700">Not assigned yet</span>
+                            @can('manageStaff', $event)
+                                · <a href="{{ \App\Support\EventWorkspace::route('staff.index', $event) }}" class="text-brand-600 hover:underline">Assign in Staff</a>
+                            @endcan
+                        @endif
+                    </dd></div>
                     <div class="flex justify-between"><dt class="text-gray-500">{{ $event->committeeLabel() }}</dt>
                         <dd class="text-gray-900 text-right ml-4">
                             @if($event->committeeMembers->isNotEmpty())

@@ -95,7 +95,7 @@ class EventInvitationService
 
         $replacements = [
             '{guest_name}' => $guest->full_name,
-            '{event_title}' => $event->title,
+            '{event_title}' => $event->messageTitle(),
             '{couple_names}' => $event->display_name,
             '{event_date}' => $event->event_date->format('l, M d, Y'),
             '{event_time}' => $event->event_date->format('h:i A'),
@@ -151,7 +151,7 @@ class EventInvitationService
 
         $replacements = [
             '{guest_name}' => $guest->full_name,
-            '{event_title}' => $event->title,
+            '{event_title}' => $event->messageTitle(),
             '{couple_names}' => $event->display_name,
             '{event_date}' => $event->event_date?->format('d M Y') ?? '',
             '{venue}' => (string) $event->venue,
@@ -199,8 +199,9 @@ class EventInvitationService
 
     public function buildMailtoLink(Guest $guest, string $invitationUrl): string
     {
-        $subject = urlencode("Invitation: {$guest->event->title}");
-        $body = urlencode("Dear {$guest->full_name},\n\nYou are invited to {$guest->event->title}.\n\n{$invitationUrl}");
+        $title = $guest->event->messageTitle();
+        $subject = urlencode("Invitation: {$title}");
+        $body = urlencode("Dear {$guest->full_name},\n\nYou are invited to {$title}.\n\n{$invitationUrl}");
 
         return "mailto:?subject={$subject}&body={$body}";
     }
@@ -211,7 +212,7 @@ class EventInvitationService
             return null;
         }
 
-        $body = urlencode("Invitation: {$guest->event->title} - {$invitationUrl}");
+        $body = urlencode("Invitation: {$guest->event->messageTitle()} - {$invitationUrl}");
 
         return "sms:{$guest->phone}?body={$body}";
     }

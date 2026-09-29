@@ -147,6 +147,16 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Event Title *</label>
             <input type="text" name="title" value="{{ old('title', $event?->title ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Shown on the guest invitation page.</p>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">SMS &amp; WhatsApp title</label>
+            <input type="text" name="message_title" value="{{ old('message_title', $event?->settings['message_title'] ?? '') }}" maxlength="120" placeholder="e.g. Harusi ya Juma na Amina" class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Replaces <code>{event_title}</code> in SMS and WhatsApp messages. Leave empty to use the event title.</p>
+            @error('message_title')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
@@ -185,36 +195,10 @@
         </div>
     </section>
 
-    @if(auth()->user()?->isPlatformStaff())
-    <section class="landing-card p-6 space-y-4">
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">3. Owner</p>
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Event owner</h2>
-            <p class="mt-1 text-sm text-gray-500">This person receives a client account and manages the event from their dashboard.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
-                <input type="text" name="owner_name" value="{{ old('owner_name', $event?->owner?->name ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-                @error('owner_name')
-                    <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Owner Email *</label>
-                <input type="email" name="owner_email" value="{{ old('owner_email', $event?->owner?->email ?? '') }}" required class="w-full px-4 py-2 border border-gray-200 dark:border-neutral-700 rounded-lg">
-                @error('owner_email')
-                    <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-        </div>
-    </section>
-    @endif
-
     <section class="landing-card p-6 space-y-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '4' : '3' }}. Committee</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">3. Committee</p>
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white" x-text="committeeLabel"></h2>
                 <p class="mt-1 text-sm text-gray-500">Head contacts appear first on the invitation. You can mark more than one person as a head contact.</p>
             </div>
@@ -251,7 +235,7 @@
     <section class="landing-card p-6 space-y-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '5' : '4' }}. Master of ceremonies</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">4. Master of ceremonies</p>
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white">MC</h2>
                 <p class="mt-1 text-sm text-gray-500">Leave this empty if there is no MC. The invitation will hide the section until someone is added.</p>
             </div>
@@ -321,7 +305,7 @@
 
     <section class="landing-card p-6 space-y-4">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '6' : '5' }}. Dress code</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">5. Dress code</p>
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Colors and attire</h2>
             <p class="mt-1 text-sm text-gray-500">Upload a simple poster of the event colors and add a short note. This section stays off the invitation until you add it.</p>
         </div>
@@ -350,7 +334,7 @@
 
     <section class="landing-card p-6 space-y-4">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '7' : '6' }}. Invitation media</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">6. Invitation media</p>
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Poster and emblem</h2>
         </div>
 
@@ -372,8 +356,12 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Invitation emblem</label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">This emblem comes from Event Settings for the selected type. Change it there if you need a different icon.</p>
-            <img src="{{ $currentEmblem ?? ($selectedType ? $defaultEmblems[$selectedType] ?? null : null) }}" alt="Invitation emblem preview" class="h-16 w-16 mb-2 object-contain" x-bind:src="emblemPreview">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">By default the emblem comes from Event Settings for the selected type. Upload one here to use a custom emblem for this event only (SVG, PNG, JPG or WebP, max 2 MB; transparent background works best).</p>
+            <img src="{{ $currentEmblem ?? ($selectedType ? $defaultEmblems[$selectedType] ?? null : null) }}" alt="Invitation emblem preview" class="h-24 w-24 mb-2 object-contain" x-bind:src="emblemPreview">
+            <input type="file" name="invite_icon" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" class="w-full text-sm" @change="previewEmblem($event)">
+            @error('invite_icon')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
             @if($isEdit && $event->hasCustomInviteIcon())
                 <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input type="checkbox" name="remove_invite_icon" value="1" {{ old('remove_invite_icon') ? 'checked' : '' }}>
@@ -385,7 +373,7 @@
 
     <section class="landing-card p-6 space-y-4">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ auth()->user()?->isPlatformStaff() ? '8' : '7' }}. Settings</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">7. Settings</p>
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Publishing</h2>
         </div>
 
@@ -481,6 +469,13 @@ function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCust
                 return currentEmblem;
             }
             return this.defaultEmblems[this.eventType] || Object.values(this.defaultEmblems)[0];
+        },
+        previewEmblem(event) {
+            const file = event.target.files && event.target.files[0];
+            if (this.selectedFileUrl) {
+                URL.revokeObjectURL(this.selectedFileUrl);
+            }
+            this.selectedFileUrl = file ? URL.createObjectURL(file) : null;
         },
         addCommittee() {
             this.committee.push({

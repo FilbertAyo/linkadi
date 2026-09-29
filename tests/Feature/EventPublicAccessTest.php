@@ -130,11 +130,16 @@ class EventPublicAccessTest extends TestCase
 
     public function test_client_cannot_put_an_event_on_the_website(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
-            'owner_email' => 'owner.client@example.com',
-        ]))->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload())
+            ->assertSessionHasNoErrors();
 
         $event = Event::first();
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Owner Client',
+            'email' => 'owner.client@example.com',
+            'role' => 'owner',
+        ])->assertSessionHasNoErrors();
+
         $owner = User::query()->where('email', 'owner.client@example.com')->first();
         $this->assertNotNull($owner);
         $this->withVerifiedPhone($owner);

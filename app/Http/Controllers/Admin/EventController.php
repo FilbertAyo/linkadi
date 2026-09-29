@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\EventStatus;
 use App\Enums\InviteTheme;
 use App\Http\Controllers\Controller;
-use App\Mail\EventOwnerInviteMail;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventType;
-use App\Models\User;
-use App\Services\EventAccessService;
 use App\Services\EventInviteDetailsService;
 use App\Services\EventReportService;
 use App\Services\EventStatusLifecycleService;
@@ -18,15 +15,12 @@ use App\Services\GuestSharePosterService;
 use App\Support\EventWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
     public function __construct(
-        protected EventAccessService $eventAccess,
         protected EventInviteDetailsService $inviteDetails,
         protected GuestSharePosterService $sharePosterService,
     ) {}
@@ -90,16 +84,9 @@ class EventController extends Controller
         $validated = $this->validateEvent($request);
         $validated = $this->normalizePeopleFields($validated);
 
-        [$owner, $password, $created] = $this->eventAccess->findOrCreateClient(
-            $validated['owner_name'],
-            $validated['owner_email'],
-            'owner_email',
-        );
-
-        $validated['user_id'] = $owner->id;
+        $validated['user_id'] = $request->user()->id;
         $validated['created_by'] = $request->user()->id;
         $validated['status'] = EventStatus::Draft;
-        unset($validated['owner_name'], $validated['owner_email']);
 
         if ($request->hasFile('poster')) {
             $validated['poster_path'] = $this->storePoster($request->file('poster'));
@@ -121,6 +108,7 @@ class EventController extends Controller
             $validated['dress_code_description'],
             $validated['remove_dress_code_poster'],
             $validated['invite_theme'],
+            $validated['message_title'],
         );
 
         $event = DB::transaction(function () use ($validated, $request) {
@@ -137,26 +125,13 @@ class EventController extends Controller
 
         AuditLog::log('event.created', $event, [], $event->toArray(), "Event {$event->title} created.");
 
-        $emailResult = $this->sendOwnerInvite($owner, $event, $password);
-
-        $response = EventWorkspace::redirect('show', $event)
-            ->with('success', $this->ownerInviteSuccessMessage($owner, $created, $emailResult));
-
-        if ($password !== null) {
-            $response = $response->with('invite_credentials', [
-                'email' => $owner->email,
-                'password' => $password,
-                'note' => $emailResult['sent']
-                    ? 'The email was sent, but a copy of the temporary password is shown here in case it does not arrive.'
-                    : 'Share these credentials manually — the invite email could not be delivered.',
-            ]);
+        if ($request->user()->isPlatformStaff()) {
+            return EventWorkspace::redirect('staff.index', $event)
+                ->with('success', 'Event created. Now assign the event owner below (choose "Event Owner" as the permission).');
         }
 
-        if (! $emailResult['sent']) {
-            $response = $response->with('warning', "Could not send email to {$owner->email}".($emailResult['error'] ? " ({$emailResult['error']})" : '').'.');
-        }
-
-        return $response;
+        return EventWorkspace::redirect('show', $event)
+            ->with('success', 'Event created successfully.');
     }
 
     public function show(Event $event, EventReportService $reportService, EventStatusLifecycleService $lifecycle)
@@ -192,26 +167,6 @@ class EventController extends Controller
         $validated = $this->validateEvent($request, $event);
         $validated = $this->normalizePeopleFields($validated);
 
-        $ownerInvite = null;
-
-        if ($request->user()->isPlatformStaff()) {
-            $currentOwner = $event->owner;
-            $sameOwner = $currentOwner && strcasecmp((string) $currentOwner->email, (string) $validated['owner_email']) === 0;
-
-            if (! $sameOwner) {
-                [$owner, $password, $created] = $this->eventAccess->findOrCreateClient(
-                    $validated['owner_name'],
-                    $validated['owner_email'],
-                    'owner_email',
-                );
-
-                $validated['user_id'] = $owner->id;
-                $ownerInvite = [$owner, $password, $created];
-            }
-        }
-
-        unset($validated['owner_name'], $validated['owner_email']);
-
         if ($request->hasFile('poster')) {
             if ($event->poster_path) {
                 Storage::disk('public')->delete($event->poster_path);
@@ -240,6 +195,7 @@ class EventController extends Controller
             $validated['dress_code_description'],
             $validated['remove_dress_code_poster'],
             $validated['invite_theme'],
+            $validated['message_title'],
         );
         $validated['settings'] = $this->eventSettings($request, $event->settings ?? []);
 
@@ -262,26 +218,8 @@ class EventController extends Controller
 
         AuditLog::log('event.updated', $event, $old, $event->fresh()->toArray(), "Event {$event->title} updated.");
 
-        $response = EventWorkspace::redirect('show', $event)
+        return EventWorkspace::redirect('show', $event)
             ->with('success', 'Event updated successfully.');
-
-        if ($ownerInvite) {
-            [$owner, $password, $created] = $ownerInvite;
-            $emailResult = $this->sendOwnerInvite($owner, $event->fresh(), $password);
-            $response = $response->with('success', $this->ownerInviteSuccessMessage($owner, $created, $emailResult, assigned: true));
-
-            if ($password !== null) {
-                $response = $response->with('invite_credentials', [
-                    'email' => $owner->email,
-                    'password' => $password,
-                    'note' => $emailResult['sent']
-                        ? 'The email was sent, but a copy of the temporary password is shown here in case it does not arrive.'
-                        : 'Share these credentials manually — the invite email could not be delivered.',
-                ]);
-            }
-        }
-
-        return $response;
     }
 
     public function destroy(Event $event)
@@ -300,7 +238,6 @@ class EventController extends Controller
         $type = $this->resolveEventType((string) $request->input('event_type'));
         $isCouple = $type?->requires_couple ?? false;
         $requiresPerson = $type?->requires_person ?? false;
-        $requiresOwner = $event === null || $request->user()?->isPlatformStaff();
 
         $allowedTypeSlugs = EventType::query()->active()->pluck('slug')->all();
         if ($event?->event_type) {
@@ -313,16 +250,15 @@ class EventController extends Controller
             'groom_name' => [$isCouple ? 'required' : 'nullable', 'string', 'max:255'],
             'person_name' => [$requiresPerson ? 'required' : 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
+            'message_title' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'host_note' => ['nullable', 'string', 'max:1000'],
             'event_date' => ['required', 'date'],
             'venue' => ['required', 'string', 'max:255'],
             'location_map_url' => ['nullable', 'url', 'max:500'],
             'contribution_deadline' => ['nullable', 'date'],
-            'owner_name' => [$requiresOwner ? 'required' : 'nullable', 'string', 'max:255'],
-            'owner_email' => [$requiresOwner ? 'required' : 'nullable', 'email', 'max:255'],
             'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
-            'invite_icon' => ['nullable', 'file', 'extensions:svg', 'max:512'],
+            'invite_icon' => ['nullable', 'file', 'extensions:svg,png,jpg,jpeg,webp', 'max:2048'],
             'remove_invite_icon' => ['nullable', 'boolean'],
             'committee' => ['nullable', 'array', 'max:30'],
             'committee.*.id' => ['nullable', 'integer'],
@@ -383,6 +319,7 @@ class EventController extends Controller
         return array_merge($existing, [
             'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
             'invite_theme' => $theme->value,
+            'message_title' => trim((string) $request->input('message_title')) ?: null,
         ]);
     }
 
@@ -414,47 +351,6 @@ class EventController extends Controller
         }
 
         return $types;
-    }
-
-    /**
-     * @return array{sent: bool, error: ?string}
-     */
-    protected function sendOwnerInvite(User $user, Event $event, ?string $password): array
-    {
-        try {
-            Mail::mailer('info')
-                ->to($user->email)
-                ->send(new EventOwnerInviteMail($user, $event, $password));
-
-            return ['sent' => true, 'error' => null];
-        } catch (\Throwable $exception) {
-            Log::error('Failed to send event owner invite email', [
-                'user_id' => $user->id,
-                'user_email' => $user->email,
-                'event_id' => $event->id,
-                'error' => $exception->getMessage(),
-            ]);
-
-            return ['sent' => false, 'error' => $exception->getMessage()];
-        }
-    }
-
-    /**
-     * @param  array{sent: bool, error: ?string}  $emailResult
-     */
-    protected function ownerInviteSuccessMessage(User $owner, bool $created, array $emailResult, bool $assigned = false): string
-    {
-        $action = $assigned ? 'Owner assigned' : 'Event created';
-
-        if ($created) {
-            return $emailResult['sent']
-                ? "{$action} — invite email sent to {$owner->email}."
-                : "{$action}. Owner account created for {$owner->email}.";
-        }
-
-        return $emailResult['sent']
-            ? "{$action}. Notification email sent to {$owner->email}."
-            : "{$action}. Owner is {$owner->email}.";
     }
 
     /**

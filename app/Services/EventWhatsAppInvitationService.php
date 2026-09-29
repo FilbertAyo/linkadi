@@ -353,7 +353,7 @@ class EventWhatsAppInvitationService
 
         $values = [
             'guest_name' => (string) $guest->full_name,
-            'event_title' => (string) ($event?->title ?? ''),
+            'event_title' => (string) ($event?->messageTitle() ?? ''),
             'event_date' => $event?->event_date?->format('d M Y') ?? '',
             'event_time' => $event?->event_date?->format('h:i A') ?? '',
             'venue' => (string) ($event?->venue ?? ''),

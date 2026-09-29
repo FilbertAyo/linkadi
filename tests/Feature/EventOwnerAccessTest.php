@@ -36,34 +36,53 @@ class EventOwnerAccessTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
-    public function test_admin_create_assigns_client_owner_and_sends_invite(): void
+    public function test_create_form_no_longer_asks_for_owner_and_admin_holds_event_until_assigned(): void
     {
         Mail::fake();
 
-        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::Wedding->value,
-            'bride_name' => 'Amina',
-            'groom_name' => 'Juma',
-            'title' => 'Amina & Juma Wedding',
-            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
-            'venue' => 'Dar es Salaam',
-            'rsvp_enabled' => '1',
-            'owner_name' => 'Amina Owner',
-            'owner_email' => 'amina@example.com',
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.create'))
+            ->assertOk()
+            ->assertDontSee('name="owner_email"', false);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.events.store'), $this->eventPayload());
+
+        $event = Event::firstOrFail();
+        $this->assertSame($this->admin->id, $event->user_id);
+        $this->assertFalse($event->hasClientOwner());
+        $response->assertRedirect(route('admin.events.staff.index', $event));
+        Mail::assertNothingSent();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.staff.index', $event))
+            ->assertOk()
+            ->assertSee('This event has no owner yet')
+            ->assertSee('Event Owner');
+    }
+
+    public function test_admin_assigns_client_owner_from_staff_page_and_sends_invite(): void
+    {
+        Mail::fake();
+
+        $event = $this->createEvent();
+
+        $response = $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Amina Owner',
+            'email' => 'amina@example.com',
+            'role' => 'owner',
         ]);
 
-        $event = Event::first();
         $owner = User::where('email', 'amina@example.com')->first();
 
-        $this->assertNotNull($event);
         $this->assertNotNull($owner);
         $this->assertFalse($owner->hasRole('organizer'));
         $this->assertTrue($owner->hasRole('client'));
-        $this->assertSame($owner->id, $event->user_id);
-        $this->assertSame($this->admin->id, $event->created_by);
+        $this->assertSame($owner->id, $event->fresh()->user_id);
+        $this->assertSame($this->admin->id, $event->fresh()->created_by);
+        $this->assertTrue($event->fresh()->hasClientOwner());
         $this->assertGreaterThan(0, $owner->profiles()->count());
+        $this->assertSame(0, $event->staff()->count());
 
-        $response->assertRedirect(route('admin.events.show', $event));
         $response->assertSessionHas('invite_credentials');
 
         Mail::assertSent(EventOwnerInviteMail::class, function (EventOwnerInviteMail $mail) use ($owner, $event) {
@@ -72,25 +91,101 @@ class EventOwnerAccessTest extends TestCase
                 && $mail->event->is($event)
                 && is_string($mail->password);
         });
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.staff.index', $event))
+            ->assertOk()
+            ->assertSee('amina@example.com')
+            ->assertDontSee('This event has no owner yet');
+    }
+
+    public function test_assigning_new_owner_replaces_previous_and_removes_staff_row(): void
+    {
+        Mail::fake();
+
+        $event = $this->createEvent();
+        $first = User::factory()->create(['email' => 'first@example.com']);
+        $event->update(['user_id' => $first->id]);
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Kelvin',
+            'email' => 'kelvin@example.com',
+            'role' => EventStaffRole::Manager->value,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Kelvin',
+            'email' => 'kelvin@example.com',
+            'role' => 'owner',
+        ])->assertSessionHasNoErrors();
+
+        $kelvin = User::where('email', 'kelvin@example.com')->firstOrFail();
+        $this->assertSame($kelvin->id, $event->fresh()->user_id);
+        $this->assertFalse($event->staff()->where('user_id', $kelvin->id)->exists());
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Kelvin',
+            'email' => 'kelvin@example.com',
+            'role' => 'owner',
+        ])->assertSessionHasErrors('email');
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Kelvin',
+            'email' => 'kelvin@example.com',
+            'role' => EventStaffRole::Viewer->value,
+        ])->assertSessionHasErrors('email');
+    }
+
+    public function test_only_platform_staff_can_assign_owner(): void
+    {
+        Mail::fake();
+
+        $event = $this->createEvent();
+        $client = User::factory()->create();
+        $client->assignRole('client');
+        $event->update(['user_id' => $client->id]);
+        $this->withVerifiedPhone($client);
+
+        $this->actingAs($client)->post(route('dashboard.events.staff.store', $event), [
+            'name' => 'Someone Else',
+            'email' => 'else@example.com',
+            'role' => 'owner',
+        ])->assertForbidden();
+
+        $this->assertSame($client->id, $event->fresh()->user_id);
+
+        $this->actingAs($client)
+            ->get(route('dashboard.events.staff.index', $event))
+            ->assertOk()
+            ->assertDontSee('value="owner"', false);
+    }
+
+    public function test_admin_can_resend_owner_invite(): void
+    {
+        Mail::fake();
+
+        $event = $this->createEvent();
+        $owner = User::factory()->create(['email' => 'owner@example.com']);
+        $event->update(['user_id' => $owner->id]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.staff.owner.resend', $event))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(EventOwnerInviteMail::class, fn (EventOwnerInviteMail $mail) => $mail->hasTo('owner@example.com') && $mail->password === null);
     }
 
     public function test_owner_lands_on_client_events_and_cannot_access_admin(): void
     {
         Mail::fake();
 
-        $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::Wedding->value,
-            'bride_name' => 'Amina',
-            'groom_name' => 'Juma',
-            'title' => 'Amina & Juma Wedding',
-            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
-            'venue' => 'Dar es Salaam',
-            'rsvp_enabled' => '1',
-            'owner_name' => 'Amina Owner',
-            'owner_email' => 'amina@example.com',
+        $event = $this->createEvent();
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Amina Owner',
+            'email' => 'amina@example.com',
+            'role' => 'owner',
         ]);
 
-        $event = Event::first();
         $owner = User::where('email', 'amina@example.com')->first();
         $this->withVerifiedPhone($owner);
 
@@ -132,14 +227,13 @@ class EventOwnerAccessTest extends TestCase
 
     public function test_cannot_assign_platform_staff_as_owner(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::Celebration->value,
-            'title' => 'Staff Party',
-            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
-            'venue' => 'Office',
-            'owner_name' => $this->admin->name,
-            'owner_email' => $this->admin->email,
-        ])->assertSessionHasErrors('owner_email');
+        $event = $this->createEvent();
+
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => $this->admin->name,
+            'email' => $this->admin->email,
+            'role' => 'owner',
+        ])->assertSessionHasErrors('email');
     }
 
     public function test_existing_nfc_client_keeps_account_when_made_owner(): void
@@ -147,19 +241,17 @@ class EventOwnerAccessTest extends TestCase
         Mail::fake();
 
         $client = User::factory()->create(['email' => 'nfc@example.com']);
+        $event = $this->createEvent();
 
-        $this->actingAs($this->admin)->post(route('admin.events.store'), [
-            'event_type' => EventType::Celebration->value,
-            'title' => 'Client Party',
-            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
-            'venue' => 'Hall',
-            'owner_name' => 'Ignored',
-            'owner_email' => 'nfc@example.com',
+        $this->actingAs($this->admin)->post(route('admin.events.staff.store', $event), [
+            'name' => 'Ignored',
+            'email' => 'nfc@example.com',
+            'role' => 'owner',
         ])->assertSessionHasNoErrors();
 
         $this->assertEquals(1, User::where('email', 'nfc@example.com')->count());
         $this->assertFalse($client->fresh()->hasRole('organizer'));
-        $this->assertSame($client->id, Event::first()->user_id);
+        $this->assertSame($client->id, $event->fresh()->user_id);
 
         Mail::assertSent(EventOwnerInviteMail::class, function (EventOwnerInviteMail $mail) {
             return $mail->hasTo('nfc@example.com') && $mail->password === null;
@@ -245,5 +337,30 @@ class EventOwnerAccessTest extends TestCase
         $this->actingAs($moderator)
             ->get(route('admin.events.show', $event))
             ->assertOk();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function eventPayload(): array
+    {
+        return [
+            'event_type' => EventType::Wedding->value,
+            'bride_name' => 'Amina',
+            'groom_name' => 'Juma',
+            'title' => 'Amina & Juma Wedding',
+            'event_date' => now()->addMonth()->format('Y-m-d\TH:i'),
+            'venue' => 'Dar es Salaam',
+            'rsvp_enabled' => '1',
+        ];
+    }
+
+    protected function createEvent(): Event
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.store'), $this->eventPayload())
+            ->assertSessionHasNoErrors();
+
+        return Event::query()->latest('id')->firstOrFail();
     }
 }
