@@ -355,22 +355,25 @@
             if (prepared) return;
             prepared = true;
 
+            // Do NOT persist any "skip" flag here — the guest hasn't
+            // tapped the envelope yet. Only the actual open marks the
+            // session so RSVP redirects can skip re-showing it.
             const seal = () => {
                 root.classList.remove('invite-booting');
                 root.classList.add('invite-sealed');
-                // Do NOT persist any "skip" flag here — the guest hasn't
-                // tapped the envelope yet. Only the actual open marks the
-                // session so RSVP redirects can skip re-showing it.
-                boot?.remove();
             };
 
             if (!boot || root.classList.contains('invite-sealed') || root.classList.contains('invite-ready') || reduced) {
                 seal();
+                boot?.remove();
                 return;
             }
 
+            // The envelope is fully drawn underneath before the loader fades,
+            // so the two screens never show at the same time.
             boot.classList.add('is-leaving');
-            window.setTimeout(seal, 350);
+            seal();
+            window.setTimeout(() => boot.remove(), 700);
         };
 
         const openInvitation = () => {
@@ -430,8 +433,23 @@
             return;
         }
 
-        window.setTimeout(showEnvelope, reduced ? 300 : 900);
-        window.setTimeout(showEnvelope, 1800);
+        // Keep the loader up until the page (envelope art, fonts, hero) has
+        // loaded, on screen long enough to read, with a cap so a slow image
+        // never blocks the invitation.
+        const MIN_BOOT = reduced ? 2000 : 3200;
+        const MAX_BOOT = 8000;
+        const shownAt = performance.now();
+
+        const pageLoaded = new Promise((resolve) => {
+            if (document.readyState === 'complete') resolve();
+            else window.addEventListener('load', resolve, { once: true });
+        });
+        const fontsLoaded = document.fonts?.ready ?? Promise.resolve();
+
+        Promise.all([pageLoaded, fontsLoaded]).then(() => {
+            window.setTimeout(showEnvelope, Math.max(0, shownAt + MIN_BOOT - performance.now()));
+        });
+        window.setTimeout(showEnvelope, Math.max(MIN_BOOT, MAX_BOOT - shownAt));
     })();
 </script>
 

@@ -6,6 +6,7 @@ use App\Models\Guest;
 use App\Models\SampleInvitation;
 use App\Models\SmsLog;
 use App\Models\TestCardRequest;
+use App\Models\WhatsAppTemplate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,8 @@ use Throwable;
 
 class TestCardService
 {
+    public const WHATSAPP_TEMPLATE = 'event_invite_v4';
+
     public function __construct(
         protected BeemSmsService $beem,
         protected EventInvitationService $invitationService,
@@ -192,8 +195,13 @@ class TestCardService
             return;
         }
 
+        $templateId = WhatsAppTemplate::query()
+            ->active()
+            ->where('name', self::WHATSAPP_TEMPLATE)
+            ->value('id');
+
         try {
-            $result = $this->whatsappInvites->sendToGuest($guest->event, $guest, null, false, null);
+            $result = $this->whatsappInvites->sendToGuest($guest->event, $guest, $templateId, false, null);
 
             if ($result['status'] !== 'sent') {
                 Log::info('Test card WhatsApp not sent', [

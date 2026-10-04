@@ -856,8 +856,12 @@ html.invite-sealed body {
 
 html.invite-ready .invite-boot,
 html.invite-ready .invite-envelope,
-html.invite-sealed .invite-boot {
+html.invite-sealed .invite-boot:not(.is-leaving) {
     display: none;
+}
+
+html.invite-booting .invite-envelope {
+    visibility: hidden;
 }
 
 .invite-boot {
@@ -870,18 +874,14 @@ html.invite-sealed .invite-boot {
     padding: 1.5rem;
     background:
         radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--invite-accent) 52%, transparent), transparent 58%),
-        linear-gradient(180deg,
-            color-mix(in srgb, var(--invite-boot-from) 72%, transparent) 0%,
-            color-mix(in srgb, var(--invite-boot-mid) 68%, transparent) 48%,
-            color-mix(in srgb, var(--invite-boot-to) 75%, transparent) 100%);
-    backdrop-filter: blur(2px);
+        linear-gradient(180deg, var(--invite-boot-from) 0%, var(--invite-boot-mid) 48%, var(--invite-boot-to) 100%);
     color: var(--invite-boot-ink);
 }
 
 .invite-boot.is-leaving {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.45s ease;
+    transition: opacity 0.7s ease;
 }
 
 .invite-boot__stage {
@@ -940,11 +940,11 @@ html.invite-sealed .invite-boot {
 
 .invite-boot__bar span {
     display: block;
-    width: 100%;
+    width: 40%;
     height: 100%;
-    transform-origin: left center;
+    border-radius: inherit;
     background: linear-gradient(90deg, var(--invite-accent), var(--invite-ornament));
-    animation: invite-boot-bar 1.1s ease-in-out forwards;
+    animation: invite-boot-bar 1.3s ease-in-out infinite;
 }
 
 #invite-entry-pass {
@@ -1018,10 +1018,10 @@ html.invite-sealed .invite-pass-jump {
 
 @keyframes invite-boot-bar {
     from {
-        transform: scaleX(0.08);
+        transform: translateX(-100%);
     }
     to {
-        transform: scaleX(1);
+        transform: translateX(250%);
     }
 }
 
@@ -1507,6 +1507,9 @@ html.invite-sealed .invite-pass-jump {
     .invite-boot__bar,
     .invite-boot__bar span {
         animation: none;
+    }
+    .invite-boot__bar span {
+        width: 100%;
     }
     .invite-boot.is-leaving,
     .invite-envelope.is-leaving {

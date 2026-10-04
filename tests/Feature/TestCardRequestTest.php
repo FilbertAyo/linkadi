@@ -10,7 +10,9 @@ use App\Models\SampleInvitation;
 use App\Models\SmsLog;
 use App\Models\TestCardRequest;
 use App\Models\User;
+use App\Models\WhatsAppTemplate;
 use App\Services\EventStatusLifecycleService;
+use App\Services\TestCardService;
 use App\Support\SalesWhatsApp;
 use Database\Seeders\SampleWeddingInvitationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -466,7 +468,10 @@ class TestCardRequestTest extends TestCase
             'channel' => 'whatsapp',
         ]);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.twilio.com'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.twilio.com')
+            && ($request->data()['ContentSid'] ?? null) === WhatsAppTemplate::query()
+                ->where('name', TestCardService::WHATSAPP_TEMPLATE)
+                ->value('content_sid'));
 
         $this->actingAs($this->admin)
             ->get(route('admin.event-settings.sample-cards.index'))

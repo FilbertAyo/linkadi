@@ -52,18 +52,15 @@
         html.invite-sealed, html.invite-sealed body { overflow: hidden; }
         html.invite-ready .invite-boot,
         html.invite-ready .invite-envelope,
-        html.invite-sealed .invite-boot { display: none !important; }
+        html.invite-sealed .invite-boot:not(.is-leaving) { display: none !important; }
+        html.invite-booting .invite-envelope { visibility: hidden; }
         .invite-boot {
             position: fixed;
             inset: 0;
             z-index: 81;
             background:
                 radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--invite-accent) 52%, transparent), transparent 58%),
-                linear-gradient(180deg,
-                    color-mix(in srgb, var(--invite-boot-from) 72%, transparent) 0%,
-                    color-mix(in srgb, var(--invite-boot-mid) 68%, transparent) 48%,
-                    color-mix(in srgb, var(--invite-boot-to) 75%, transparent) 100%);
-            backdrop-filter: blur(2px);
+                linear-gradient(180deg, var(--invite-boot-from) 0%, var(--invite-boot-mid) 48%, var(--invite-boot-to) 100%);
         }
         .invite-envelope { position: fixed; inset: 0; z-index: 80; background: var(--invite-accent-deep); }
         html[data-invite-fast-reveal="1"].invite-sealed .invite-envelope {
