@@ -14,7 +14,7 @@ use Throwable;
 
 class TestCardService
 {
-    public const WHATSAPP_TEMPLATE = 'event_invite_v4';
+    public const WHATSAPP_TEMPLATE = 'event_invite_v1';
 
     public function __construct(
         protected BeemSmsService $beem,
