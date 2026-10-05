@@ -15,7 +15,7 @@
                         <div>
                             <p class="mb-0.5 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">WhatsApp</p>
                             <a href="https://wa.me/255755237692" target="_blank" rel="noopener noreferrer" class="text-sm text-gray-900 transition-colors hover:text-brand-600 dark:text-white dark:hover:text-brand-400">
-                                +255 783 519 451
+                                +255 722 886 777
                             </a>
                         </div>
                     </li>
@@ -26,7 +26,7 @@
                         <div>
                             <p class="mb-0.5 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Phone</p>
                             <a href="tel:+255755237692" class="text-sm text-gray-900 transition-colors hover:text-brand-600 dark:text-white dark:hover:text-brand-400">
-                                +255 783 519 451
+                                +255 722 886 777
                             </a>
                         </div>
                     </li>

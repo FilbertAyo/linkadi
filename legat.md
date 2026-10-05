@@ -87,7 +87,7 @@ We may update this Privacy Policy from time to time. If we make important change
 
 For privacy questions or requests, contact us at:
 Email: info@linkadi.co.tz
-Phone / WhatsApp: +255 783 519 451
+Phone / WhatsApp: +255 722 886 777
 
 
 
@@ -184,4 +184,4 @@ These Terms are governed by the laws of the United Republic of Tanzania. Any dis
 16. Contact Us
 
 Email: info@linkadi.co.tz
-Phone / WhatsApp: +255 783 519 451
+Phone / WhatsApp: +255 722 886 777
