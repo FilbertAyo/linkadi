@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Rules\ValidPhoneNumber;
 use App\Services\CustomerAuthService;
 use App\Services\PhoneNumberService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -108,58 +109,15 @@ class UserController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
+     * The old mixed list is gone; admins and clients have their own pages.
      */
-    public function index(Request $request)
+    public function index(Request $request): RedirectResponse
     {
         $this->authorize('viewAny', User::class);
 
-        // Separate queries for admin/moderator and clients
-        $adminModeratorQuery = User::with('roles')->whereHas('roles', function ($q) {
-            $q->whereIn('name', ['admin', 'moderator']);
-        });
-
-        $clientQuery = User::with('roles')->where(function ($q) {
-            $q->whereHas('roles', function ($roleQ) {
-                $roleQ->where('name', 'client');
-            })->orWhereDoesntHave('roles');
-        });
-
-        // Search functionality for admin/moderator
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $adminModeratorQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        // Search functionality for clients
-        if ($request->has('search') && $request->search) {
-            $search = $request->search;
-            $clientQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by role for admin/moderator
-        if ($request->has('role') && $request->role && in_array($request->role, ['admin', 'moderator'])) {
-            $adminModeratorQuery->role($request->role);
-        }
-
-        // Filter by role for clients
-        if ($request->has('role') && $request->role && $request->role === 'client') {
-            $clientQuery->whereHas('roles', function ($q) {
-                $q->where('name', 'client');
-            });
-        }
-
-        $adminModerators = $adminModeratorQuery->latest()->paginate(15, ['*'], 'admin_page')->withQueryString();
-        $clients = $clientQuery->latest()->paginate(15, ['*'], 'client_page')->withQueryString();
-        $roles = Role::all();
-
-        return view('admin.users.index', compact('adminModerators', 'clients', 'roles'));
+        return $request->query('role') === 'client'
+            ? redirect()->route('admin.clients.index', $request->except('role'))
+            : redirect()->route('admin.admins.index', $request->query());
     }
 
     /**
@@ -212,16 +170,7 @@ class UserController extends Controller
         // Audit log
         AuditLog::log('user.created', $user, $oldValues, $newValues, 'User created by admin');
 
-        $redirectTo = $request->input('redirect_to');
-        $appUrl = rtrim(config('app.url'), '/');
-        if ($redirectTo && is_string($redirectTo) && ! str_contains($redirectTo, "\n")) {
-            if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
-                return redirect()->to($redirectTo)->with('success', 'User created successfully.');
-            }
-        }
-
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User created successfully.');
+        return $this->backToList($request, $user, 'User created successfully.');
     }
 
     /**
@@ -321,16 +270,7 @@ class UserController extends Controller
         // Audit log
         AuditLog::log('user.updated', $user, $oldValues, $newValues, 'User updated by admin');
 
-        $redirectTo = $request->input('redirect_to');
-        $appUrl = rtrim(config('app.url'), '/');
-        if ($redirectTo && is_string($redirectTo) && ! str_contains($redirectTo, "\n")) {
-            if (str_starts_with($redirectTo, '/') || str_starts_with($redirectTo, $appUrl)) {
-                return redirect()->to($redirectTo)->with('success', 'User updated successfully.');
-            }
-        }
-
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User updated successfully.');
+        return $this->backToList($request, $user->fresh('roles'), 'User updated successfully.');
     }
 
     /**
@@ -340,9 +280,11 @@ class UserController extends Controller
     {
         $this->authorize('delete', $user);
 
+        $listRoute = $this->listRouteFor($user);
+
         // Prevent self-deletion
         if ($user->id === auth()->id()) {
-            return redirect()->route('admin.users.index')
+            return redirect()->route($listRoute)
                 ->with('error', 'You cannot delete your own account.');
         }
 
@@ -356,12 +298,44 @@ class UserController extends Controller
         // Audit log
         AuditLog::log('user.deleted', null, $oldValues, [], "User {$userEmail} deleted by admin");
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($listRoute)
             ->with('success', 'User deleted successfully.');
     }
 
     private function isClientOnlyUser(User $user): bool
     {
         return ! $user->hasAnyRole(['admin', 'moderator']);
+    }
+
+    /**
+     * Admins and clients each have their own list; never fall back to a mixed one.
+     */
+    private function listRouteFor(User $user): string
+    {
+        return $this->isClientOnlyUser($user) ? 'admin.clients.index' : 'admin.admins.index';
+    }
+
+    private function backToList(Request $request, User $user, string $message): RedirectResponse
+    {
+        $redirectTo = $request->input('redirect_to');
+
+        if (is_string($redirectTo) && $this->isSafeRedirect($request, $redirectTo)) {
+            return redirect()->to($redirectTo)->with('success', $message);
+        }
+
+        return redirect()->route($this->listRouteFor($user))->with('success', $message);
+    }
+
+    private function isSafeRedirect(Request $request, string $url): bool
+    {
+        if ($url === '' || preg_match('/[\r\n]/', $url)) {
+            return false;
+        }
+
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return true;
+        }
+
+        return parse_url($url, PHP_URL_HOST) === $request->getHost();
     }
 }

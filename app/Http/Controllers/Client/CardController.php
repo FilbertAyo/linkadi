@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Mail\AdminOrderPlacedMail;
 use App\Models\NfcCard;
 use App\Models\Order;
 use App\Models\Package;
@@ -13,7 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CardController extends Controller
@@ -255,20 +253,6 @@ class CardController extends Controller
                 return $order;
             });
 
-            // Notify administrator of new order
-            $adminEmail = config('mail.admin_order_notification_email', 'info@linkadi.co.tz');
-            try {
-                Mail::mailer('info')
-                    ->to($adminEmail)
-                    ->send(new AdminOrderPlacedMail($order));
-            } catch (\Exception $e) {
-                Log::warning('Failed to send admin order notification email', [
-                    'order_id' => $order->id,
-                    'admin_email' => $adminEmail,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-            
             // Redirect to payment page
             return redirect()->route('dashboard.orders.payment', $order)
                 ->with('success', 'Order created successfully! Please complete payment to activate your profiles.');

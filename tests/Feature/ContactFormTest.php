@@ -4,11 +4,16 @@ namespace Tests\Feature;
 
 use App\Enums\ContactService;
 use App\Mail\ContactMessageMail;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ContactFormTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_contact_page_shows_service_options(): void
     {
         $this->get(route('contact'))
@@ -37,6 +42,9 @@ class ContactFormTest extends TestCase
     {
         Mail::fake();
 
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        User::factory()->create(['email' => 'boss@example.com'])->assignRole('admin');
+
         $this->from(route('contact'))
             ->post(route('contact.store'), [
                 'email' => 'visitor@example.com',
@@ -51,6 +59,7 @@ class ContactFormTest extends TestCase
                 && $mail->service === ContactService::DigitalCards
                 && $mail->messageBody === 'Please get in touch about NFC cards.'
                 && $mail->hasTo(config('mail.admin_order_notification_email'))
+                && $mail->hasTo('boss@example.com')
                 && $mail->assertHasSubject('Contact Form [Digital Cards]')
                 && $mail->assertSeeInHtml('Digital Cards');
         });

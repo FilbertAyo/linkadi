@@ -1,8 +1,19 @@
 @php
     $navLink = fn (bool $active) => $active ? 'admin-nav-link admin-nav-link-active' : 'admin-nav-link';
-    $usersActive = request()->routeIs('admin.admins.*') || request()->routeIs('admin.clients.*');
+
+    $routeUser = request()->route('user');
+    $viewingUser = request()->routeIs('admin.users.*') && $routeUser instanceof \App\Models\User;
+    $viewingStaff = $viewingUser && $routeUser->hasAnyRole(['admin', 'moderator']);
+    $adminsActive = request()->routeIs('admin.admins.*') || $viewingStaff;
+    $clientsActive = request()->routeIs('admin.clients.*') || ($viewingUser && ! $viewingStaff);
+    $usersActive = $adminsActive || $clientsActive;
+
     $eventBillingActive = request()->routeIs('admin.event-billing.*');
     $eventSettingsActive = request()->routeIs('admin.event-settings.*');
+
+    $cardSalesActive = request()->routeIs('admin.orders.*') || request()->routeIs('admin.packages.*');
+    $cardOperationsActive = request()->routeIs('admin.nfc-cards.*') || request()->routeIs('admin.inventory.*');
+    $activityActive = request()->routeIs('admin.transactions.*') || request()->routeIs('admin.sms.*');
 @endphp
 
 <aside
@@ -31,25 +42,17 @@
                 <a href="{{ route('admin.event-billing.index') }}" class="{{ $navLink($eventBillingActive) }}">
                     Event Billing
                 </a>
-                <div x-data="{ open: {{ $eventSettingsActive ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" class="admin-nav-link flex w-full items-center justify-between {{ $eventSettingsActive ? 'admin-nav-link-active' : '' }}">
-                        Event Settings
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
-                    <div x-show="open" x-collapse class="ml-3 mt-1 space-y-1 border-l border-gray-200 pl-3 dark:border-neutral-800">
-                        <a href="{{ route('admin.event-settings.types.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.types.*')) }}">
-                            Event Types
-                        </a>
-                        <a href="{{ route('admin.event-settings.sample-cards.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.sample-cards.*')) }}">
-                            Sample Cards
-                        </a>
-                        <a href="{{ route('admin.event-settings.whatsapp-templates.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.whatsapp-templates.*')) }}">
-                            WhatsApp Templates
-                        </a>
-                    </div>
-                </div>
+                <x-admin.nav-group label="Event Settings" :active="$eventSettingsActive">
+                    <a href="{{ route('admin.event-settings.types.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.types.*')) }}">
+                        Event Types
+                    </a>
+                    <a href="{{ route('admin.event-settings.sample-cards.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.sample-cards.*')) }}">
+                        Sample Cards
+                    </a>
+                    <a href="{{ route('admin.event-settings.whatsapp-templates.index') }}" class="{{ $navLink(request()->routeIs('admin.event-settings.whatsapp-templates.*')) }}">
+                        WhatsApp Templates
+                    </a>
+                </x-admin.nav-group>
             @endif
         </div>
 
@@ -59,44 +62,42 @@
                 <a href="{{ route('admin.profiles.index') }}" class="{{ $navLink(request()->routeIs('admin.profiles.*')) }}">
                     Profiles
                 </a>
-                <a href="{{ route('admin.packages.index') }}" class="{{ $navLink(request()->routeIs('admin.packages.*')) }}">
-                    Packages
-                </a>
-                <a href="{{ route('admin.orders.index') }}" class="{{ $navLink(request()->routeIs('admin.orders.*')) }}">
-                    Orders
-                </a>
-                <a href="{{ route('admin.nfc-cards.production-queue') }}" class="{{ $navLink(request()->routeIs('admin.nfc-cards.*')) }}">
-                    Production Queue
-                </a>
-                <a href="{{ route('admin.inventory.cards.index') }}" class="{{ $navLink(request()->routeIs('admin.inventory.*')) }}">
-                    Inventory
-                </a>
+                <x-admin.nav-group label="Sales" :active="$cardSalesActive">
+                    <a href="{{ route('admin.orders.index') }}" class="{{ $navLink(request()->routeIs('admin.orders.*')) }}">
+                        Orders
+                    </a>
+                    <a href="{{ route('admin.packages.index') }}" class="{{ $navLink(request()->routeIs('admin.packages.*')) }}">
+                        Packages
+                    </a>
+                </x-admin.nav-group>
+                <x-admin.nav-group label="Operations" :active="$cardOperationsActive">
+                    <a href="{{ route('admin.nfc-cards.production-queue') }}" class="{{ $navLink(request()->routeIs('admin.nfc-cards.*')) }}">
+                        Production Queue
+                    </a>
+                    <a href="{{ route('admin.inventory.cards.index') }}" class="{{ $navLink(request()->routeIs('admin.inventory.*')) }}">
+                        Inventory
+                    </a>
+                </x-admin.nav-group>
             </div>
 
             <div class="admin-nav-section">
                 <p class="admin-nav-section-label">Platform</p>
-                <div x-data="{ open: {{ $usersActive ? 'true' : 'false' }} }">
-                    <button @click="open = !open" class="admin-nav-link flex w-full items-center justify-between {{ $usersActive ? 'admin-nav-link-active' : '' }}">
-                        Users
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
-                    <div x-show="open" x-collapse class="ml-3 mt-1 space-y-1 border-l border-gray-200 pl-3 dark:border-neutral-800">
-                        <a href="{{ route('admin.admins.index') }}" class="{{ $navLink(request()->routeIs('admin.admins.*')) }}">
-                            Admins
-                        </a>
-                        <a href="{{ route('admin.clients.index') }}" class="{{ $navLink(request()->routeIs('admin.clients.*')) }}">
-                            Clients
-                        </a>
-                    </div>
-                </div>
-                <a href="{{ route('admin.transactions.index') }}" class="{{ $navLink(request()->routeIs('admin.transactions.*')) }}">
-                    Transactions
-                </a>
-                <a href="{{ route('admin.sms.index') }}" class="{{ $navLink(request()->routeIs('admin.sms.*')) }}">
-                    SMS
-                </a>
+                <x-admin.nav-group label="Users" :active="$usersActive">
+                    <a href="{{ route('admin.admins.index') }}" class="{{ $navLink($adminsActive) }}">
+                        Admins
+                    </a>
+                    <a href="{{ route('admin.clients.index') }}" class="{{ $navLink($clientsActive) }}">
+                        Clients
+                    </a>
+                </x-admin.nav-group>
+                <x-admin.nav-group label="Payments & SMS" :active="$activityActive">
+                    <a href="{{ route('admin.transactions.index') }}" class="{{ $navLink(request()->routeIs('admin.transactions.*')) }}">
+                        Transactions
+                    </a>
+                    <a href="{{ route('admin.sms.index') }}" class="{{ $navLink(request()->routeIs('admin.sms.*')) }}">
+                        SMS
+                    </a>
+                </x-admin.nav-group>
                 <a href="{{ route('admin.settings.index') }}" class="{{ $navLink(request()->routeIs('admin.settings.*')) }}">
                     Settings
                 </a>

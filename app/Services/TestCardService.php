@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\AdminTestCardRequestedMail;
 use App\Models\Guest;
 use App\Models\SampleInvitation;
 use App\Models\SmsLog;
@@ -23,6 +24,7 @@ class TestCardService
         protected GuestQrCodeService $qrCodeService,
         protected PhoneNumberService $phones,
         protected TwilioWhatsAppService $twilio,
+        protected AdminNotifier $admins,
     ) {}
 
     /**
@@ -114,6 +116,7 @@ class TestCardService
 
         if ($result['ok'] && isset($result['row'], $result['guest'])) {
             $this->dispatchWhatsApp($result['row'], $result['guest']);
+            $this->admins->send(new AdminTestCardRequestedMail($result['row']->fresh(['sampleInvitation.event'])));
         }
 
         return $this->result($result['ok'], $result['code'], $result['message']);

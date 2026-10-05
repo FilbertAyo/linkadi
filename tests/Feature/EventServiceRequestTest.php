@@ -22,9 +22,11 @@ class EventServiceRequestTest extends TestCase
         Role::firstOrCreate(['name' => 'client', 'guard_name' => 'web']);
     }
 
-    public function test_package_request_is_stored_and_emailed_to_info(): void
+    public function test_package_request_is_stored_and_emailed_to_info_and_admins(): void
     {
         Mail::fake();
+
+        User::factory()->create(['email' => 'boss@example.com'])->assignRole('admin');
 
         $this->postJson(route('package-request.store'), [
             'name' => 'Amina Guest',
@@ -46,6 +48,7 @@ class EventServiceRequestTest extends TestCase
             return $mail->serviceRequest->name === 'Amina Guest'
                 && $mail->serviceRequest->package_name === 'Standard'
                 && $mail->hasTo(config('mail.admin_order_notification_email'))
+                && $mail->hasTo('boss@example.com')
                 && $mail->hasReplyTo('amina@example.com')
                 && $mail->assertHasSubject('Event package request [Standard]')
                 && $mail->assertSeeInHtml('255712345678')

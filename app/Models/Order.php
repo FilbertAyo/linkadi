@@ -97,6 +97,19 @@ class Order extends Model
         return $this->belongsTo(Profile::class);
     }
 
+    /**
+     * Renewal orders never ship anything, so they have no shipping address.
+     */
+    public function isRenewal(): bool
+    {
+        return blank($this->shipping_address);
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->isRenewal() ? 'Renewal' : 'NFC card';
+    }
+
     public function inventoryCardUsages(): HasMany
     {
         return $this->hasMany(InventoryCardUsage::class);

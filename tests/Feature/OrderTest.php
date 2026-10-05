@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
@@ -235,13 +236,15 @@ class OrderTest extends TestCase
         $response->assertSessionHasErrors(['quantity']);
     }
 
-    public function test_admin_order_notification_is_sent_to_linkadi_info_email(): void
+    public function test_admin_order_notification_is_sent_to_info_and_admins(): void
     {
         Mail::fake();
 
         config()->set('mail.admin_order_notification_email', 'info@linkadi.co.tz');
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        User::factory()->create(['email' => 'boss@example.com'])->assignRole('admin');
 
-        $user = User::factory()->create();
+        $user = $this->withVerifiedPhone(User::factory()->create());
 
         $profile = $user->profiles()->create([
             'slug' => 'profile-' . Str::random(12),
@@ -252,6 +255,7 @@ class OrderTest extends TestCase
         ]);
 
         $this->actingAs($user)->post('/dashboard/cards/order', [
+            'submission_token' => (string) Str::uuid(),
             'package_id' => $package->id,
             'quantity' => 1,
             'subscription_years' => 1,
@@ -265,7 +269,10 @@ class OrderTest extends TestCase
             'notes' => 'Test notes',
         ])->assertRedirect();
 
-        Mail::assertSent(AdminOrderPlacedMail::class, 'info@linkadi.co.tz');
+        Mail::assertSent(AdminOrderPlacedMail::class, 1);
+        Mail::assertSent(AdminOrderPlacedMail::class, fn (AdminOrderPlacedMail $mail) => $mail->hasTo('info@linkadi.co.tz')
+            && $mail->hasTo('boss@example.com')
+            && $mail->assertHasSubject('New NFC card order #'.$mail->order->id.' - '.$mail->order->user->name));
     }
 }
 

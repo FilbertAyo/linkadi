@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EventStatus;
+use App\Mail\AdminTestCardRequestedMail;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Rsvp;
@@ -17,6 +18,7 @@ use App\Support\SalesWhatsApp;
 use Database\Seeders\SampleWeddingInvitationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -115,6 +117,26 @@ class TestCardRequestTest extends TestCase
         ]);
         $this->assertSame(2, $event->guests()->count());
         $this->assertSame('Honoured Guest', $this->sample->fresh()->sampleGuest()?->full_name);
+    }
+
+    public function test_sent_test_card_emails_admins_once(): void
+    {
+        $this->fakeBeemSuccess();
+        Mail::fake();
+
+        $this->admin->forceFill(['email' => 'boss@example.com'])->save();
+
+        $payload = ['name' => 'Amina Guest', 'phone' => '0712345678'];
+
+        $this->postJson(route('test-card.store'), $payload)->assertOk();
+        $this->postJson(route('test-card.store'), $payload)->assertStatus(422);
+
+        Mail::assertSent(AdminTestCardRequestedMail::class, 1);
+        Mail::assertSent(AdminTestCardRequestedMail::class, fn (AdminTestCardRequestedMail $mail) => $mail->hasTo('boss@example.com')
+            && $mail->hasTo(config('mail.admin_order_notification_email'))
+            && $mail->assertSeeInHtml('Amina Guest')
+            && $mail->assertSeeInHtml('255712345678')
+            && $mail->assertSeeInHtml('SMS'));
     }
 
     public function test_sent_test_card_counts_in_homepage_invitations_stat(): void

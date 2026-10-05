@@ -51,7 +51,7 @@ return [
         ],
 
         'info' => [
-            'transport' => 'smtp',
+            'transport' => env('MAIL_INFO_TRANSPORT', 'smtp'),
             'host' => env('MAIL_INFO_HOST', env('MAIL_HOST', '127.0.0.1')),
             'port' => env('MAIL_INFO_PORT', 465),
             'encryption' => env('MAIL_INFO_ENCRYPTION', 'ssl'),

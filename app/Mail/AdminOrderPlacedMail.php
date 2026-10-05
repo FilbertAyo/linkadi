@@ -20,7 +20,7 @@ class AdminOrderPlacedMail extends Mailable
     public function __construct(
         public Order $order
     ) {
-        $this->order->load(['user', 'package', 'nfcCards']);
+        $this->order->loadMissing(['user', 'package', 'nfcCards']);
     }
 
     /**
@@ -28,10 +28,13 @@ class AdminOrderPlacedMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $user = $this->order->user;
+        $customer = $user?->name ?: $user?->phone ?: $user?->email ?: 'Customer';
+
         return new Envelope(
             from: new Address(config('mail.from_info.address'), config('mail.from_info.name')),
             replyTo: [new Address(config('mail.from_info.address'), config('mail.from_info.name'))],
-            subject: 'New NFC Card Order #' . $this->order->id . ' - ' . $this->order->user->name,
+            subject: 'New '.$this->order->typeLabel().' order #'.$this->order->id.' - '.$customer,
         );
     }
 

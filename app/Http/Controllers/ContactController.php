@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\ContactService;
 use App\Mail\ContactMessageMail;
+use App\Services\AdminNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class ContactController extends Controller
@@ -22,7 +22,7 @@ class ContactController extends Controller
     /**
      * Handle contact form submission from the landing page.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminNotifier $admins): RedirectResponse
     {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
@@ -30,15 +30,11 @@ class ContactController extends Controller
             'message' => ['required', 'string', 'max:5000'],
         ]);
 
-        $adminEmail = config('mail.admin_order_notification_email', 'info@linkadi.co.tz');
-
-        Mail::mailer('info')
-            ->to($adminEmail)
-            ->send(new ContactMessageMail(
-                email: $validated['email'],
-                service: ContactService::from($validated['service']),
-                messageBody: $validated['message'],
-            ));
+        $admins->send(new ContactMessageMail(
+            email: $validated['email'],
+            service: ContactService::from($validated['service']),
+            messageBody: $validated['message'],
+        ));
 
         return redirect()
             ->route('contact')

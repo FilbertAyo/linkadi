@@ -2,14 +2,13 @@
 
 namespace App\Providers;
 
-use App\Listeners\SendWelcomeEmail;
 use App\Models\Event as EventModel;
+use App\Models\Order;
 use App\Models\Profile;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Observers\OrderObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -42,11 +41,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by(($request->user()?->id ?? $request->ip()).':'.$eventId);
         });
 
-        // Register event listeners
-        Event::listen(
-            Registered::class,
-            SendWelcomeEmail::class,
-        );
+        // Listeners in app/Listeners are auto-discovered; registering them here
+        // as well makes them run twice.
+
+        Order::observe(OrderObserver::class);
 
         // Auto-create primary profile when user is created
         User::created(function (User $user) {
