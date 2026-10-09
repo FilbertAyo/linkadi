@@ -18,7 +18,7 @@ class OtpService
 {
     public function __construct(
         protected PhoneNumberService $phones,
-        protected BeemSmsService $beem,
+        protected SmsGateway $sms,
     ) {}
 
     /**
@@ -32,7 +32,7 @@ class OtpService
             return ['ok' => false, 'challenge' => null, 'error' => 'Enter a valid phone number.', 'silent' => false];
         }
 
-        if (! $this->beem->isConfigured()) {
+        if (! $this->sms->isConfigured()) {
             return ['ok' => false, 'challenge' => null, 'error' => 'Unable to send a verification code right now. Please try again later.', 'silent' => false];
         }
 
@@ -89,7 +89,7 @@ class OtpService
             (string) config('otp.sms_template'),
         );
 
-        $result = $this->beem->sendSms($challenge->phone, $message, [
+        $result = $this->sms->sendSms($challenge->phone, $message, [
             'context_type' => OtpChallenge::class,
             'context_id' => $challenge->id,
             'user_id' => $challenge->user_id,

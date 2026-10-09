@@ -233,7 +233,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])
         ->name('transactions.index');
 
-    // Beem SMS balance & usage analytics (sending into events wired later)
+    // SMS balances and usage. Sends use Beem until its credits reach zero, then SOSCOM.
     Route::get('sms', [App\Http\Controllers\Admin\SmsController::class, 'index'])
         ->name('sms.index');
 

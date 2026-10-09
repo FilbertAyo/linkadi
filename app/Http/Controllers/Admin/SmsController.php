@@ -6,16 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\BeemSmsService;
+use App\Services\SmsGateway;
+use App\Services\SoscomSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class SmsController extends Controller
 {
-    public function index(Request $request, BeemSmsService $beem)
+    public function index(Request $request, BeemSmsService $beem, SoscomSmsService $soscom, SmsGateway $gateway)
     {
-        $user = Auth::user();
-        abort_unless($user instanceof User && $user->isPlatformStaff(), 403);
+        $this->authorizeStaff();
 
         $accountInfo = $beem->getSmsAccountInfo();
         $remainingCredits = $beem->getSmsBalance();
@@ -89,7 +90,11 @@ class SmsController extends Controller
 
         return view('admin.sms.index', [
             'configured' => $beem->isConfigured(),
+            'soscomConfigured' => $soscom->isConfigured(),
             'senderId' => config('beem.sender_id'),
+            'soscomSenderId' => $soscom->senderId(),
+            'soscomBalance' => $soscom->getSmsBalance(),
+            'activeProvider' => $gateway->activeProvider(),
             'accountInfo' => $accountInfo,
             'analytics' => $analytics,
             'dailySeries' => $dailySeries,
@@ -98,5 +103,11 @@ class SmsController extends Controller
             'filters' => $request->only(['status', 'search']),
             'maxDaily' => max(1, (int) $dailySeries->max('total')),
         ]);
+    }
+
+    protected function authorizeStaff(): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && $user->isPlatformStaff(), 403);
     }
 }

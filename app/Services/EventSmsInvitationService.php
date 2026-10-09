@@ -14,7 +14,7 @@ class EventSmsInvitationService
     public function __construct(
         protected EventInvitationService $invitationService,
         protected GuestQrCodeService $qrCodeService,
-        protected BeemSmsService $beem,
+        protected SmsGateway $sms,
     ) {}
 
     public function hasBeenSent(Guest $guest): bool
@@ -42,7 +42,7 @@ class EventSmsInvitationService
         );
         $message = $this->invitationService->buildSmsMessage($guest, $url, $template);
         $length = mb_strlen($message);
-        $normalizedPhone = $guest->phone ? $this->beem->normalizePhone($guest->phone) : null;
+        $normalizedPhone = $guest->phone ? $this->sms->normalizePhone($guest->phone) : null;
         $latest = $guest->invitations()->where('channel', 'sms')->latest()->first();
         $urlWarning = $this->invitationService->localSmsUrlError($url);
 
@@ -149,7 +149,7 @@ class EventSmsInvitationService
      */
     public function sendTest(Event $event, string $phone, ?Guest $guest, ?string $template, ?int $userId): array
     {
-        $normalized = $this->beem->normalizePhone($phone);
+        $normalized = $this->sms->normalizePhone($phone);
         if ($normalized === null) {
             return ['ok' => false, 'error' => 'Invalid phone number.', 'message' => null];
         }
@@ -186,7 +186,7 @@ class EventSmsInvitationService
             return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'message' => $message];
         }
 
-        $result = $this->beem->sendSms($normalized, $message, [
+        $result = $this->sms->sendSms($normalized, $message, [
             'event_id' => $event->id,
             'user_id' => $userId,
             'context_type' => Event::class,
@@ -225,10 +225,10 @@ class EventSmsInvitationService
      */
     protected function sendToGuestLocked(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId): array
     {
-        if (! $this->beem->isConfigured()) {
+        if (! $this->sms->isConfigured()) {
             return [
                 'status' => 'failed',
-                'reason' => 'Beem credentials missing.',
+                'reason' => 'SMS is not configured.',
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -241,7 +241,7 @@ class EventSmsInvitationService
             ];
         }
 
-        $phone = $guest->phone ? $this->beem->normalizePhone($guest->phone) : null;
+        $phone = $guest->phone ? $this->sms->normalizePhone($guest->phone) : null;
         if ($phone === null) {
             return [
                 'status' => 'skipped',
@@ -284,7 +284,7 @@ class EventSmsInvitationService
             ];
         }
 
-        $result = $this->beem->sendSms($phone, $message, [
+        $result = $this->sms->sendSms($phone, $message, [
             'context_type' => Guest::class,
             'context_id' => $guest->id,
             'event_id' => $event->id,
@@ -294,7 +294,7 @@ class EventSmsInvitationService
         if (! $result['ok']) {
             return [
                 'status' => 'failed',
-                'reason' => $result['error'] ?? 'Beem SMS failed.',
+                'reason' => $result['error'] ?? 'SMS failed.',
                 'guest_id' => $guest->uuid,
                 'phone' => $phone,
             ];

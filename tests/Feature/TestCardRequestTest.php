@@ -242,6 +242,9 @@ class TestCardRequestTest extends TestCase
     public function test_failed_sms_allows_retry(): void
     {
         Http::fake([
+            'https://apisms.beem.africa/public/v1/vendors/balance' => Http::response([
+                'data' => ['credit_balance' => 10],
+            ], 200),
             'https://apisms.beem.africa/v1/send' => Http::sequence()
                 ->push(['message' => 'Insufficient credit'], 500)
                 ->push(['successful' => true, 'request_id' => 'req-123'], 200),

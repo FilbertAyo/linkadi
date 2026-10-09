@@ -2,7 +2,7 @@
     <div class="space-y-6">
         <x-admin.page-header
             title="SMS"
-            subtitle="Beem Africa credit balance, usage, and delivery logs. Event invitation sending will be wired later."
+            subtitle="Beem is used while credits remain. SOSCOM takes over when the Beem balance is zero."
         >
             <x-slot:actions>
                 <a
@@ -20,14 +20,36 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="landing-card border-emerald-200 p-5 dark:border-emerald-900/50">
-                <p class="text-xs font-medium text-emerald-800 dark:text-emerald-400">Remaining credits</p>
-                <p class="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+        @if(! $soscomConfigured)
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                SOSCOM is not set. Add <code class="text-xs">SOSCOM_API_KEY</code> to your <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
+                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">Beem credits</p>
+                <p class="mt-2 text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {{ $analytics['remaining'] === null ? '—' : number_format($analytics['remaining']) }}
                 </p>
-                <p class="mt-1 text-xs text-gray-400">From Beem account · sender {{ $senderId }}</p>
+                <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Sender {{ $senderId }}</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {{ $activeProvider === 'beem' ? 'Sending now' : 'Paused. Credits are finished.' }}
+                </p>
             </div>
+            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
+                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">SOSCOM credits</p>
+                <p class="mt-2 text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {{ $soscomBalance === null ? '—' : number_format($soscomBalance) }}
+                </p>
+                <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Sender {{ $soscomSenderId }}</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {{ $activeProvider === 'soscom' ? 'Sending now' : 'Starts when Beem credits reach zero' }}
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="landing-card p-5">
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">SMS sent (app)</p>
                 <p class="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{ number_format($analytics['used_total']) }}</p>
@@ -128,6 +150,7 @@
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Phone</th>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Message</th>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Provider</th>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Segments</th>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Context</th>
                         </tr>
@@ -151,6 +174,7 @@
                                         <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">Pending</span>
                                     @endif
                                 </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{{ $log->provider ?: '—' }}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-gray-600 dark:text-gray-300">{{ $log->segments }}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
                                     {{ $log->context_type ? class_basename($log->context_type) : '—' }}
@@ -158,7 +182,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                                <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                                     No SMS logged yet. Usage will appear here once sending is integrated.
                                 </td>
                             </tr>

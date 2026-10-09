@@ -18,7 +18,7 @@ class TestCardService
     public const WHATSAPP_TEMPLATE = 'event_invite_v1';
 
     public function __construct(
-        protected BeemSmsService $beem,
+        protected SmsGateway $sms,
         protected EventInvitationService $invitationService,
         protected EventWhatsAppInvitationService $whatsappInvites,
         protected GuestQrCodeService $qrCodeService,
@@ -32,7 +32,7 @@ class TestCardService
      */
     public function request(string $name, string $phone, ?string $ipAddress = null, string $slug = SampleInvitation::SLUG_WEDDING): array
     {
-        $normalized = $this->beem->normalizePhone($phone);
+        $normalized = $this->sms->normalizePhone($phone);
 
         if ($normalized === null) {
             return $this->result(false, 'invalid_phone', 'Use a 10-digit number starting with 06 or 07.');
@@ -249,7 +249,7 @@ class TestCardService
             return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'log' => null, 'url' => null];
         }
 
-        $result = $this->beem->sendSms($normalizedPhone, $message, [
+        $result = $this->sms->sendSms($normalizedPhone, $message, [
             'event_id' => $event->id,
             'context_type' => TestCardRequest::class,
             'context_id' => $request->id,
