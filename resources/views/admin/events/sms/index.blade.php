@@ -1,7 +1,7 @@
 <x-event-workspace-layout>
     <div class="pt-6" x-data="eventSmsPanel(@js([
         'template' => $template,
-        'maxLength' => $maxLength,
+        'templateCredits' => $templateCredits['credits'],
         'batchSize' => $batchSize,
         'pendingCount' => $stats['pending'],
         'configured' => $configured,
@@ -15,7 +15,7 @@
 
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">SMS invitations</h1>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Send Beem SMS with the invite link and guest code. Already-sent guests are skipped unless you resend.</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Send SMS with the invite link and guest code. Already-sent guests are skipped unless you resend.</p>
         </div>
 
         @if(! $configured)
@@ -69,7 +69,7 @@
             <div class="space-y-4">
                 <div class="landing-card p-4">
                     <h2 class="mb-2 font-semibold text-gray-900 dark:text-white">Message template</h2>
-                    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">Max {{ $maxLength }} characters after names, link, and code are filled in. <code class="text-[11px]">{link}</code> and <code class="text-[11px]">{guest_code}</code> are required.</p>
+                    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">Credits per message depend on length. Up to 160 characters is 1 credit, each extra 153 is 1 more. <code class="text-[11px]">{link}</code> and <code class="text-[11px]">{guest_code}</code> are required.</p>
                     <form method="POST" action="{{ route('admin.events.sms.template', $event) }}">
                         @csrf
                         <textarea name="template" x-model="template" rows="5" maxlength="{{ $maxLength }}"
@@ -80,7 +80,14 @@
                                 <button type="button" @click="insertTag('{{ $tag }}')" class="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-200 dark:bg-neutral-800 dark:text-gray-300">{{ $tag }}</button>
                             @endforeach
                         </div>
-                        <button type="submit" class="rounded-lg bg-gray-800 px-4 py-2 text-sm text-white hover:bg-gray-900">Save template</button>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="submit" class="rounded-lg bg-gray-800 px-4 py-2 text-sm text-white hover:bg-gray-900">Save template</button>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                Saved template: about
+                                <span class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ $templateCredits['credits'] }}</span>
+                                {{ \Illuminate\Support\Str::plural('credit', $templateCredits['credits']) }} per guest
+                            </p>
+                        </div>
                     </form>
                 </div>
 
@@ -189,16 +196,19 @@
                         <div x-show="selectedGuestId && !loading && !hasPhone" x-cloak class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                             This guest has no valid Tanzania phone number (use 07… or 255…).
                         </div>
-                        <div x-show="tooLong" x-cloak class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                            Message is over {{ $maxLength }} characters. Shorten the template before sending.
+                        <div x-show="selectedGuestId && !loading && credits > 1" x-cloak class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                            This message uses <span class="font-semibold" x-text="credits"></span> credits per guest.
+                            <span x-show="encoding === 'unicode'">Special characters detected. Uses 70 characters per credit.</span>
                         </div>
                     </div>
 
                     <div class="space-y-3 border-t border-gray-100 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-gray-500">Characters</span>
-                            <span class="tabular-nums font-medium" :class="tooLong ? 'text-red-600' : 'text-gray-700 dark:text-gray-300'">
-                                <span x-text="charCount"></span>/{{ $maxLength }}
+                            <span class="text-gray-500">Length</span>
+                            <span class="tabular-nums font-medium" :class="credits > 1 ? 'text-amber-700 dark:text-amber-300' : 'text-gray-700 dark:text-gray-300'">
+                                <span x-text="charCount"></span> characters ·
+                                <span x-text="credits"></span>
+                                <span x-text="credits === 1 ? 'credit' : 'credits'"></span>
                             </span>
                         </div>
 
@@ -271,7 +281,9 @@
             previewMessage: '',
             previewUrl: '',
             charCount: 0,
-            tooLong: false,
+            credits: 1,
+            encoding: 'gsm',
+            templateCredits: config.templateCredits || 1,
             hasPhone: false,
             hasSent: false,
             lastSent: '',
@@ -289,7 +301,7 @@
             batch: { sent: 0, skipped: 0, failed: 0, remaining: null, error: '' },
 
             get canSend() {
-                return this.configured && this.selectedGuestId && this.hasPhone && !this.tooLong && !this.sending && this.previewMessage;
+                return this.configured && this.selectedGuestId && this.hasPhone && !this.sending && this.previewMessage;
             },
 
             batchPercent() {
@@ -319,7 +331,9 @@
                     this.previewMessage = data.message;
                     this.previewUrl = data.invitation_url;
                     this.charCount = data.length || 0;
-                    this.tooLong = !!data.too_long;
+                    this.credits = data.credits || 1;
+                    this.encoding = data.encoding || 'gsm';
+                    this.templateCredits = this.credits;
                     this.hasPhone = !!data.has_phone;
                     this.hasSent = !!data.has_sent;
                     this.lastSent = data.last_sent || '';
@@ -332,7 +346,6 @@
             },
 
             insertTag(tag) {
-                if ((this.template || '').length + tag.length > config.maxLength) return;
                 this.template += tag;
                 this.refreshPreview();
             },
@@ -372,7 +385,14 @@
 
             async sendAllPending(resume) {
                 if (!this.configured || this.batchRunning) return;
-                if (!resume && !confirm('Send SMS to all guests who have a phone and have not received one yet?')) return;
+                if (!resume) {
+                    const perGuest = this.templateCredits;
+                    const total = perGuest * this.pendingCount;
+                    const unit = perGuest === 1 ? 'credit' : 'credits';
+                    const prompt = 'Send SMS to ' + this.pendingCount + ' guests who have not received one yet?\n\n'
+                        + 'About ' + perGuest + ' ' + unit + ' per guest, about ' + total + ' credits in total.';
+                    if (!confirm(prompt)) return;
+                }
                 this.batchRunning = true;
                 this.batch.error = '';
                 if (!resume) {

@@ -245,10 +245,6 @@ class TestCardService
         $template = $event->sms_template ?: SampleInvitation::DEFAULT_SMS_TEMPLATE;
         $message = $this->invitationService->buildSmsMessage($recipient, $invitationUrl, $template, requireGuestCode: false);
 
-        if (mb_strlen($message) > EventInvitationService::SMS_MAX_LENGTH) {
-            return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'log' => null, 'url' => null];
-        }
-
         $result = $this->sms->sendSms($normalizedPhone, $message, [
             'event_id' => $event->id,
             'context_type' => TestCardRequest::class,

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 
 class EventInvitationService
 {
-    public const SMS_MAX_LENGTH = 160;
+    public const SMS_TEMPLATE_MAX_LENGTH = 1000;
 
     public function buildShortUrl(Guest $guest, string $inviteCode): string
     {

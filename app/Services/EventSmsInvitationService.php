@@ -15,6 +15,7 @@ class EventSmsInvitationService
         protected EventInvitationService $invitationService,
         protected GuestQrCodeService $qrCodeService,
         protected SmsGateway $sms,
+        protected SmsSegmentCalculator $segments,
     ) {}
 
     public function hasBeenSent(Guest $guest): bool
@@ -41,7 +42,7 @@ class EventSmsInvitationService
             $template ?? $event->sms_template ?: $this->invitationService->defaultSmsTemplate()
         );
         $message = $this->invitationService->buildSmsMessage($guest, $url, $template);
-        $length = mb_strlen($message);
+        $count = $this->segments->calculate($message);
         $normalizedPhone = $guest->phone ? $this->sms->normalizePhone($guest->phone) : null;
         $latest = $guest->invitations()->where('channel', 'sms')->latest()->first();
         $urlWarning = $this->invitationService->localSmsUrlError($url);
@@ -55,9 +56,9 @@ class EventSmsInvitationService
             ],
             'invitation_url' => $url,
             'message' => $message,
-            'length' => $length,
-            'max_length' => EventInvitationService::SMS_MAX_LENGTH,
-            'too_long' => $length > EventInvitationService::SMS_MAX_LENGTH,
+            'length' => $count['characters'],
+            'credits' => $count['credits'],
+            'encoding' => $count['encoding'],
             'has_phone' => $normalizedPhone !== null,
             'normalized_phone' => $normalizedPhone,
             'has_sent' => $this->hasBeenSent($guest),
@@ -182,10 +183,6 @@ class EventSmsInvitationService
             return ['ok' => false, 'error' => $urlError, 'message' => $message];
         }
 
-        if (mb_strlen($message) > EventInvitationService::SMS_MAX_LENGTH) {
-            return ['ok' => false, 'error' => 'Message exceeds 160 characters.', 'message' => $message];
-        }
-
         $result = $this->sms->sendSms($normalized, $message, [
             'event_id' => $event->id,
             'user_id' => $userId,
@@ -200,7 +197,17 @@ class EventSmsInvitationService
         ];
     }
 
-    public function renderedLengthForTemplate(Event $event, string $template): int
+    /**
+     * Estimated credits per guest, rendered with the first guest (or a placeholder guest).
+     *
+     * @return array{characters: int, credits: int, encoding: string}
+     */
+    public function creditsForTemplate(Event $event, string $template): array
+    {
+        return $this->segments->calculate($this->renderTemplateSample($event, $template));
+    }
+
+    protected function renderTemplateSample(Event $event, string $template): string
     {
         $guest = $event->guests()->first();
         $url = $this->invitationService->buildSmsShortUrl(
@@ -217,7 +224,7 @@ class EventSmsInvitationService
             $guest->loadMissing('event');
         }
 
-        return mb_strlen($this->invitationService->buildSmsMessage($guest, $url, $template));
+        return $this->invitationService->buildSmsMessage($guest, $url, $template);
     }
 
     /**
@@ -273,16 +280,6 @@ class EventSmsInvitationService
         }
 
         $message = $this->invitationService->buildSmsMessage($guest, $url, $template);
-        $length = mb_strlen($message);
-
-        if ($length > EventInvitationService::SMS_MAX_LENGTH) {
-            return [
-                'status' => 'failed',
-                'reason' => 'Message exceeds 160 characters.',
-                'guest_id' => $guest->uuid,
-                'length' => $length,
-            ];
-        }
 
         $result = $this->sms->sendSms($phone, $message, [
             'context_type' => Guest::class,

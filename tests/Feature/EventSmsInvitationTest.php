@@ -126,19 +126,42 @@ class EventSmsInvitationTest extends TestCase
         $this->assertNull($this->event->fresh()->sms_template);
     }
 
-    public function test_template_save_rejects_rendered_message_over_160_characters(): void
+    public function test_message_over_160_characters_is_saved_sent_and_shown_as_two_credits(): void
     {
-        $this->event->update(['title' => str_repeat('Celebration', 12)]);
+        $this->fakeBeemSuccess();
+        $this->event->update(['title' => str_repeat('Celebration', 8)]);
 
         $template = 'Habari {guest_name}, karibu {event_title}. {link} Code:{guest_code}';
-        $this->assertLessThanOrEqual(160, mb_strlen($template));
 
         $this->actingAs($this->admin)
             ->from(route('admin.events.sms.index', $this->event))
             ->post(route('admin.events.sms.template', $this->event), [
                 'template' => $template,
             ])
-            ->assertSessionHasErrors('template');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success');
+
+        $this->assertSame($template, $this->event->fresh()->sms_template);
+
+        $preview = $this->actingAs($this->admin)
+            ->getJson(route('admin.events.sms.preview', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJsonPath('credits', 2)
+            ->assertJsonPath('encoding', 'gsm');
+
+        $this->assertGreaterThan(160, $preview->json('length'));
+        $this->assertLessThanOrEqual(306, $preview->json('length'));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.sms.send', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertDatabaseHas('sms_logs', [
+            'context_id' => $this->guest->id,
+            'status' => SmsLog::STATUS_SENT,
+            'segments' => 2,
+        ]);
     }
 
     public function test_template_save_accepts_valid_short_template(): void
@@ -163,7 +186,8 @@ class EventSmsInvitationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('guest.guest_code', $this->guest->guest_code)
             ->assertJsonPath('has_sent', false)
-            ->assertJsonPath('too_long', false);
+            ->assertJsonPath('credits', 1)
+            ->assertJsonPath('encoding', 'gsm');
 
         $message = $this->actingAs($this->admin)
             ->getJson(route('admin.events.sms.preview', [$this->event, $this->guest]))

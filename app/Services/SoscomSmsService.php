@@ -10,7 +10,10 @@ use Illuminate\Support\Str;
 
 class SoscomSmsService
 {
-    public function __construct(protected PhoneNumberService $phones) {}
+    public function __construct(
+        protected PhoneNumberService $phones,
+        protected SmsSegmentCalculator $segments,
+    ) {}
 
     public function isConfigured(): bool
     {
@@ -132,7 +135,7 @@ class SoscomSmsService
             'status' => SmsLog::STATUS_PENDING,
             'provider' => 'soscom',
             'sender_id' => $senderId,
-            'segments' => $this->estimateSegments($message),
+            'segments' => $this->segments->credits($message),
             'context_type' => $meta['context_type'] ?? null,
             'context_id' => $meta['context_id'] ?? null,
             'event_id' => $meta['event_id'] ?? null,
@@ -301,16 +304,5 @@ class SoscomSmsService
     protected function url(string $path): string
     {
         return rtrim((string) config('soscom.base_url'), '/').$path;
-    }
-
-    protected function estimateSegments(string $message): int
-    {
-        $length = mb_strlen($message);
-
-        if ($length <= 160) {
-            return 1;
-        }
-
-        return (int) ceil($length / 153);
     }
 }

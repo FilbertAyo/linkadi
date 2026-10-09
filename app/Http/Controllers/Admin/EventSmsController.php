@@ -82,7 +82,8 @@ class EventSmsController extends Controller
             'template' => $template,
             'stats' => $stats,
             'configured' => $beem->isConfigured(),
-            'maxLength' => EventInvitationService::SMS_MAX_LENGTH,
+            'maxLength' => EventInvitationService::SMS_TEMPLATE_MAX_LENGTH,
+            'templateCredits' => $smsInvites->creditsForTemplate($event, $template),
             'batchSize' => EventSmsInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localSmsUrlError(),
         ]);
@@ -97,7 +98,7 @@ class EventSmsController extends Controller
         $this->authorize('sendEventSms', $event);
 
         $validated = $request->validate([
-            'template' => ['required', 'string', 'max:'.EventInvitationService::SMS_MAX_LENGTH],
+            'template' => ['required', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
         ]);
 
         $template = $validated['template'];
@@ -108,15 +109,11 @@ class EventSmsController extends Controller
                 ->withInput();
         }
 
-        if ($smsInvites->renderedLengthForTemplate($event, $template) > EventInvitationService::SMS_MAX_LENGTH) {
-            return back()
-                ->withErrors(['template' => 'Rendered message exceeds 160 characters. Shorten the template.'])
-                ->withInput();
-        }
-
         $event->update(['sms_template' => $template]);
 
-        return back()->with('success', 'SMS template saved.');
+        $credits = $smsInvites->creditsForTemplate($event, $template)['credits'];
+
+        return back()->with('success', 'SMS template saved. About '.$credits.' '.str('credit')->plural($credits).' per guest.');
     }
 
     public function preview(
@@ -146,7 +143,7 @@ class EventSmsController extends Controller
 
         $validated = $request->validate([
             'force' => ['sometimes', 'boolean'],
-            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_MAX_LENGTH],
+            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
         ]);
 
         $result = $smsInvites->sendToGuest(
@@ -173,7 +170,7 @@ class EventSmsController extends Controller
             'after_id' => ['sometimes', 'integer', 'min:0'],
             'guest_ids' => ['sometimes', 'array'],
             'guest_ids.*' => ['string'],
-            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_MAX_LENGTH],
+            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
         ]);
 
         $result = $smsInvites->sendBatch(
@@ -197,7 +194,7 @@ class EventSmsController extends Controller
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:20'],
             'guest_id' => ['nullable', 'string'],
-            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_MAX_LENGTH],
+            'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
         ]);
 
         $guest = null;

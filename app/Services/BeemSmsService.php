@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\Log;
 
 class BeemSmsService
 {
-    public function __construct(protected PhoneNumberService $phones) {}
+    public function __construct(
+        protected PhoneNumberService $phones,
+        protected SmsSegmentCalculator $segments,
+    ) {}
 
     /**
      * Whether Beem credentials are configured.
@@ -243,18 +246,9 @@ class BeemSmsService
         return $this->phones->toSms($phone);
     }
 
-    /**
-     * Rough GSM-7 segment estimate for analytics (160 / 153 chars).
-     */
     public function estimateSegments(string $message): int
     {
-        $length = mb_strlen($message);
-
-        if ($length <= 160) {
-            return 1;
-        }
-
-        return (int) ceil($length / 153);
+        return $this->segments->credits($message);
     }
 
     protected function localhostMessageError(string $message): ?string
