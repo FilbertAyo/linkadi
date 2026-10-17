@@ -12,7 +12,7 @@ use App\Services\EventInvitationService;
 use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use App\Services\GuestSharePosterService;
-use App\Services\TwilioWhatsAppService;
+use App\Services\WhatsAppGateway;
 use App\Support\EventWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +27,7 @@ class EventWhatsAppController extends Controller
         Event $event,
         EventInvitationService $invitationService,
         EventWhatsAppInvitationService $whatsappInvites,
-        TwilioWhatsAppService $twilio,
+        WhatsAppGateway $whatsapp,
     ): View {
         $this->authorize('manageGuests', $event);
 
@@ -86,8 +86,9 @@ class EventWhatsAppController extends Controller
             'templates' => $templates,
             'selectedTemplate' => $selectedTemplate,
             'stats' => $stats,
-            'configured' => $twilio->isConfigured(),
-            'usingSandbox' => $twilio->isSandboxFrom(),
+            'configured' => $whatsapp->isConfigured(),
+            'usingSandbox' => $whatsapp->isSandboxFrom(),
+            'provider' => $whatsapp->provider(),
             'batchSize' => EventWhatsAppInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localWhatsAppUrlError(),
             'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),

@@ -37,6 +37,7 @@ class EventWhatsAppApiTest extends TestCase
         Role::firstOrCreate(['name' => 'organizer', 'guard_name' => 'web']);
 
         config([
+            'whatsapp.provider' => 'twilio',
             'twilio.account_sid' => 'ACtestsid',
             'twilio.auth_token' => 'test-token',
             'twilio.api_base_url' => 'https://api.twilio.com',
@@ -46,6 +47,12 @@ class EventWhatsAppApiTest extends TestCase
             'twilio.whatsapp.status_callback' => 'https://www.linkadi.co.tz/webhooks/twilio/whatsapp/status',
             'twilio.whatsapp.inbound_reply_enabled' => false,
             'twilio.whatsapp.inbound_reply' => 'Asante, tumepokea ujumbe wako kwenye Linkadi.',
+            'whatsapp.meta.access_token' => 'meta-test-token',
+            'whatsapp.meta.phone_number_id' => '1301140976422994',
+            'whatsapp.meta.app_secret' => 'meta-app-secret',
+            'whatsapp.meta.webhook_verify_token' => 'meta-verify-token',
+            'whatsapp.meta.api_base_url' => 'https://graph.facebook.com',
+            'whatsapp.meta.api_version' => 'v21.0',
         ]);
 
         $this->admin = User::factory()->create();
@@ -453,6 +460,102 @@ class EventWhatsAppApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_meta_provider_sends_cloud_api_template(): void
+    {
+        config(['whatsapp.provider' => 'meta']);
+
+        Http::fake([
+            'graph.facebook.com/*' => Http::response([
+                'messages' => [['id' => 'wamid.TEST123']],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]))
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'context_id' => $this->guest->id,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'status' => WhatsAppMessage::STATUS_SENT,
+            'twilio_sid' => 'wamid.TEST123',
+        ]);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return str_contains($request->url(), '/1301140976422994/messages')
+                && ($data['type'] ?? null) === 'template'
+                && ($data['template']['name'] ?? null) === 'event_invite_v1'
+                && ($data['template']['language']['code'] ?? null) === 'sw'
+                && ($data['to'] ?? null) === '255700000001'
+                && collect($data['template']['components'] ?? [])->contains(
+                    fn ($component) => ($component['type'] ?? null) === 'header'
+                )
+                && collect($data['template']['components'] ?? [])->contains(
+                    fn ($component) => ($component['type'] ?? null) === 'button'
+                        && ($component['sub_type'] ?? null) === 'url'
+                );
+        });
+    }
+
+    public function test_meta_webhook_verify_returns_challenge(): void
+    {
+        $this->get(route('webhooks.meta.whatsapp.verify', [
+            'hub_mode' => 'subscribe',
+            'hub_verify_token' => 'meta-verify-token',
+            'hub_challenge' => '12345',
+        ]))->assertOk()->assertSee('12345');
+    }
+
+    public function test_meta_status_webhook_marks_failed_and_clears_invitation(): void
+    {
+        config(['whatsapp.provider' => 'meta']);
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'link_snapshot' => 'https://www.linkadi.co.tz/g/TESTCODE01',
+            'sent_by' => $this->admin->id,
+            'sent_at' => now(),
+        ]);
+
+        $log = WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'test',
+            'status' => WhatsAppMessage::STATUS_SENT,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'twilio_sid' => 'wamid.FAIL1',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $payload = [
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'changes' => [[
+                    'field' => 'messages',
+                    'value' => [
+                        'statuses' => [[
+                            'id' => 'wamid.FAIL1',
+                            'status' => 'failed',
+                            'errors' => [['code' => 131026, 'title' => 'Message undeliverable']],
+                        ]],
+                    ],
+                ]],
+            ]],
+        ];
+
+        $this->postMetaWebhook($payload)->assertOk();
+
+        $this->assertSame(WhatsAppMessage::STATUS_FAILED, $log->fresh()->status);
+        $this->assertSame('This number is not on WhatsApp.', $log->fresh()->error_message);
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
     /**
      * @param  array<string, string>  $params
      */
@@ -463,5 +566,27 @@ class EventWhatsAppApiTest extends TestCase
         return $this->call('POST', $url, $params, [], [], [
             'HTTP_X_TWILIO_SIGNATURE' => $signature,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    protected function postMetaWebhook(array $payload)
+    {
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $body, 'meta-app-secret');
+
+        return $this->call(
+            'POST',
+            route('webhooks.meta.whatsapp.handle'),
+            [],
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_HUB_SIGNATURE_256' => $signature,
+            ],
+            $body,
+        );
     }
 }

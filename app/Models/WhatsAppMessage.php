@@ -25,6 +25,10 @@ class WhatsAppMessage extends Model
 
     public const STATUS_RECEIVED = 'received';
 
+    public const PROVIDER_TWILIO = 'twilio';
+
+    public const PROVIDER_META = 'meta';
+
     protected $table = 'whatsapp_messages';
 
     /**
@@ -35,6 +39,7 @@ class WhatsAppMessage extends Model
         'phone',
         'body',
         'status',
+        'provider',
         'twilio_sid',
         'error_message',
         'payload',

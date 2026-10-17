@@ -16,7 +16,7 @@ class EventWhatsAppInvitationService
     public function __construct(
         protected EventInvitationService $invitationService,
         protected GuestQrCodeService $qrCodeService,
-        protected TwilioWhatsAppService $twilio,
+        protected WhatsAppGateway $whatsapp,
         protected GuestSharePosterService $posterService,
     ) {}
 
@@ -78,7 +78,7 @@ class EventWhatsAppInvitationService
         $message = $template
             ? $template->renderBody($variables)
             : $this->invitationService->buildWhatsAppMessage($guest, $url);
-        $normalizedPhone = $guest->phone ? $this->twilio->toWhatsAppAddress($guest->phone) : null;
+        $normalizedPhone = $guest->phone ? $this->whatsapp->toWhatsAppAddress($guest->phone) : null;
         $latest = $guest->invitations()->where('channel', 'whatsapp')->latest()->first();
         $latestMessage = WhatsAppMessage::query()
             ->outbound()
@@ -191,7 +191,7 @@ class EventWhatsAppInvitationService
      */
     public function sendTest(Event $event, string $phone, ?Guest $guest, ?int $templateId, ?int $userId): array
     {
-        $to = $this->twilio->toWhatsAppAddress($phone);
+        $to = $this->whatsapp->toWhatsAppAddress($phone);
         if ($to === null) {
             return ['ok' => false, 'error' => 'Invalid phone number.', 'message' => null];
         }
@@ -231,13 +231,14 @@ class EventWhatsAppInvitationService
             return ['ok' => false, 'error' => $urlError, 'message' => $message];
         }
 
-        $result = $this->twilio->send($to, $message, [
+        $result = $this->whatsapp->send($to, $message, [
             'event_id' => $event->id,
             'user_id' => $userId,
             'context_type' => Event::class,
             'context_id' => $event->id,
             'whatsapp_template_id' => $template->id,
         ], null, [
+            'template' => $template,
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
         ]);
@@ -254,10 +255,10 @@ class EventWhatsAppInvitationService
      */
     protected function sendToGuestLocked(Event $event, Guest $guest, ?int $templateId, bool $force, ?int $userId): array
     {
-        if (! $this->twilio->isConfigured()) {
+        if (! $this->whatsapp->isConfigured()) {
             return [
                 'status' => 'failed',
-                'reason' => 'Twilio credentials missing.',
+                'reason' => $this->whatsapp->missingCredentialsMessage(),
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -287,7 +288,7 @@ class EventWhatsAppInvitationService
             ];
         }
 
-        $phone = $guest->phone ? $this->twilio->toWhatsAppAddress($guest->phone) : null;
+        $phone = $guest->phone ? $this->whatsapp->toWhatsAppAddress($guest->phone) : null;
         if ($phone === null) {
             return [
                 'status' => 'skipped',
@@ -316,13 +317,14 @@ class EventWhatsAppInvitationService
         }
         $message = $template->renderBody($variables);
 
-        $result = $this->twilio->send($phone, $message, [
+        $result = $this->whatsapp->send($phone, $message, [
             'context_type' => Guest::class,
             'context_id' => $guest->id,
             'event_id' => $event->id,
             'user_id' => $userId,
             'whatsapp_template_id' => $template->id,
         ], null, [
+            'template' => $template,
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
         ]);
@@ -330,7 +332,7 @@ class EventWhatsAppInvitationService
         if (! $result['ok']) {
             return [
                 'status' => 'failed',
-                'reason' => $result['error'] ?? 'Twilio WhatsApp failed.',
+                'reason' => $result['error'] ?? 'WhatsApp delivery failed.',
                 'guest_id' => $guest->uuid,
                 'phone' => $phone,
             ];
@@ -437,7 +439,7 @@ class EventWhatsAppInvitationService
 
     public function sendBlockReason(Event $event, WhatsAppTemplate $template): ?string
     {
-        if (blank($template->content_sid)) {
+        if (! $this->whatsapp->usesMeta() && blank($template->content_sid)) {
             return 'This WhatsApp template needs a Twilio Content SID before it can be sent.';
         }
 

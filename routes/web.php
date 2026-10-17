@@ -184,6 +184,12 @@ Route::prefix('webhooks')->name('webhooks.')->group(function () {
     Route::post('/twilio/whatsapp/status', [App\Http\Controllers\Webhook\TwilioWhatsAppWebhookController::class, 'status'])
         ->middleware('throttle:60,1')
         ->name('twilio.whatsapp.status');
+    Route::get('/meta/whatsapp', [App\Http\Controllers\Webhook\MetaWhatsAppWebhookController::class, 'verify'])
+        ->middleware('throttle:60,1')
+        ->name('meta.whatsapp.verify');
+    Route::post('/meta/whatsapp', [App\Http\Controllers\Webhook\MetaWhatsAppWebhookController::class, 'handle'])
+        ->middleware('throttle:60,1')
+        ->name('meta.whatsapp.handle');
 });
 
 // Admin routes - protected with admin middleware and rate limiting

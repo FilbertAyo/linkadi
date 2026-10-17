@@ -15,12 +15,22 @@
 
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">WhatsApp Send Preview</h1>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Send invitations via Twilio WhatsApp. Open WhatsApp and Share poster stay available as a fallback.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                @if(($provider ?? 'twilio') === 'meta')
+                    Send invitations via Meta WhatsApp Cloud API. Open WhatsApp and Share poster stay available as a fallback.
+                @else
+                    Send invitations via Twilio WhatsApp. Open WhatsApp and Share poster stay available as a fallback.
+                @endif
+            </p>
         </div>
 
         @if(! $configured)
             <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                Twilio credentials are not set. Add <code class="text-xs">TWILIO_ACCOUNT_SID</code> and <code class="text-xs">TWILIO_AUTH_TOKEN</code> to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
+                @if(($provider ?? 'twilio') === 'meta')
+                    Meta WhatsApp credentials are not set. Add <code class="text-xs">META_WHATSAPP_ACCESS_TOKEN</code> and <code class="text-xs">META_WHATSAPP_PHONE_NUMBER_ID</code> to <code class="text-xs">.env</code>, set <code class="text-xs">WHATSAPP_PROVIDER=meta</code>, then run <code class="text-xs">php artisan config:clear</code>.
+                @else
+                    Twilio credentials are not set. Add <code class="text-xs">TWILIO_ACCOUNT_SID</code> and <code class="text-xs">TWILIO_AUTH_TOKEN</code> to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
+                @endif
             </div>
         @elseif($usingSandbox)
             <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">

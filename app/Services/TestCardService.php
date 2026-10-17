@@ -23,7 +23,7 @@ class TestCardService
         protected EventWhatsAppInvitationService $whatsappInvites,
         protected GuestQrCodeService $qrCodeService,
         protected PhoneNumberService $phones,
-        protected TwilioWhatsAppService $twilio,
+        protected WhatsAppGateway $whatsapp,
         protected AdminNotifier $admins,
     ) {}
 
@@ -194,7 +194,7 @@ class TestCardService
             return;
         }
 
-        if (! $this->twilio->isConfigured()) {
+        if (! $this->whatsapp->isConfigured()) {
             return;
         }
 
