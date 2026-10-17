@@ -92,8 +92,38 @@ class EventWhatsAppApiTest extends TestCase
             ->get(route('admin.events.whatsapp.index', $this->event))
             ->assertOk()
             ->assertSee('Send via WhatsApp')
-            ->assertDontSee('Send test')
-            ->assertSee('join afraid-but', false);
+            ->assertSee('Sending service')
+            ->assertSee('Meta Cloud API')
+            ->assertSee('Twilio')
+            ->assertDontSee('Send test');
+    }
+
+    public function test_admin_can_send_via_selected_meta_provider(): void
+    {
+        config(['whatsapp.provider' => 'twilio']);
+
+        Http::fake([
+            'graph.facebook.com/*' => Http::response([
+                'messages' => [['id' => 'wamid.SELECTMETA']],
+            ], 200),
+            'api.twilio.com/*' => Http::response(['sid' => 'SMshouldnot', 'status' => 'queued'], 201),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send', [$this->event, $this->guest]), [
+                'provider' => 'meta',
+            ])
+            ->assertOk()
+            ->assertJson(['status' => 'sent']);
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'context_id' => $this->guest->id,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'twilio_sid' => 'wamid.SELECTMETA',
+        ]);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'graph.facebook.com'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.twilio.com'));
     }
 
     public function test_first_send_records_invitation_and_whatsapp_message(): void

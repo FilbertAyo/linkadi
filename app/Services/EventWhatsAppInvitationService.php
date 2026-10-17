@@ -113,8 +113,14 @@ class EventWhatsAppInvitationService
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string}
      */
-    public function sendToGuest(Event $event, Guest $guest, ?int $templateId, bool $force, ?int $userId): array
-    {
+    public function sendToGuest(
+        Event $event,
+        Guest $guest,
+        ?int $templateId,
+        bool $force,
+        ?int $userId,
+        ?string $provider = null,
+    ): array {
         abort_unless($guest->event_id === $event->id, 404);
 
         $lock = Cache::lock('whatsapp-invite-guest:'.$guest->id, 30);
@@ -128,7 +134,7 @@ class EventWhatsAppInvitationService
         }
 
         try {
-            return $this->sendToGuestLocked($event, $guest, $templateId, $force, $userId);
+            return $this->sendToGuestLocked($event, $guest, $templateId, $force, $userId, $provider);
         } finally {
             $lock->release();
         }
@@ -146,6 +152,7 @@ class EventWhatsAppInvitationService
         int $afterId,
         ?int $userId,
         ?int $templateId,
+        ?string $provider = null,
     ): array {
         $limit = max(1, min($limit, 25));
 
@@ -161,7 +168,7 @@ class EventWhatsAppInvitationService
         $failed = 0;
 
         foreach ($guests as $guest) {
-            $row = $this->sendToGuest($event, $guest, $templateId, $force, $userId);
+            $row = $this->sendToGuest($event, $guest, $templateId, $force, $userId, $provider);
             $results[] = array_merge($row, ['name' => $guest->full_name]);
 
             match ($row['status']) {
@@ -189,8 +196,14 @@ class EventWhatsAppInvitationService
     /**
      * @return array{ok: bool, error: ?string, message: ?string}
      */
-    public function sendTest(Event $event, string $phone, ?Guest $guest, ?int $templateId, ?int $userId): array
-    {
+    public function sendTest(
+        Event $event,
+        string $phone,
+        ?Guest $guest,
+        ?int $templateId,
+        ?int $userId,
+        ?string $provider = null,
+    ): array {
         $to = $this->whatsapp->toWhatsAppAddress($phone);
         if ($to === null) {
             return ['ok' => false, 'error' => 'Invalid phone number.', 'message' => null];
@@ -206,7 +219,7 @@ class EventWhatsAppInvitationService
             return ['ok' => false, 'error' => 'Select an approved WhatsApp template first.', 'message' => null];
         }
 
-        if ($blocked = $this->sendBlockReason($event, $template)) {
+        if ($blocked = $this->sendBlockReason($event, $template, $provider)) {
             return ['ok' => false, 'error' => $blocked, 'message' => null];
         }
 
@@ -241,7 +254,7 @@ class EventWhatsAppInvitationService
             'template' => $template,
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
-        ]);
+        ], $provider);
 
         return [
             'ok' => $result['ok'],
@@ -253,12 +266,18 @@ class EventWhatsAppInvitationService
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string}
      */
-    protected function sendToGuestLocked(Event $event, Guest $guest, ?int $templateId, bool $force, ?int $userId): array
-    {
-        if (! $this->whatsapp->isConfigured()) {
+    protected function sendToGuestLocked(
+        Event $event,
+        Guest $guest,
+        ?int $templateId,
+        bool $force,
+        ?int $userId,
+        ?string $provider = null,
+    ): array {
+        if (! $this->whatsapp->isConfigured($provider)) {
             return [
                 'status' => 'failed',
-                'reason' => $this->whatsapp->missingCredentialsMessage(),
+                'reason' => $this->whatsapp->missingCredentialsMessage($provider),
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -272,7 +291,7 @@ class EventWhatsAppInvitationService
             ];
         }
 
-        if ($blocked = $this->sendBlockReason($event, $template)) {
+        if ($blocked = $this->sendBlockReason($event, $template, $provider)) {
             return [
                 'status' => 'failed',
                 'reason' => $blocked,
@@ -327,7 +346,7 @@ class EventWhatsAppInvitationService
             'template' => $template,
             'content_sid' => $template->content_sid,
             'content_variables' => $variables,
-        ]);
+        ], $provider);
 
         if (! $result['ok']) {
             return [
@@ -437,9 +456,9 @@ class EventWhatsAppInvitationService
         return mb_convert_case($formatted, MB_CASE_TITLE, 'UTF-8');
     }
 
-    public function sendBlockReason(Event $event, WhatsAppTemplate $template): ?string
+    public function sendBlockReason(Event $event, WhatsAppTemplate $template, ?string $provider = null): ?string
     {
-        if (! $this->whatsapp->usesMeta() && blank($template->content_sid)) {
+        if (! $this->whatsapp->usesMeta($provider) && blank($template->content_sid)) {
             return 'This WhatsApp template needs a Twilio Content SID before it can be sent.';
         }
 

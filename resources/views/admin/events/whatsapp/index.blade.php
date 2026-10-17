@@ -2,6 +2,8 @@
     <div class="pt-6" x-data="whatsappPreview(@js([
         'templateId' => $selectedTemplate?->id ? (string) $selectedTemplate->id : '',
         'configured' => $configured,
+        'provider' => $provider,
+        'providerOptions' => $providerOptions,
         'pendingCount' => $stats['pending'],
         'batchSize' => $batchSize,
         'previewUrl' => \App\Support\EventWorkspace::route('whatsapp.preview', [$event, '__GUEST__']),
@@ -16,27 +18,44 @@
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">WhatsApp Send Preview</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                @if(($provider ?? 'twilio') === 'meta')
-                    Send invitations via Meta WhatsApp Cloud API. Open WhatsApp and Share poster stay available as a fallback.
-                @else
-                    Send invitations via Twilio WhatsApp. Open WhatsApp and Share poster stay available as a fallback.
-                @endif
+                Choose Meta or Twilio below, then send. Open WhatsApp and Share poster stay available as a fallback.
+            </p>
+        </div>
+
+        <div class="mb-6 bg-white rounded-lg border p-4">
+            <h2 class="font-semibold text-gray-900 mb-2">Sending service</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <template x-for="option in providerOptions" :key="option.id">
+                    <label class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3"
+                        :class="provider === option.id ? 'border-brand-600 bg-brand-50' : 'border-gray-200 hover:bg-gray-50'">
+                        <input type="radio" name="whatsapp_provider" class="mt-1"
+                            :value="option.id"
+                            x-model="provider"
+                            :disabled="!option.configured">
+                        <span>
+                            <span class="block text-sm font-medium text-gray-900" x-text="option.label"></span>
+                            <span class="block text-xs text-gray-500" x-text="'From ' + option.from"></span>
+                            <span class="mt-1 block text-xs font-medium"
+                                :class="option.configured ? 'text-emerald-600' : 'text-amber-600'"
+                                x-text="option.configured ? 'Ready' : 'Not configured'"></span>
+                        </span>
+                    </label>
+                </template>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">
+                Meta is usually cheaper. Twilio stays available while it still has credit.
             </p>
         </div>
 
         @if(! $configured)
             <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                @if(($provider ?? 'twilio') === 'meta')
-                    Meta WhatsApp credentials are not set. Add <code class="text-xs">META_WHATSAPP_ACCESS_TOKEN</code> and <code class="text-xs">META_WHATSAPP_PHONE_NUMBER_ID</code> to <code class="text-xs">.env</code>, set <code class="text-xs">WHATSAPP_PROVIDER=meta</code>, then run <code class="text-xs">php artisan config:clear</code>.
-                @else
-                    Twilio credentials are not set. Add <code class="text-xs">TWILIO_ACCOUNT_SID</code> and <code class="text-xs">TWILIO_AUTH_TOKEN</code> to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
-                @endif
-            </div>
-        @elseif($usingSandbox)
-            <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
-                Sandbox: the guest must send <code class="text-xs">{{ $sandboxJoin }}</code> to <code class="text-xs">{{ $sandboxNumber }}</code> before they can receive a message.
+                No WhatsApp service is configured. Add Meta and/or Twilio credentials in <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
             </div>
         @endif
+        <div x-show="provider === 'twilio' && {{ $usingSandbox ? 'true' : 'false' }}" x-cloak
+            class="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
+            Sandbox: the guest must send <code class="text-xs">{{ $sandboxJoin }}</code> to <code class="text-xs">{{ $sandboxNumber }}</code> before they can receive a message.
+        </div>
 
         @if($templates->isEmpty())
             <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
@@ -127,7 +146,7 @@
                         <p class="text-sm font-medium text-gray-900">{{ $stats['pending'] }} pending with phone</p>
                         <button type="button"
                             @click="sendAllPending()"
-                            :disabled="!configured || batchRunning || pendingCount < 1"
+                            :disabled="!canUseSelectedProvider || batchRunning || pendingCount < 1"
                             class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">
                             <span x-show="!batchRunning">Send all not yet sent</span>
                             <span x-show="batchRunning" x-cloak>Sending…</span>
@@ -313,6 +332,8 @@
         return {
             templateId: config.templateId || '',
             configured: config.configured,
+            provider: config.provider || 'meta',
+            providerOptions: config.providerOptions || [],
             pendingCount: config.pendingCount,
             selectedGuestId: null,
             selectedGuestName: '',
@@ -354,8 +375,13 @@
                 return (data && (data.reason || errors[0] || data.message)) || 'Could not send WhatsApp.';
             },
 
+            get canUseSelectedProvider() {
+                const option = (this.providerOptions || []).find((item) => item.id === this.provider);
+                return !!(option && option.configured);
+            },
+
             get canSendApi() {
-                return this.configured && this.selectedGuestId && this.selectedGuestPhone && !this.sending && this.previewMessage && this.templateId;
+                return this.canUseSelectedProvider && this.selectedGuestId && this.selectedGuestPhone && !this.sending && this.previewMessage && this.templateId;
             },
 
             batchPercent() {
@@ -420,7 +446,11 @@
                             'Accept': 'application/json',
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({ force: !!force, whatsapp_template_id: this.templateId || null }),
+                        body: JSON.stringify({
+                            force: !!force,
+                            whatsapp_template_id: this.templateId || null,
+                            provider: this.provider || null,
+                        }),
                     });
                     const data = await res.json();
                     if (data.status === 'sent') {
@@ -428,7 +458,9 @@
                         this.lastSent = 'just now';
                         this.deliveryStatus = 'queued';
                         this.statusOk = true;
-                        this.statusMessage = 'WhatsApp sent.';
+                        this.statusMessage = this.provider === 'meta'
+                            ? 'WhatsApp sent via Meta.'
+                            : 'WhatsApp sent via Twilio.';
                     } else {
                         this.statusOk = false;
                         this.statusMessage = this.sendFailureMessage(data);
@@ -442,7 +474,7 @@
             },
 
             async sendAllPending(resume) {
-                if (!this.configured || this.batchRunning || !this.templateId) return;
+                if (!this.canUseSelectedProvider || this.batchRunning || !this.templateId) return;
                 if (!resume && !confirm('Send WhatsApp to all guests who have a phone and have not received one yet?')) return;
                 this.batchRunning = true;
                 this.batch.error = '';
@@ -465,6 +497,7 @@
                                 limit: config.batchSize,
                                 after_id: this.batchResumeAfterId,
                                 whatsapp_template_id: this.templateId || null,
+                                provider: this.provider || null,
                             }),
                         });
                         const data = await res.json();

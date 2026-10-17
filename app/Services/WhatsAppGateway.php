@@ -18,8 +18,16 @@ class WhatsAppGateway
         protected EventInvitationService $invitationService,
     ) {}
 
-    public function provider(): string
+    public function provider(?string $requested = null): string
     {
+        if ($requested !== null && $requested !== '') {
+            $requested = strtolower(trim($requested));
+
+            if (in_array($requested, [self::PROVIDER_META, self::PROVIDER_TWILIO], true)) {
+                return $requested;
+            }
+        }
+
         $provider = strtolower(trim((string) config('whatsapp.provider', self::PROVIDER_TWILIO)));
 
         return in_array($provider, [self::PROVIDER_META, self::PROVIDER_TWILIO], true)
@@ -27,21 +35,47 @@ class WhatsAppGateway
             : self::PROVIDER_TWILIO;
     }
 
-    public function usesMeta(): bool
+    public function usesMeta(?string $requested = null): bool
     {
-        return $this->provider() === self::PROVIDER_META;
+        return $this->provider($requested) === self::PROVIDER_META;
     }
 
-    public function isConfigured(): bool
+    public function isConfigured(?string $requested = null): bool
     {
-        return $this->usesMeta()
+        return $this->usesMeta($requested)
             ? $this->meta->isConfigured()
             : $this->twilio->isConfigured();
     }
 
-    public function isSandboxFrom(): bool
+    public function anyConfigured(): bool
     {
-        return ! $this->usesMeta() && $this->twilio->isSandboxFrom();
+        return $this->meta->isConfigured() || $this->twilio->isConfigured();
+    }
+
+    public function isSandboxFrom(?string $requested = null): bool
+    {
+        return ! $this->usesMeta($requested) && $this->twilio->isSandboxFrom();
+    }
+
+    /**
+     * @return list<array{id: string, label: string, from: string, configured: bool}>
+     */
+    public function providerOptions(): array
+    {
+        return [
+            [
+                'id' => self::PROVIDER_META,
+                'label' => 'Meta Cloud API',
+                'from' => '+255 794 196 287',
+                'configured' => $this->meta->isConfigured(),
+            ],
+            [
+                'id' => self::PROVIDER_TWILIO,
+                'label' => 'Twilio',
+                'from' => $this->twilioFromDisplay(),
+                'configured' => $this->twilio->isConfigured(),
+            ],
+        ];
     }
 
     public function toWhatsAppAddress(string $phone): ?string
@@ -54,9 +88,15 @@ class WhatsAppGateway
      * @param  array{content_sid?: string|null, content_variables?: array<string, string>|null, template?: WhatsAppTemplate|null}  $content
      * @return array{ok: bool, error: string|null, log: WhatsAppMessage}
      */
-    public function send(string $phone, string $body, array $meta = [], ?string $mediaUrl = null, array $content = []): array
-    {
-        if ($this->usesMeta()) {
+    public function send(
+        string $phone,
+        string $body,
+        array $meta = [],
+        ?string $mediaUrl = null,
+        array $content = [],
+        ?string $provider = null,
+    ): array {
+        if ($this->usesMeta($provider)) {
             $template = $content['template'] ?? null;
             $variables = is_array($content['content_variables'] ?? null)
                 ? $content['content_variables']
@@ -130,10 +170,18 @@ class WhatsAppGateway
         return null;
     }
 
-    public function missingCredentialsMessage(): string
+    public function missingCredentialsMessage(?string $requested = null): string
     {
-        return $this->usesMeta()
+        return $this->usesMeta($requested)
             ? 'Meta WhatsApp credentials missing.'
             : 'Twilio credentials missing.';
+    }
+
+    protected function twilioFromDisplay(): string
+    {
+        $from = (string) config('twilio.whatsapp.from');
+        $from = preg_replace('/^whatsapp:/i', '', $from) ?? $from;
+
+        return $from !== '' ? $from : 'Twilio number';
     }
 }

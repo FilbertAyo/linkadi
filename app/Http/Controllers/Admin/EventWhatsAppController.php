@@ -80,15 +80,23 @@ class EventWhatsAppController extends Controller
                 ->count(),
         ];
 
+        $providerOptions = $whatsapp->providerOptions();
+        $defaultProvider = $whatsapp->provider();
+        if (! $whatsapp->isConfigured($defaultProvider)) {
+            $defaultProvider = collect($providerOptions)->firstWhere('configured', true)['id']
+                ?? $defaultProvider;
+        }
+
         return view('admin.events.whatsapp.index', [
             'event' => $event,
             'guests' => $guests,
             'templates' => $templates,
             'selectedTemplate' => $selectedTemplate,
             'stats' => $stats,
-            'configured' => $whatsapp->isConfigured(),
-            'usingSandbox' => $whatsapp->isSandboxFrom(),
-            'provider' => $whatsapp->provider(),
+            'configured' => $whatsapp->anyConfigured(),
+            'usingSandbox' => $whatsapp->isSandboxFrom($defaultProvider),
+            'provider' => $defaultProvider,
+            'providerOptions' => $providerOptions,
             'batchSize' => EventWhatsAppInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localWhatsAppUrlError(),
             'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),
@@ -154,6 +162,7 @@ class EventWhatsAppController extends Controller
         $validated = $request->validate([
             'force' => ['sometimes', 'boolean'],
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
+            'provider' => ['nullable', 'in:meta,twilio'],
         ]);
 
         try {
@@ -163,6 +172,7 @@ class EventWhatsAppController extends Controller
                 isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
                 $request->boolean('force'),
                 $request->user()?->id,
+                $validated['provider'] ?? null,
             );
         } catch (\Throwable $e) {
             report($e);
@@ -191,6 +201,7 @@ class EventWhatsAppController extends Controller
             'guest_ids' => ['sometimes', 'array'],
             'guest_ids.*' => ['string'],
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
+            'provider' => ['nullable', 'in:meta,twilio'],
         ]);
 
         $result = $whatsappInvites->sendBatch(
@@ -202,6 +213,7 @@ class EventWhatsAppController extends Controller
             (int) ($validated['after_id'] ?? 0),
             $request->user()?->id,
             isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
+            $validated['provider'] ?? null,
         );
 
         return response()->json($result);
@@ -215,6 +227,7 @@ class EventWhatsAppController extends Controller
             'phone' => ['required', 'string', 'max:32'],
             'guest_id' => ['nullable', 'string'],
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
+            'provider' => ['nullable', 'in:meta,twilio'],
         ]);
 
         $guest = null;
@@ -229,6 +242,7 @@ class EventWhatsAppController extends Controller
             $guest,
             isset($validated['whatsapp_template_id']) ? (int) $validated['whatsapp_template_id'] : null,
             $request->user()?->id,
+            $validated['provider'] ?? null,
         );
 
         return response()->json($result, $result['ok'] ? 200 : 422);
