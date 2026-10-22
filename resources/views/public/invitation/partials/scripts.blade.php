@@ -426,8 +426,8 @@
         // Hold the loader past the moment the invitation has actually loaded,
         // so a fast connection still leaves the preparing screen on long enough
         // to read. A cap keeps a stuck image from blocking the envelope.
-        const EXTRA_BOOT = reduced ? 1800 : 4800;
-        const MAX_BOOT = 9000;
+        const EXTRA_BOOT = reduced ? 1200 : 3200;
+        const MAX_BOOT = 7000;
         const shownAt = performance.now();
 
         const pageLoaded = new Promise((resolve) => {
