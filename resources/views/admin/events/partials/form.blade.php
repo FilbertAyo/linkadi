@@ -81,6 +81,18 @@
     } else {
         $initialMcs = [];
     }
+
+    $savedGuestName = is_array($event?->settings['poster_guest_name'] ?? null)
+        ? $event->settings['poster_guest_name']
+        : [];
+    $posterNameLayout = [
+        'enabled' => filter_var(old('poster_guest_name_enabled', $savedGuestName['enabled'] ?? false), FILTER_VALIDATE_BOOLEAN),
+        'x' => (float) old('poster_guest_name_x', $savedGuestName['x'] ?? 50),
+        'y' => (float) old('poster_guest_name_y', $savedGuestName['y'] ?? 50),
+        'size' => (float) old('poster_guest_name_size', $savedGuestName['size'] ?? 5),
+        'color' => old('poster_guest_name_color', $savedGuestName['color'] ?? '#5C4033'),
+    ];
+    $existingPosterUrl = ($isEdit && $event->hasImagePoster()) ? $event->poster_url : null;
 @endphp
 
 @if($errors->any())
@@ -96,7 +108,7 @@
     action="{{ $isEdit ? \App\Support\EventWorkspace::route('update', $event) : route('admin.events.store') }}"
     enctype="multipart/form-data"
     class="space-y-6"
-    x-data="eventForm(@js($selectedType), @js($typeMeta), @js($defaultEmblems), @js($currentEmblem), @js($hasCustomEmblem), @js($initialCommittee), @js($initialMcs))"
+    x-data="eventForm(@js($selectedType), @js($typeMeta), @js($defaultEmblems), @js($currentEmblem), @js($hasCustomEmblem), @js($initialCommittee), @js($initialMcs), @js($existingPosterUrl), @js($posterNameLayout))"
 >
     @csrf
     @if($isEdit) @method('PUT') @endif
@@ -350,17 +362,57 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Event Poster</label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Still image only (JPG, PNG, WebP). Max 20 MB. Create the poster at <strong>1350 × 1080 px</strong> (landscape 5:4) so it fills the invitation from edge to edge. Keep faces and text in the center; phones crop a little from the left and right.</p>
-            @if($isEdit && $event->hasImagePoster())
-                <x-event-poster :event="$event" alt="Poster" class="h-32 mb-2 rounded-lg object-cover" />
-            @elseif($isEdit && $event->poster_path && $event->posterIsVideo())
+            @if($isEdit && $event->poster_path && $event->posterIsVideo())
                 <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-2">
                     Video posters are no longer supported. Upload a new still image to replace the current video.
                 </p>
             @endif
-            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="w-full text-sm" @change="onPosterChosen($event)">
             @error('poster')
                 <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
             @enderror
+
+            <div class="mt-4 space-y-3">
+                <div>
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Guest name on the share poster</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Turn this on, then drag the poster to drop the name. Each guest’s own name is printed there. The QR code stays at the bottom right.</p>
+                </div>
+                <input type="hidden" name="poster_guest_name_enabled" value="0">
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" name="poster_guest_name_enabled" value="1" x-model="nameEnabled" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                    Print each guest’s name
+                </label>
+                <div class="flex flex-wrap items-end gap-5">
+                    <label class="text-sm text-gray-700 dark:text-gray-300">
+                        Size
+                        <input type="range" name="poster_guest_name_size" min="2" max="14" step="0.5" x-model.number="nameSize" class="mt-1 block w-40">
+                    </label>
+                    <label class="text-sm text-gray-700 dark:text-gray-300">
+                        Color
+                        <input type="color" name="poster_guest_name_color" x-model="nameColor" class="mt-1 block h-9 w-14 cursor-pointer bg-transparent">
+                    </label>
+                </div>
+                @error('poster_guest_name_color')
+                    <p class="text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                <div x-show="posterPreviewUrl" x-cloak>
+                    <div
+                        x-ref="posterFrame"
+                        class="relative inline-block max-w-full cursor-crosshair select-none touch-none"
+                        @pointerdown="startNameDrag($event)"
+                    >
+                        <img :src="posterPreviewUrl" alt="Poster placement" class="pointer-events-none block h-auto max-h-[28rem] w-auto max-w-full rounded-lg border border-gray-200 dark:border-neutral-700">
+                        <span
+                            x-show="nameEnabled"
+                            class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white/85 px-2 py-0.5 font-serif leading-none shadow"
+                            :style="nameChipStyle"
+                        >Guest name</span>
+                    </div>
+                </div>
+                <p x-show="!posterPreviewUrl" class="text-xs text-gray-500 dark:text-gray-400">Upload a still poster to choose where the name sits.</p>
+                <input type="hidden" name="poster_guest_name_x" :value="Number(nameX).toFixed(2)">
+                <input type="hidden" name="poster_guest_name_y" :value="Number(nameY).toFixed(2)">
+            </div>
         </div>
 
         <div>
@@ -443,7 +495,8 @@
 </form>
 
 <script>
-function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCustom, initialCommittee, initialMcs) {
+function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCustom, initialCommittee, initialMcs, posterUrl, nameLayout) {
+    const layout = nameLayout || {};
     return {
         eventType: initialType,
         typeMeta,
@@ -452,6 +505,14 @@ function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCust
         selectedFileUrl: null,
         committee: initialCommittee || [],
         mcs: initialMcs || [],
+        posterPreviewUrl: posterUrl || null,
+        posterObjectUrl: null,
+        savedPosterUrl: posterUrl || null,
+        nameEnabled: !!layout.enabled,
+        nameX: Number(layout.x ?? 50),
+        nameY: Number(layout.y ?? 50),
+        nameSize: Number(layout.size ?? 5),
+        nameColor: layout.color || '#5C4033',
         get meta() {
             return this.typeMeta[this.eventType] || { requiresCouple: false, requiresPerson: true, personLabel: 'Honoree Name', personHint: null, committeeLabel: 'Committee' };
         },
@@ -534,6 +595,47 @@ function eventForm(initialType, typeMeta, defaultEmblems, currentEmblem, hasCust
             if (file) {
                 row.remove_photo = false;
             }
+        },
+        get nameChipStyle() {
+            const scale = (0.65 + (Number(this.nameSize) || 5) / 12).toFixed(2);
+            return `left:${this.nameX}%;top:${this.nameY}%;color:${this.nameColor};font-size:${scale}rem;`;
+        },
+        onPosterChosen(event) {
+            const file = event.target.files && event.target.files[0];
+            if (this.posterObjectUrl) {
+                URL.revokeObjectURL(this.posterObjectUrl);
+                this.posterObjectUrl = null;
+            }
+            if (file) {
+                this.posterObjectUrl = URL.createObjectURL(file);
+                this.posterPreviewUrl = this.posterObjectUrl;
+            } else {
+                this.posterPreviewUrl = this.savedPosterUrl;
+            }
+        },
+        startNameDrag(event) {
+            if (!this.nameEnabled || !this.posterPreviewUrl) return;
+            event.preventDefault();
+            const move = (e) => this.moveGuestName(e);
+            const stop = () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', stop);
+                window.removeEventListener('pointercancel', stop);
+            };
+            this.moveGuestName(event);
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', stop);
+            window.addEventListener('pointercancel', stop);
+        },
+        moveGuestName(event) {
+            const frame = this.$refs.posterFrame;
+            if (!frame) return;
+            const rect = frame.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = ((event.clientX - rect.left) / rect.width) * 100;
+            const y = ((event.clientY - rect.top) / rect.height) * 100;
+            this.nameX = Math.round(Math.min(98, Math.max(2, x)) * 100) / 100;
+            this.nameY = Math.round(Math.min(98, Math.max(2, y)) * 100) / 100;
         },
     };
 }

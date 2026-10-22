@@ -28,7 +28,11 @@ class GuestSharePosterService
 
     public static function relativePath(Guest $guest): string
     {
-        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'-v'.self::COMPOSITION_VERSION.'.jpg';
+        $guest->loadMissing('event');
+        $token = $guest->event?->posterGuestNameToken() ?? 'off';
+        $suffix = $token === 'off' ? '' : '-n'.$token;
+
+        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'-v'.self::COMPOSITION_VERSION.$suffix.'.jpg';
     }
 
     public static function brandLabel(Guest $guest): string
@@ -166,6 +170,8 @@ class GuestSharePosterService
         $labelY = $qrY + $qrSize + (int) round($innerPad * 0.2);
         imagecopy($poster, $label, $labelX, $labelY, 0, 0, imagesx($label), imagesy($label));
 
+        $this->drawGuestName($poster, $guest);
+
         ob_start();
         imagejpeg($poster, null, self::JPEG_QUALITY);
         $jpeg = (string) ob_get_clean();
@@ -231,5 +237,63 @@ class GuestSharePosterService
         imagedestroy($tmp);
 
         return $label;
+    }
+
+    protected function drawGuestName(GdImage $poster, Guest $guest): void
+    {
+        $layout = $guest->event?->posterGuestNameLayout();
+        $text = preg_replace('/\s+/u', ' ', trim((string) $guest->full_name)) ?? '';
+
+        if ($layout === null || $text === '') {
+            return;
+        }
+
+        $font = resource_path('fonts/LibreBaskerville-Regular.ttf');
+
+        if (! function_exists('imagettftext') || ! is_file($font)) {
+            Log::warning('Guest name was not drawn on the share poster because FreeType or the font file is missing.', [
+                'guest_id' => $guest->id,
+                'event_id' => $guest->event_id,
+            ]);
+
+            return;
+        }
+
+        $width = imagesx($poster);
+        $height = imagesy($poster);
+        $size = max(10, ($layout['size'] / 100) * min($width, $height));
+        $maxWidth = (int) round($width * 0.82);
+        $box = false;
+
+        for ($attempt = 0; $attempt < 40; $attempt++) {
+            $box = imagettfbbox($size, 0, $font, $text);
+
+            if ($box === false) {
+                return;
+            }
+
+            if (abs($box[2] - $box[0]) <= $maxWidth || $size <= 10) {
+                break;
+            }
+
+            $size -= 1;
+        }
+
+        if ($box === false) {
+            return;
+        }
+
+        $centerX = (int) round($width * ($layout['x'] / 100));
+        $centerY = (int) round($height * ($layout['y'] / 100));
+        $x = (int) round($centerX - (($box[0] + $box[2]) / 2));
+        $baseline = (int) round($centerY - (($box[1] + $box[7]) / 2));
+        $rgb = sscanf($layout['color'], '#%02x%02x%02x');
+
+        if (! is_array($rgb) || count($rgb) !== 3) {
+            $rgb = [92, 64, 51];
+        }
+
+        $color = imagecolorallocate($poster, (int) $rgb[0], (int) $rgb[1], (int) $rgb[2]);
+        imagettftext($poster, $size, 0, $x, $baseline, $color, $font, $text);
     }
 }

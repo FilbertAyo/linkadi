@@ -106,6 +106,65 @@ class GuestSharePosterServiceTest extends TestCase
         Storage::disk('public')->assertMissing($path);
     }
 
+    public function test_prints_guest_name_at_the_chosen_spot_and_keeps_the_qr(): void
+    {
+        if (! function_exists('imagettftext')) {
+            $this->markTestSkipped('FreeType is required to draw guest names.');
+        }
+
+        $this->assertFileExists(resource_path('fonts/LibreBaskerville-Regular.ttf'));
+
+        [$event, $guest, $service] = $this->makeShareContext();
+        $this->storeWhitePoster($event);
+
+        $event->update([
+            'settings' => [
+                'poster_guest_name' => [
+                    'enabled' => true,
+                    'x' => 50,
+                    'y' => 40,
+                    'size' => 12,
+                    'color' => '#000000',
+                ],
+            ],
+        ]);
+
+        $guest = $guest->fresh();
+        $path = $service->ensureForGuest($guest);
+
+        $this->assertNotNull($path);
+        $this->assertStringContainsString('-n', $path);
+
+        $image = imagecreatefromstring((string) Storage::disk('public')->get($path));
+        $this->assertNotFalse($image);
+        $this->assertTrue($this->bandHasDarkPixel($image, (int) round(imagesy($image) * 0.40)));
+        $this->assertTrue($this->cornerHasDarkPixel($image));
+        imagedestroy($image);
+
+        $event->update([
+            'settings' => [
+                'poster_guest_name' => [
+                    'enabled' => false,
+                    'x' => 50,
+                    'y' => 40,
+                    'size' => 12,
+                    'color' => '#000000',
+                ],
+            ],
+        ]);
+        $service->deleteForEvent($event->fresh());
+
+        $offPath = $service->ensureForGuest($guest->fresh());
+        $this->assertNotNull($offPath);
+        $this->assertStringNotContainsString('-n', (string) $offPath);
+
+        $off = imagecreatefromstring((string) Storage::disk('public')->get($offPath));
+        $this->assertNotFalse($off);
+        $this->assertFalse($this->bandHasDarkPixel($off, (int) round(imagesy($off) * 0.40)));
+        $this->assertTrue($this->cornerHasDarkPixel($off));
+        imagedestroy($off);
+    }
+
     public function test_rebuilds_when_source_qr_is_newer(): void
     {
         [$event, $guest, $service] = $this->makeShareContext();
@@ -151,5 +210,61 @@ class GuestSharePosterServiceTest extends TestCase
         ]);
 
         return [$event->fresh(), $guest->fresh(), app(GuestSharePosterService::class)];
+    }
+
+    protected function storeWhitePoster(Event $event): void
+    {
+        $image = imagecreatetruecolor(400, 320);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        imagefilledrectangle($image, 0, 0, 399, 319, $white);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+
+        Storage::disk('public')->put((string) $event->poster_path, $png);
+    }
+
+    protected function bandHasDarkPixel(\GdImage $image, int $y): bool
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        for ($dy = -18; $dy <= 18; $dy++) {
+            $yy = min($height - 1, max(0, $y + $dy));
+
+            for ($x = (int) ($width * 0.2); $x < (int) ($width * 0.8); $x++) {
+                if ($this->isDark(imagecolorat($image, $x, $yy))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    protected function cornerHasDarkPixel(\GdImage $image): bool
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        for ($y = max(0, $height - 130); $y < $height - 8; $y++) {
+            for ($x = max(0, $width - 130); $x < $width - 8; $x++) {
+                if ($this->isDark(imagecolorat($image, $x, $y))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    protected function isDark(int $color): bool
+    {
+        $red = ($color >> 16) & 0xFF;
+        $green = ($color >> 8) & 0xFF;
+        $blue = $color & 0xFF;
+
+        return $red < 90 && $green < 90 && $blue < 90;
     }
 }

@@ -428,6 +428,36 @@ class EventInviteDetailsTest extends TestCase
         $this->assertSame(InviteTheme::IvoryGold, $event->inviteTheme());
     }
 
+    public function test_settings_save_stores_poster_guest_name_placement(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([
+            'poster_guest_name_enabled' => '1',
+            'poster_guest_name_x' => '32.5',
+            'poster_guest_name_y' => '61',
+            'poster_guest_name_size' => '7.5',
+            'poster_guest_name_color' => '#5c4033',
+        ]))->assertSessionHasNoErrors();
+
+        $event = Event::query()->firstOrFail();
+        $this->assertSame([
+            'x' => 32.5,
+            'y' => 61.0,
+            'size' => 7.5,
+            'color' => '#5C4033',
+        ], $event->posterGuestNameLayout());
+
+        $this->actingAs($this->admin)->put(route('admin.events.update', $event), $this->ownerPayload([
+            'status' => EventStatus::Draft->value,
+            'poster_guest_name_enabled' => '0',
+            'poster_guest_name_x' => '32.5',
+            'poster_guest_name_y' => '61',
+            'poster_guest_name_size' => '7.5',
+            'poster_guest_name_color' => '#5c4033',
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertNull($event->fresh()->posterGuestNameLayout());
+    }
+
     public function test_invalid_invite_theme_is_rejected(): void
     {
         $this->actingAs($this->admin)->post(route('admin.events.store'), $this->ownerPayload([

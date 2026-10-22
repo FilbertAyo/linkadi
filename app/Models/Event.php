@@ -448,6 +448,43 @@ class Event extends Model
         return InviteTheme::fromSettings($this->settings['invite_theme'] ?? null);
     }
 
+    /**
+     * Where to print the guest name on the share poster. Null when the owner has not turned it on.
+     *
+     * @return array{x: float, y: float, size: float, color: string}|null
+     */
+    public function posterGuestNameLayout(): ?array
+    {
+        $layout = $this->settings['poster_guest_name'] ?? null;
+
+        if (! is_array($layout) || ! filter_var($layout['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return null;
+        }
+
+        $color = strtoupper((string) ($layout['color'] ?? '#5C4033'));
+        if (! preg_match('/^#[0-9A-F]{6}$/', $color)) {
+            $color = '#5C4033';
+        }
+
+        return [
+            'x' => min(100, max(0, (float) ($layout['x'] ?? 50))),
+            'y' => min(100, max(0, (float) ($layout['y'] ?? 50))),
+            'size' => min(14, max(2, (float) ($layout['size'] ?? 5))),
+            'color' => $color,
+        ];
+    }
+
+    public function posterGuestNameToken(): string
+    {
+        $layout = $this->posterGuestNameLayout();
+
+        if ($layout === null) {
+            return 'off';
+        }
+
+        return substr(md5(json_encode($layout)), 0, 8);
+    }
+
     public function getStatusBadgeColorAttribute(): string
     {
         return $this->status->badgeColor();

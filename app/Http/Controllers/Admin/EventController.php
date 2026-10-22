@@ -109,6 +109,11 @@ class EventController extends Controller
             $validated['remove_dress_code_poster'],
             $validated['invite_theme'],
             $validated['message_title'],
+            $validated['poster_guest_name_enabled'],
+            $validated['poster_guest_name_x'],
+            $validated['poster_guest_name_y'],
+            $validated['poster_guest_name_size'],
+            $validated['poster_guest_name_color'],
         );
 
         $event = DB::transaction(function () use ($validated, $request) {
@@ -196,8 +201,16 @@ class EventController extends Controller
             $validated['remove_dress_code_poster'],
             $validated['invite_theme'],
             $validated['message_title'],
+            $validated['poster_guest_name_enabled'],
+            $validated['poster_guest_name_x'],
+            $validated['poster_guest_name_y'],
+            $validated['poster_guest_name_size'],
+            $validated['poster_guest_name_color'],
         );
+        $beforeNameToken = $event->posterGuestNameToken();
         $validated['settings'] = $this->eventSettings($request, $event->settings ?? []);
+        $event->settings = $validated['settings'];
+        $namePlacementChanged = $beforeNameToken !== $event->posterGuestNameToken();
 
         if ($request->user()->isPlatformStaff()) {
             $validated['show_on_website'] = $request->boolean('show_on_website');
@@ -213,6 +226,11 @@ class EventController extends Controller
         }
 
         $event->update($validated);
+
+        if ($namePlacementChanged) {
+            $this->sharePosterService->deleteForEvent($event);
+        }
+
         $this->inviteDetails->syncFromRequest($event->fresh(), $request);
         $event->clearStatsCache();
 
@@ -282,6 +300,11 @@ class EventController extends Controller
             'show_on_website' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::enum(EventStatus::class)],
             'invite_theme' => ['nullable', Rule::enum(InviteTheme::class)],
+            'poster_guest_name_enabled' => ['nullable', 'boolean'],
+            'poster_guest_name_x' => ['nullable', 'numeric', 'between:0,100'],
+            'poster_guest_name_y' => ['nullable', 'numeric', 'between:0,100'],
+            'poster_guest_name_size' => ['nullable', 'numeric', 'between:2,14'],
+            'poster_guest_name_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         $validated['family_name'] = trim((string) ($validated['family_name'] ?? '')) ?: null;
@@ -325,7 +348,27 @@ class EventController extends Controller
             'rsvp_enabled' => $request->boolean('rsvp_enabled', true),
             'invite_theme' => $theme->value,
             'message_title' => trim((string) $request->input('message_title')) ?: null,
+            'poster_guest_name' => $this->posterGuestNameFromRequest($request),
         ]);
+    }
+
+    /**
+     * @return array{enabled: bool, x: float, y: float, size: float, color: string}
+     */
+    protected function posterGuestNameFromRequest(Request $request): array
+    {
+        $color = strtoupper((string) $request->input('poster_guest_name_color', '#5C4033'));
+        if (! preg_match('/^#[0-9A-F]{6}$/', $color)) {
+            $color = '#5C4033';
+        }
+
+        return [
+            'enabled' => $request->boolean('poster_guest_name_enabled'),
+            'x' => round(min(100, max(0, (float) $request->input('poster_guest_name_x', 50))), 2),
+            'y' => round(min(100, max(0, (float) $request->input('poster_guest_name_y', 50))), 2),
+            'size' => round(min(14, max(2, (float) $request->input('poster_guest_name_size', 5))), 2),
+            'color' => $color,
+        ];
     }
 
     protected function storePoster($file): string
