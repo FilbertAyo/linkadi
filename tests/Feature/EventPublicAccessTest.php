@@ -33,6 +33,30 @@ class EventPublicAccessTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
+    public function test_invitation_hero_uses_named_share_poster_when_placement_is_on(): void
+    {
+        $event = $this->publishedEvent();
+        $event->update([
+            'poster_path' => 'event-posters/card.jpg',
+            'settings' => [
+                'poster_guest_name' => [
+                    'enabled' => true,
+                    'x' => 50,
+                    'y' => 42,
+                    'size' => 5,
+                    'color' => '#5C4033',
+                ],
+            ],
+        ]);
+
+        $guest = $event->guests()->create(['full_name' => 'Asha Guest']);
+        $code = app(GuestQrCodeService::class)->generateForGuest($guest)['invite_code'];
+
+        $this->get('/g/'.$code)
+            ->assertOk()
+            ->assertSee('/g/'.$code.'/poster.jpg', false);
+    }
+
     public function test_completed_invitation_shows_warm_thank_you_page(): void
     {
         $event = $this->publishedEvent();

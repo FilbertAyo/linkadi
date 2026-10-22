@@ -47,6 +47,15 @@ class EventGuestImportTest extends TestCase
         ]);
     }
 
+    public function test_create_guest_page_renders_without_an_existing_guest(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.guests.create', $this->event))
+            ->assertOk()
+            ->assertSee('Add Guest')
+            ->assertSee('Full Name');
+    }
+
     public function test_template_is_excel_with_phone_column_formatted_as_text(): void
     {
         $response = $this->actingAs($this->admin)
