@@ -35,6 +35,14 @@ class GuestSharePosterService
         return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'-v'.self::COMPOSITION_VERSION.$suffix.'.jpg';
     }
 
+    public static function inviteCardPath(Guest $guest): string
+    {
+        $guest->loadMissing('event');
+        $token = $guest->event?->posterGuestNameToken() ?? 'off';
+
+        return self::DIRECTORY.'/'.$guest->event_id.'/'.$guest->uuid.'-card-v'.self::COMPOSITION_VERSION.'-'.$token.'.jpg';
+    }
+
     public static function brandLabel(Guest $guest): string
     {
         return Guest::partySizeFor($guest->guest_category) === 2 ? 'Linkadi D' : 'Linkadi S';
@@ -85,9 +93,41 @@ class GuestSharePosterService
         return $path;
     }
 
+    public function ensureInviteCard(Guest $guest): ?string
+    {
+        $guest->loadMissing('event');
+
+        if (! $guest->event?->posterGuestNameLayout() || ! $this->canSharePoster($guest->event)) {
+            return null;
+        }
+
+        $path = self::inviteCardPath($guest);
+
+        if (! $this->shouldRebuild($guest, $path, false)) {
+            return $path;
+        }
+
+        try {
+            $this->composeAndStore($guest, $path, false);
+        } catch (Throwable $e) {
+            Log::warning('Failed to compose invitation name poster.', [
+                'guest_id' => $guest->id,
+                'event_id' => $guest->event_id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        return $path;
+    }
+
     public function deleteForGuest(Guest $guest): void
     {
-        Storage::disk('public')->delete(self::relativePath($guest));
+        Storage::disk('public')->delete([
+            self::relativePath($guest),
+            self::inviteCardPath($guest),
+        ]);
     }
 
     public function deleteForEvent(Event $event): void
@@ -106,7 +146,7 @@ class GuestSharePosterService
         $guest->load('qrCode');
     }
 
-    protected function shouldRebuild(Guest $guest, string $path): bool
+    protected function shouldRebuild(Guest $guest, string $path, bool $watchQr = true): bool
     {
         $disk = Storage::disk('public');
 
@@ -117,58 +157,70 @@ class GuestSharePosterService
         $shareTime = $disk->lastModified($path);
         $posterTime = $disk->lastModified($guest->event->poster_path);
         $qrPath = $guest->qrCode?->qr_image_path;
-        $qrTime = $qrPath && $disk->exists($qrPath) ? $disk->lastModified($qrPath) : $shareTime + 1;
+        $qrTime = $watchQr
+            ? ($qrPath && $disk->exists($qrPath) ? $disk->lastModified($qrPath) : $shareTime + 1)
+            : 0;
         $guestTime = $guest->updated_at?->getTimestamp() ?? 0;
 
         return $posterTime > $shareTime || $qrTime > $shareTime || $guestTime > $shareTime;
     }
 
-    protected function composeAndStore(Guest $guest, string $path): void
+    protected function composeAndStore(Guest $guest, string $path, bool $withQr = true): void
     {
         $disk = Storage::disk('public');
         $posterContents = $disk->get($guest->event->poster_path);
         $qrPath = $guest->qrCode?->qr_image_path;
-        $qrContents = $qrPath ? $disk->get($qrPath) : null;
+        $qrContents = $withQr && $qrPath ? $disk->get($qrPath) : null;
 
-        if (! is_string($posterContents) || $posterContents === '' || ! is_string($qrContents) || $qrContents === '') {
-            throw new RuntimeException('Poster or QR image is missing on disk.');
+        if (! is_string($posterContents) || $posterContents === '') {
+            throw new RuntimeException('Poster image is missing on disk.');
+        }
+
+        if ($withQr && (! is_string($qrContents) || $qrContents === '')) {
+            throw new RuntimeException('QR image is missing on disk.');
         }
 
         $poster = $this->imageFromString($posterContents);
-        $qr = $this->imageFromString($qrContents);
+        $qr = $withQr ? $this->imageFromString((string) $qrContents) : null;
 
         if (function_exists('imagepalettetotruecolor')) {
             imagepalettetotruecolor($poster);
-            imagepalettetotruecolor($qr);
+            if ($qr) {
+                imagepalettetotruecolor($qr);
+            }
         }
 
         $poster = $this->fitMaxSide($poster, self::MAX_SIDE);
-
-        $width = imagesx($poster);
-        $height = imagesy($poster);
-        $qrSize = max(80, (int) round(min($width, $height) * self::QR_RATIO));
-        $innerPad = max(8, (int) round($qrSize * 0.08));
-        $outerMargin = max(16, (int) round(min($width, $height) * 0.035));
-
-        $label = $this->buildLabel(self::brandLabel($guest), $qrSize);
-        $labelHeight = imagesy($label);
-
-        $boxW = $qrSize + ($innerPad * 2);
-        $boxH = $qrSize + ($innerPad * 2) + $labelHeight + (int) round($innerPad * 0.4);
-        $boxX = $width - $outerMargin - $boxW;
-        $boxY = $height - $outerMargin - $boxH;
-
-        $white = imagecolorallocate($poster, 255, 255, 255);
-        imagefilledrectangle($poster, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $white);
-
-        $qrX = $boxX + $innerPad;
-        $qrY = $boxY + $innerPad;
         imagealphablending($poster, true);
-        imagecopyresampled($poster, $qr, $qrX, $qrY, 0, 0, $qrSize, $qrSize, imagesx($qr), imagesy($qr));
 
-        $labelX = $boxX + (int) round(($boxW - imagesx($label)) / 2);
-        $labelY = $qrY + $qrSize + (int) round($innerPad * 0.2);
-        imagecopy($poster, $label, $labelX, $labelY, 0, 0, imagesx($label), imagesy($label));
+        $label = null;
+
+        if ($qr) {
+            $width = imagesx($poster);
+            $height = imagesy($poster);
+            $qrSize = max(80, (int) round(min($width, $height) * self::QR_RATIO));
+            $innerPad = max(8, (int) round($qrSize * 0.08));
+            $outerMargin = max(16, (int) round(min($width, $height) * 0.035));
+
+            $label = $this->buildLabel(self::brandLabel($guest), $qrSize);
+            $labelHeight = imagesy($label);
+
+            $boxW = $qrSize + ($innerPad * 2);
+            $boxH = $qrSize + ($innerPad * 2) + $labelHeight + (int) round($innerPad * 0.4);
+            $boxX = $width - $outerMargin - $boxW;
+            $boxY = $height - $outerMargin - $boxH;
+
+            $white = imagecolorallocate($poster, 255, 255, 255);
+            imagefilledrectangle($poster, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $white);
+
+            $qrX = $boxX + $innerPad;
+            $qrY = $boxY + $innerPad;
+            imagecopyresampled($poster, $qr, $qrX, $qrY, 0, 0, $qrSize, $qrSize, imagesx($qr), imagesy($qr));
+
+            $labelX = $boxX + (int) round(($boxW - imagesx($label)) / 2);
+            $labelY = $qrY + $qrSize + (int) round($innerPad * 0.2);
+            imagecopy($poster, $label, $labelX, $labelY, 0, 0, imagesx($label), imagesy($label));
+        }
 
         $this->drawGuestName($poster, $guest);
 
@@ -177,8 +229,12 @@ class GuestSharePosterService
         $jpeg = (string) ob_get_clean();
 
         imagedestroy($poster);
-        imagedestroy($qr);
-        imagedestroy($label);
+        if ($qr) {
+            imagedestroy($qr);
+        }
+        if ($label) {
+            imagedestroy($label);
+        }
 
         if ($jpeg === '') {
             throw new RuntimeException('Failed to encode share poster JPEG.');

@@ -319,9 +319,6 @@
         const key = root.getAttribute('data-invite-boot-key');
         const sessionKey = key ? 'linkadi:invite-ready:' + key : '';
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        // fastReveal only skips the boot loader now — the envelope still waits
-        // for the guest to tap. Auto-opening on SMS links was jarring.
-        const fastReveal = root.hasAttribute('data-invite-fast-reveal');
         let prepared = false;
         let opened = false;
 
@@ -421,23 +418,16 @@
             return;
         }
 
-        // SMS/QR fast-reveal: shorten the boot loader so the envelope shows
-        // instantly, but the guest still taps to open it themselves.
-        if (fastReveal) {
-            showEnvelope();
-            return;
-        }
-
         if (root.classList.contains('invite-sealed') || !boot) {
             showEnvelope();
             return;
         }
 
-        // Keep the loader up until the page (envelope art, fonts, hero) has
-        // loaded, on screen long enough to read, with a cap so a slow image
-        // never blocks the invitation.
-        const MIN_BOOT = reduced ? 2000 : 3200;
-        const MAX_BOOT = 8000;
+        // Hold the loader past the moment the invitation has actually loaded,
+        // so a fast connection still leaves the preparing screen on long enough
+        // to read. A cap keeps a stuck image from blocking the envelope.
+        const EXTRA_BOOT = reduced ? 1800 : 4800;
+        const MAX_BOOT = 9000;
         const shownAt = performance.now();
 
         const pageLoaded = new Promise((resolve) => {
@@ -446,10 +436,14 @@
         });
         const fontsLoaded = document.fonts?.ready ?? Promise.resolve();
 
-        Promise.all([pageLoaded, fontsLoaded]).then(() => {
-            window.setTimeout(showEnvelope, Math.max(0, shownAt + MIN_BOOT - performance.now()));
-        });
-        window.setTimeout(showEnvelope, Math.max(MIN_BOOT, MAX_BOOT - shownAt));
+        const holdAfterLoad = () => {
+            const elapsed = performance.now() - shownAt;
+            const hold = Math.min(EXTRA_BOOT, Math.max(0, MAX_BOOT - elapsed));
+            window.setTimeout(showEnvelope, hold);
+        };
+
+        Promise.all([pageLoaded, fontsLoaded]).then(holdAfterLoad);
+        window.setTimeout(showEnvelope, MAX_BOOT);
     })();
 </script>
 

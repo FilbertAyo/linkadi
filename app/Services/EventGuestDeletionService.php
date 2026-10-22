@@ -88,6 +88,9 @@ class EventGuestDeletionService
             }
         }
 
-        Storage::disk('public')->delete(GuestSharePosterService::relativePath($guest));
+        Storage::disk('public')->delete([
+            GuestSharePosterService::relativePath($guest),
+            GuestSharePosterService::inviteCardPath($guest),
+        ]);
     }
 }

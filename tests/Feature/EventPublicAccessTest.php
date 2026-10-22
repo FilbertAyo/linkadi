@@ -54,7 +54,8 @@ class EventPublicAccessTest extends TestCase
 
         $this->get('/g/'.$code)
             ->assertOk()
-            ->assertSee('/g/'.$code.'/poster.jpg', false);
+            ->assertSee('/g/'.$code.'/card.jpg', false)
+            ->assertDontSee('/g/'.$code.'/poster.jpg', false);
     }
 
     public function test_completed_invitation_shows_warm_thank_you_page(): void

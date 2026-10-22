@@ -165,6 +165,38 @@ class GuestSharePosterServiceTest extends TestCase
         imagedestroy($off);
     }
 
+    public function test_invite_card_prints_the_name_without_a_qr(): void
+    {
+        if (! function_exists('imagettftext')) {
+            $this->markTestSkipped('FreeType is required to draw guest names.');
+        }
+
+        [$event, $guest, $service] = $this->makeShareContext();
+        $this->storeWhitePoster($event);
+        $event->update([
+            'settings' => [
+                'poster_guest_name' => [
+                    'enabled' => true,
+                    'x' => 50,
+                    'y' => 40,
+                    'size' => 12,
+                    'color' => '#000000',
+                ],
+            ],
+        ]);
+
+        $path = $service->ensureInviteCard($guest->fresh());
+
+        $this->assertNotNull($path);
+        $this->assertStringContainsString('-card-', $path);
+
+        $image = imagecreatefromstring((string) Storage::disk('public')->get($path));
+        $this->assertNotFalse($image);
+        $this->assertTrue($this->bandHasDarkPixel($image, (int) round(imagesy($image) * 0.40)));
+        $this->assertFalse($this->cornerHasDarkPixel($image));
+        imagedestroy($image);
+    }
+
     public function test_rebuilds_when_source_qr_is_newer(): void
     {
         [$event, $guest, $service] = $this->makeShareContext();

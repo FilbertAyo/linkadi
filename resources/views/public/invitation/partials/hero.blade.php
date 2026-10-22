@@ -1,7 +1,7 @@
 @php
     $hasPoster = $event->hasImagePoster();
     $namedPosterUrl = ($hasPoster && filled($inviteCode ?? null) && $event->posterGuestNameLayout())
-        ? route('invitation.short.poster', $inviteCode)
+        ? route('invitation.short.card', $inviteCode)
         : null;
 @endphp
 <header class="invite-hero {{ $hasPoster ? 'invite-hero-has-media' : 'invite-hero-empty' }}">

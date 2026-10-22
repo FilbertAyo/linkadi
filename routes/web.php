@@ -56,6 +56,10 @@ Route::get('g/{inviteCode}/poster.jpg', [App\Http\Controllers\Public\InvitationC
     ->where('inviteCode', '[A-Za-z0-9]+')
     ->middleware('throttle:60,1')
     ->name('invitation.short.poster');
+Route::get('g/{inviteCode}/card.jpg', [App\Http\Controllers\Public\InvitationController::class, 'cardByCode'])
+    ->where('inviteCode', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1')
+    ->name('invitation.short.card');
 Route::post('g/{inviteCode}/rsvp', [App\Http\Controllers\Public\InvitationController::class, 'rsvpByCode'])
     ->where('inviteCode', '[A-Za-z0-9]+')
     ->middleware('throttle:10,1')

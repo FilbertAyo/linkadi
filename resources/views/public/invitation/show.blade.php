@@ -20,7 +20,6 @@
         (() => {
             const root = document.documentElement;
             const key = root.getAttribute('data-invite-boot-key');
-            const fastReveal = root.hasAttribute('data-invite-fast-reveal');
             const READY_KEY = key ? 'linkadi:invite-ready:' + key : '';
 
             // Within-session skip only (survives RSVP redirect / soft reload
@@ -33,11 +32,6 @@
                     return;
                 }
             } catch (_) {}
-
-            if (fastReveal) {
-                root.classList.add('invite-sealed');
-                return;
-            }
 
             root.classList.add('invite-booting');
         })();

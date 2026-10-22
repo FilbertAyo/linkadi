@@ -86,6 +86,32 @@ class InvitationController extends Controller
         ]);
     }
 
+    /**
+     * Invitation hero image: the poster with this guest's name, and no QR code.
+     */
+    public function cardByCode(string $inviteCode)
+    {
+        $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
+
+        if (! $guest) {
+            abort(404);
+        }
+
+        $path = $this->sharePoster->ensureInviteCard($guest);
+        if ($path && Storage::disk('public')->exists($path)) {
+            $contents = Storage::disk('public')->get($path);
+            if (is_string($contents) && $contents !== '') {
+                return response($contents, 200, [
+                    'Content-Type' => 'image/jpeg',
+                    'Content-Disposition' => 'inline; filename="card-'.$guest->guest_code.'.jpg"',
+                    'Cache-Control' => 'private, max-age=300',
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
     public function rsvpByCode(Request $request, string $inviteCode)
     {
         $guest = $this->qrCodeService->findGuestByInviteCode($inviteCode);
