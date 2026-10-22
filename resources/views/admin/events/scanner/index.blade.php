@@ -386,6 +386,9 @@
             cameraError: '',
             lastScanned: '',
             lastScanTime: 0,
+            lastFrame: '',
+            frameLocked: false,
+            misses: 0,
             audioCtx: null,
             statsInterval: null,
             syncInterval: null,
@@ -531,7 +534,12 @@
                 let lastError = null;
                 for (const source of attempts) {
                     try {
-                        await this.scanner.start(source, config, (decoded) => this.verify(decoded), () => {});
+                        await this.scanner.start(
+                            source,
+                            config,
+                            (decoded) => this.onDecoded(decoded),
+                            () => this.onScanMiss()
+                        );
                         this.scanning = true;
                         this.starting = false;
                         return;
@@ -567,7 +575,9 @@
 
             pauseScanner() {
                 try {
-                    if (this.scanner && this.scanner.getState() === 2) this.scanner.pause(true);
+                    if (!this.scanner || typeof this.scanner.pause !== 'function') return;
+                    const scanning = (window.Html5QrcodeScannerState && window.Html5QrcodeScannerState.SCANNING) || 2;
+                    if (this.scanner.getState() === scanning) this.scanner.pause(true);
                 } catch (e) {}
             },
             scannerState() {
@@ -703,19 +713,53 @@
                 this.verify(guest.guest_code, { manual: true });
             },
 
+            onDecoded(token) {
+                this.misses = 0;
+                if (!token) return;
+                if (this.frameLocked && token === this.lastFrame) return;
+                this.verify(token);
+            },
+            onScanMiss() {
+                this.misses = (this.misses || 0) + 1;
+                if (this.misses >= 10) {
+                    this.frameLocked = false;
+                    this.misses = 0;
+                }
+            },
+            rememberFrame(token) {
+                if (!token) return;
+                this.lastFrame = token;
+                this.frameLocked = true;
+                this.misses = 0;
+                this.lastScanned = token;
+                this.lastScanTime = Date.now();
+            },
+            alreadyCheckedInResult(guest) {
+                const partySize = guest.party_size || 1;
+                return {
+                    color: 'orange',
+                    status: 'already_checked_in',
+                    message: partySize > 1
+                        ? ('All ' + partySize + ' guests already checked in.')
+                        : 'Guest already checked in.',
+                    guest: this.presentGuest(guest),
+                    checked_in_at: guest.checked_in_at,
+                };
+            },
+
             openPrompt(guest, context) {
                 const partySize = guest.party_size || 1;
                 const arrived = guest.arrived_count || 0;
                 this.promptGuest = guest;
                 this.promptContext = context || {};
                 this.promptRemaining = Math.max(1, partySize - arrived);
+                this.pauseScanner();
                 this.playBeep('warning');
             },
             cancelPrompt() {
                 this.promptGuest = null;
                 this.promptContext = null;
                 this.promptRemaining = 0;
-                this.lastScanned = '';
                 if (!this.result && !this.confirmGuest) this.resumeScanner();
             },
             choosePromptArrival(count) {
@@ -871,19 +915,22 @@
                 options = options || {};
                 const manual = !!options.manual;
                 const arrived = (options.arrived !== undefined && options.arrived !== null) ? Number(options.arrived) : null;
-                const now = Date.now();
                 if (this.processing || this.result || this.promptGuest) return;
-                if (token === this.lastScanned && now - this.lastScanTime < 3000) return;
 
-                if (arrived === null) {
-                    const cached = this.store && this.store.findByPayload(token);
+                if (arrived === null && this.store) {
+                    const cached = this.store.findByPayload(token);
                     if (cached) {
                         const partySize = cached.party_size || 1;
                         const arrivedCount = cached.arrived_count || 0;
                         const remaining = Math.max(0, partySize - arrivedCount);
-                        if (partySize > 1 && remaining > 0) {
-                            this.lastScanned = token;
-                            this.lastScanTime = now;
+                        if (remaining <= 0) {
+                            this.rememberFrame(token);
+                            this.pauseScanner();
+                            this.showResult(this.alreadyCheckedInResult(cached));
+                            return;
+                        }
+                        if (partySize > 1) {
+                            this.rememberFrame(token);
                             this.openPrompt(this.presentGuest(cached), { token, manual });
                             return;
                         }
@@ -891,8 +938,8 @@
                 }
 
                 this.processing = true;
-                this.lastScanned = token;
-                this.lastScanTime = now;
+                this.rememberFrame(token);
+                this.pauseScanner();
 
                 try {
                     const body = { token, device_id: navigator.userAgent, manual };
@@ -953,7 +1000,6 @@
             nextScan() {
                 this.result = null;
                 this.manualToken = '';
-                this.lastScanned = '';
                 this.resumeScanner();
             },
 

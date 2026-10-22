@@ -502,6 +502,8 @@ class EventVerificationTest extends TestCase
             ->assertSee('html5-qrcode', false)
             ->assertSee('scanner-libs', false)
             ->assertSee('Cached', false)
+            ->assertSee('onDecoded', false)
+            ->assertSee('already_checked_in', false)
             ->assertDontSee('Or enter guest code');
     }
 
