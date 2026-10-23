@@ -195,7 +195,7 @@ class GuestVerificationService
                     ? "All {$partySize} guests already checked in."
                     : 'Guest already checked in.',
                 $guest,
-                'orange',
+                'green',
                 $existing?->checked_in_at,
             );
         }
@@ -227,7 +227,7 @@ class GuestVerificationService
                         ? "All {$partySize} guests already checked in."
                         : 'Guest already checked in.',
                     $locked,
-                    'orange',
+                    'green',
                     $existing?->checked_in_at,
                 );
             }
@@ -278,8 +278,8 @@ class GuestVerificationService
             $message = $partySize > 1
                 ? ($fullyIn
                     ? "All {$partySize} guests checked in."
-                    : "{$newArrived} of {$partySize} checked in. {$this->remainingLabel($partySize - $newArrived)} remaining.")
-                : 'Guest verified successfully!';
+                    : "{$newArrived} of {$partySize} checked in.")
+                : 'Guest checked in.';
 
             return $this->result($status, $message, $locked, 'green', $checkIn->checked_in_at);
         });

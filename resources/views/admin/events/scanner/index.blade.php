@@ -737,7 +737,7 @@
             alreadyCheckedInResult(guest) {
                 const partySize = guest.party_size || 1;
                 return {
-                    color: 'orange',
+                    color: 'green',
                     status: 'already_checked_in',
                     message: partySize > 1
                         ? ('All ' + partySize + ' guests already checked in.')
@@ -839,7 +839,7 @@
 
                 if (remaining <= 0) {
                     return {
-                        color: 'orange',
+                        color: 'green',
                         status: 'already_checked_in',
                         message: partySize > 1 ? 'All ' + partySize + ' guests already checked in.' : 'Guest already checked in.',
                         guest: this.presentGuest(guest),
@@ -867,8 +867,8 @@
                     color: 'green',
                     status: fullyIn ? 'valid' : 'partial',
                     message: partySize > 1
-                        ? (fullyIn ? 'All ' + partySize + ' guests checked in (offline).' : newArrived + ' of ' + partySize + ' checked in (offline).')
-                        : 'Checked in (offline)',
+                        ? (fullyIn ? 'All ' + partySize + ' guests checked in.' : newArrived + ' of ' + partySize + ' checked in.')
+                        : 'Guest checked in.',
                     guest: this.presentGuest(updated),
                     checked_in_at: at,
                     offline: true,
@@ -991,6 +991,9 @@
             },
 
             showResult(data) {
+                if (data && (data.status === 'valid' || data.status === 'partial' || data.status === 'already_checked_in')) {
+                    data.color = 'green';
+                }
                 this.result = data;
                 if (data.color === 'green') { this.playBeep('success'); this.vibrate(160); }
                 else if (data.color === 'orange') { this.playBeep('warning'); this.vibrate([100, 60, 100]); }

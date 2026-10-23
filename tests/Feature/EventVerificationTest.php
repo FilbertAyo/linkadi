@@ -240,7 +240,7 @@ class EventVerificationTest extends TestCase
         $response = $verifyService->verify($this->event, $url, $this->admin);
 
         $this->assertEquals('already_checked_in', $response['status']);
-        $this->assertEquals('orange', $response['color']);
+        $this->assertEquals('green', $response['color']);
     }
 
     public function test_invalid_token_returns_red_result(): void
@@ -704,7 +704,7 @@ class EventVerificationTest extends TestCase
         $third = $service->verify($this->event, $url, $this->admin, null, false, 2);
 
         $this->assertSame('already_checked_in', $third['status']);
-        $this->assertSame('orange', $third['color']);
+        $this->assertSame('green', $third['color']);
         $this->assertSame(2, $guest->fresh()->checkIn->arrived_count);
     }
 
