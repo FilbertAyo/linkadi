@@ -96,7 +96,57 @@ class EventWhatsAppApiTest extends TestCase
             ->assertSee('Meta Cloud API')
             ->assertSee('Twilio')
             ->assertDontSee('Send test')
-            ->assertSee('Send selected');
+            ->assertSee('Send selected')
+            ->assertSee('Download selected')
+            ->assertSee('Download failed');
+    }
+
+    public function test_failed_whatsapp_download_is_a_pdf_that_includes_the_reason(): void
+    {
+        WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'invite',
+            'status' => WhatsAppMessage::STATUS_FAILED,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'error_message' => 'Recipient is not on WhatsApp',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.whatsapp.download', $this->event), [
+                'scope' => 'failed',
+            ]);
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $response->assertSee('Alice Guest', false);
+        $response->assertSee('Recipient is not on WhatsApp', false);
+        $response->assertSee('Failed', false);
+    }
+
+    public function test_selected_whatsapp_download_lists_only_the_chosen_guests(): void
+    {
+        $other = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Other Guest',
+            'phone' => '0755000111',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.events.whatsapp.download', $this->event), [
+                'scope' => 'selected',
+                'guest_ids' => [$this->guest->uuid],
+            ]);
+
+        $response->assertOk();
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $response->assertSee('Alice Guest', false);
+        $response->assertDontSee('Other Guest', false);
+        $this->assertNotNull($other->id);
     }
 
     public function test_whatsapp_page_shows_failed_delivery_on_the_number(): void

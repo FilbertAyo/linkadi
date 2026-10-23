@@ -13,10 +13,13 @@ use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use App\Services\GuestSharePosterService;
 use App\Services\WhatsAppGateway;
+use App\Services\WhatsAppGuestListPdf;
 use App\Support\EventWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -258,6 +261,74 @@ class EventWhatsAppController extends Controller
         );
 
         return response()->json($result);
+    }
+
+    public function download(Request $request, Event $event, WhatsAppGuestListPdf $pdf): Response
+    {
+        $this->authorize('manageGuests', $event);
+
+        $validated = $request->validate([
+            'scope' => ['required', 'in:selected,failed'],
+            'guest_ids' => ['required_if:scope,selected', 'array', 'min:1', 'max:500'],
+            'guest_ids.*' => ['string', 'max:40'],
+        ]);
+
+        $failedOnly = $validated['scope'] === 'failed';
+        $guests = $this->guestsForWhatsAppDownload($event, $failedOnly, $validated['guest_ids'] ?? []);
+        $heading = $failedOnly ? 'Failed WhatsApp numbers' : 'Selected WhatsApp contacts';
+        $binary = $pdf->render($event, $this->whatsappDownloadRows($guests), $heading);
+        $filename = $failedOnly ? 'linkadi-failed-whatsapp-numbers.pdf' : 'linkadi-whatsapp-contacts.pdf';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $guestIds
+     * @return Collection<int, Guest>
+     */
+    protected function guestsForWhatsAppDownload(Event $event, bool $failedOnly, array $guestIds): Collection
+    {
+        $query = $event->guests()->with([
+            'invitations' => fn ($q) => $q->where('channel', 'whatsapp'),
+        ]);
+
+        if ($failedOnly) {
+            $query->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'))
+                ->whereHas('whatsappMessages', fn ($q) => $q->where('status', WhatsAppMessage::STATUS_FAILED));
+        } else {
+            $query->whereIn('uuid', $guestIds);
+        }
+
+        $guests = $query->orderBy('full_name')->get();
+        $this->attachLatestOutboundWhatsapp($guests);
+
+        return $guests;
+    }
+
+    /**
+     * @param  Collection<int, Guest>  $guests
+     * @return list<array{name: string, phone: string, status: string, reason: string}>
+     */
+    protected function whatsappDownloadRows(Collection $guests): array
+    {
+        return $guests->map(function (Guest $guest) {
+            $sent = $guest->invitations->isNotEmpty();
+            $message = $guest->latestOutboundWhatsapp;
+            $failed = ! $sent && $message?->isFailed();
+            $reason = $failed ? trim((string) ($message->error_message ?: 'WhatsApp failed.')) : '';
+
+            return [
+                'name' => (string) $guest->full_name,
+                'phone' => (string) ($guest->phone ?? ''),
+                'status' => $sent ? 'Sent' : ($failed ? 'Failed' : 'Not sent'),
+                'reason' => $reason,
+            ];
+        })->all();
     }
 
     public function test(Request $request, Event $event, EventWhatsAppInvitationService $whatsappInvites): JsonResponse

@@ -37,6 +37,7 @@ Route::prefix('{event}')->group(function () {
     Route::post('whatsapp/template', [EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
     Route::post('whatsapp/test', [EventWhatsAppController::class, 'test'])->name('whatsapp.test');
     Route::post('whatsapp/send-batch', [EventWhatsAppController::class, 'sendBatch'])->name('whatsapp.send-batch');
+    Route::post('whatsapp/download', [EventWhatsAppController::class, 'download'])->name('whatsapp.download');
     Route::get('whatsapp/{guest}/preview', [EventWhatsAppController::class, 'preview'])->name('whatsapp.preview');
     Route::post('whatsapp/{guest}/send', [EventWhatsAppController::class, 'send'])->name('whatsapp.send');
     Route::get('whatsapp/{guest}/share-poster', [EventWhatsAppController::class, 'sharePoster'])->name('whatsapp.share-poster');

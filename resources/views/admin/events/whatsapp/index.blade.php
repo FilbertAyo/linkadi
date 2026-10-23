@@ -9,6 +9,7 @@
         'previewUrl' => \App\Support\EventWorkspace::route('whatsapp.preview', [$event, '__GUEST__']),
         'sendUrl' => \App\Support\EventWorkspace::route('whatsapp.send', [$event, '__GUEST__']),
         'batchUrl' => \App\Support\EventWorkspace::route('whatsapp.send-batch', $event),
+        'downloadUrl' => \App\Support\EventWorkspace::route('whatsapp.download', $event),
         'sentUrl' => \App\Support\EventWorkspace::route('whatsapp.sent', [$event, '__GUEST__']),
         'revokeUrl' => \App\Support\EventWorkspace::route('whatsapp.revoke-sent', [$event, '__GUEST__']),
         'csrf' => csrf_token(),
@@ -159,6 +160,18 @@
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button type="button"
+                                @click="downloadPdf('selected')"
+                                :disabled="batchRunning || picked.length < 1"
+                                class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                                Download selected
+                            </button>
+                            <button type="button"
+                                @click="downloadPdf('failed')"
+                                :disabled="batchRunning"
+                                class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                                Download failed
+                            </button>
                             <button type="button"
                                 @click="sendSelected()"
                                 :disabled="!canUseSelectedProvider || batchRunning || picked.length < 1 || !templateId"
@@ -459,6 +472,28 @@
             clearPicks() {
                 this.picked = [];
                 this.persistPicks();
+            },
+
+            downloadPdf(scope) {
+                if (scope === 'selected' && this.picked.length < 1) return;
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = config.downloadUrl;
+                const add = (name, value) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = value;
+                    form.appendChild(input);
+                };
+                add('_token', config.csrf);
+                add('scope', scope);
+                if (scope === 'selected') {
+                    this.picked.forEach((id) => add('guest_ids[]', id));
+                }
+                document.body.appendChild(form);
+                form.submit();
+                form.remove();
             },
 
             applyRowResult(row) {
