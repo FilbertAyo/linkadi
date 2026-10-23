@@ -77,7 +77,7 @@ class EventGuestController extends Controller
     {
         $this->authorize('manageGuests', $event);
 
-        $validated = $this->validateGuest($request, $event);
+        $validated = $this->guestAttributes($this->validateGuest($request, $event));
 
         $guest = $event->guests()->create($validated);
 
@@ -116,7 +116,7 @@ class EventGuestController extends Controller
         abort_unless($guest->event_id === $event->id, 404);
 
         $old = $guest->toArray();
-        $validated = $this->validateGuest($request, $event);
+        $validated = $this->guestAttributes($this->validateGuest($request, $event));
         $guest->update($validated);
 
         if ($request->has('amount')) {
@@ -179,6 +179,13 @@ class EventGuestController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'guest_category' => ['nullable', 'string', 'max:100'],
             'vip_category' => ['nullable', Rule::enum(VipCategory::class)],
+            'party_size' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:50',
+                Rule::requiredIf(fn () => $request->input('vip_category') === VipCategory::Family->value),
+            ],
             'event_table_id' => [
                 'nullable',
                 Rule::exists('event_tables', 'id')->where('event_id', $event->id),
@@ -186,5 +193,26 @@ class EventGuestController extends Controller
             'amount' => ['nullable', 'numeric', 'min:0'],
             'payment_date' => ['nullable', 'date'],
         ]);
+    }
+
+    /**
+     * A family card is not Single or Double. The expected headcount is stored on the card.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    protected function guestAttributes(array $validated): array
+    {
+        $vip = $validated['vip_category'] ?? null;
+        $isFamily = $vip === VipCategory::Family || $vip === VipCategory::Family->value;
+
+        if ($isFamily) {
+            $validated['guest_category'] = null;
+            $validated['party_size'] = max(1, min(50, (int) ($validated['party_size'] ?? 1)));
+        } else {
+            unset($validated['party_size']);
+        }
+
+        return $validated;
     }
 }

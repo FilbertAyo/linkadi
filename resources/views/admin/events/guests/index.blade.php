@@ -78,7 +78,13 @@
                         <td class="px-4 py-3 text-sm font-mono">{{ $guest->guest_code }}</td>
                         <td class="px-4 py-3 text-sm">{{ $guest->full_name }}</td>
                         <td class="px-4 py-3 text-sm">{{ $guest->phone ?? '—' }}</td>
-                        <td class="px-4 py-3 text-sm">{{ $guest->guest_category ?? '—' }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            @if($guest->isFamilyCard())
+                                Family ({{ $guest->party_size }})
+                            @else
+                                {{ $guest->guest_category ?? '—' }}
+                            @endif
+                        </td>
                         <td class="px-4 py-3 text-sm">TZS {{ number_format($guest->contribution?->amount ?? 0, 0) }}</td>
                         <td class="px-4 py-3 text-sm">
                             @if($guest->latestInvitation)

@@ -491,6 +491,43 @@ class EventVerificationTest extends TestCase
         $this->assertStringContainsString('must-revalidate', $cacheControl);
     }
 
+    public function test_family_card_keeps_expected_guests_and_shows_them_on_the_invite(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.events.guests.store', $this->event), [
+                'full_name' => 'The Mushi Family',
+                'guest_category' => 'Double',
+                'vip_category' => 'family',
+                'party_size' => 6,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $guest = $this->event->guests()->where('full_name', 'The Mushi Family')->first();
+        $this->assertNotNull($guest);
+        $this->assertNull($guest->guest_category);
+        $this->assertSame(\App\Enums\VipCategory::Family, $guest->vip_category);
+        $this->assertSame(6, $guest->party_size);
+        $this->assertSame(6, \App\Models\Guest::invitedHeadcount(
+            \App\Models\Guest::query()->where('event_id', $this->event->id)
+        ));
+
+        $single = $this->event->guests()->create([
+            'full_name' => 'Solo Guest',
+            'guest_category' => 'Single',
+            'party_size' => 9,
+        ]);
+        $this->assertSame(1, $single->fresh()->party_size);
+
+        $code = app(GuestQrCodeService::class)->generateForGuest($guest)['invite_code'];
+
+        $this->get('/g/'.$code)
+            ->assertOk()
+            ->assertSee('The Mushi Family')
+            ->assertSee('Family card')
+            ->assertSee('6 guests');
+    }
+
     public function test_scanner_page_includes_search_guest_and_offline_assets(): void
     {
         $this->actingAs($this->admin)

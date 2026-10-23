@@ -59,6 +59,14 @@ class Guest extends Model
         });
 
         static::saving(function (Guest $guest) {
+            if ($guest->isFamilyCard()) {
+                $guest->guest_category = null;
+                $size = (int) ($guest->getAttributes()['party_size'] ?? 0);
+                $guest->party_size = max(1, min(50, $size > 0 ? $size : 1));
+
+                return;
+            }
+
             $guest->party_size = static::partySizeFor($guest->guest_category);
         });
 
@@ -86,10 +94,21 @@ class Guest extends Model
 
         return (int) $query
             ->toBase()
-            ->selectRaw('guest_category, COUNT(*) as total')
-            ->groupBy('guest_category')
+            ->selectRaw('guest_category, vip_category, party_size, COUNT(*) as total')
+            ->groupBy('guest_category', 'vip_category', 'party_size')
             ->get()
-            ->sum(fn ($row) => (int) $row->total * static::partySizeFor($row->guest_category));
+            ->sum(function ($row) {
+                if (($row->vip_category ?? null) === VipCategory::Family->value) {
+                    return (int) $row->total * max(1, (int) $row->party_size);
+                }
+
+                return (int) $row->total * static::partySizeFor($row->guest_category);
+            });
+    }
+
+    public function isFamilyCard(): bool
+    {
+        return $this->vip_category === VipCategory::Family;
     }
 
     public function getRouteKeyName(): string

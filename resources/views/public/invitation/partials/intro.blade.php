@@ -25,6 +25,10 @@
 
         <p class="invite-guest mt-4">{{ $guest->full_name }}</p>
         <p class="invite-kicker mt-1">You are invited</p>
+        @if($guest->isFamilyCard())
+            <p class="mt-3 text-sm font-medium text-gray-700">Family card</p>
+            <p class="mt-1 text-sm text-gray-600">{{ $guest->party_size }} {{ \Illuminate\Support\Str::plural('guest', $guest->party_size) }}</p>
+        @endif
 
         @if($event->hasHostNote())
             <p class="invite-note mx-auto mt-5 max-w-xl whitespace-pre-line">{{ $event->host_note }}</p>

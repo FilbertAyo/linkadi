@@ -9,6 +9,7 @@ enum VipCategory: string
     case Religious = 'religious';
     case Government = 'government';
     case Special = 'special';
+    case Family = 'family';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum VipCategory: string
             self::Religious => 'Religious Leaders',
             self::Government => 'Government Officials',
             self::Special => 'Special Guests',
+            self::Family => 'Family',
         };
     }
 }

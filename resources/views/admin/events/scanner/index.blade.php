@@ -175,7 +175,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m4-4a4 4 0 100-8 4 4 0 000 8zm-6 4a3 3 0 100-6 3 3 0 000 6zm12 0a3 3 0 100-6 3 3 0 000 6z"/>
                     </svg>
-                    <p class="text-lg font-bold mt-3">Double invitation</p>
+                    <p class="text-lg font-bold mt-3" x-text="promptGuest?.vip_category === 'Family' || (promptGuest?.party_size || 0) > 2 ? 'Family card' : 'Double invitation'"></p>
                     <p class="text-sm mt-1" x-text="promptGuest?.arrived_count > 0
                             ? (promptGuest.arrived_count + ' of ' + promptGuest.party_size + ' already checked in')
                             : 'How many guests arrived?'"></p>
@@ -205,7 +205,7 @@
                     <template x-if="promptRemaining >= 2">
                         <button type="button" @click="choosePromptArrival(promptRemaining)" :disabled="processing"
                                 class="py-4 rounded-xl text-base font-semibold bg-green-600 text-white active:scale-95 transition disabled:opacity-50">
-                            <span x-text="promptGuest?.arrived_count > 0 ? 'All remaining (' + promptRemaining + ')' : 'Both arrived (' + promptRemaining + ')'"></span>
+                            <span x-text="promptGuest?.arrived_count > 0 ? ('All remaining (' + promptRemaining + ')') : ((promptGuest?.vip_category === 'Family' || (promptGuest?.party_size || 0) > 2) ? ('All ' + promptRemaining + ' arrived') : ('Both arrived (' + promptRemaining + ')'))"></span>
                         </button>
                     </template>
                     <button type="button" @click="cancelPrompt()"

@@ -45,6 +45,10 @@ class GuestSharePosterService
 
     public static function brandLabel(Guest $guest): string
     {
+        if ($guest->isFamilyCard()) {
+            return 'Linkadi '.$guest->party_size;
+        }
+
         return Guest::partySizeFor($guest->guest_category) === 2 ? 'Linkadi D' : 'Linkadi S';
     }
 
