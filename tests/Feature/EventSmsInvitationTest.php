@@ -89,7 +89,70 @@ class EventSmsInvitationTest extends TestCase
             ->assertOk()
             ->assertSee('SMS invitations')
             ->assertSee('{link}')
-            ->assertSee('{guest_code}');
+            ->assertSee('{guest_code}')
+            ->assertSee('Send selected');
+    }
+
+    public function test_sms_page_shows_failed_delivery_on_the_number(): void
+    {
+        SmsLog::create([
+            'phone' => '0712345678',
+            'message' => 'invite',
+            'status' => SmsLog::STATUS_FAILED,
+            'error_message' => 'Insufficient credit',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $this->fakeBeemSuccess();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.sms.index', $this->event))
+            ->assertOk()
+            ->assertSee('0712345678')
+            ->assertSee('Insufficient credit')
+            ->assertSee('Failed');
+    }
+
+    public function test_batch_sends_only_the_selected_guests(): void
+    {
+        $this->fakeBeemSuccess();
+
+        $picked = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Picked Guest',
+            'phone' => '0755237692',
+        ]);
+        $other = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Other Guest',
+            'phone' => '0755000111',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.sms.send-batch', $this->event), [
+                'scope' => 'selected',
+                'guest_ids' => [],
+            ])
+            ->assertStatus(422);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson(route('admin.events.sms.send-batch', $this->event), [
+                'scope' => 'selected',
+                'guest_ids' => [$picked->uuid],
+                'limit' => 10,
+                'after_id' => 0,
+            ]);
+
+        $response->assertOk();
+        $this->assertSame(1, $response->json('sent'));
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $picked->id,
+            'channel' => 'sms',
+        ]);
+        $this->assertSame(0, $other->invitations()->where('channel', 'sms')->count());
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'sms')->count());
     }
 
     public function test_sms_routes_are_not_registered_on_client_dashboard(): void

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -162,6 +163,19 @@ class Guest extends Model
     public function whatsappMessages(): MorphMany
     {
         return $this->morphMany(WhatsAppMessage::class, 'context');
+    }
+
+    public function latestOutboundWhatsapp(): MorphOne
+    {
+        return $this->morphOne(WhatsAppMessage::class, 'context')->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('direction', WhatsAppMessage::DIRECTION_OUTBOUND),
+        );
+    }
+
+    public function latestSmsLog(): MorphOne
+    {
+        return $this->morphOne(SmsLog::class, 'context')->latestOfMany();
     }
 
     public function checkIn(): HasOne

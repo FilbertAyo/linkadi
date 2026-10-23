@@ -63,6 +63,7 @@ class EventWhatsAppController extends Controller
         }
 
         $guests = $query->latest()->paginate(15)->onEachSide(1)->withQueryString();
+        $this->attachLatestOutboundWhatsapp($guests->getCollection());
 
         $stats = [
             'total' => $event->guests()->count(),
@@ -102,6 +103,31 @@ class EventWhatsAppController extends Controller
             'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),
             'sandboxNumber' => (string) config('twilio.whatsapp.sandbox_number'),
         ]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Guest>  $guests
+     */
+    protected function attachLatestOutboundWhatsapp($guests): void
+    {
+        $ids = $guests->pluck('id')->filter()->all();
+        if ($ids === []) {
+            return;
+        }
+
+        $latestIds = WhatsAppMessage::query()
+            ->selectRaw('MAX(id) as id')
+            ->where('context_type', Guest::class)
+            ->where('direction', WhatsAppMessage::DIRECTION_OUTBOUND)
+            ->whereIn('context_id', $ids)
+            ->groupBy('context_id')
+            ->pluck('id');
+
+        $messages = WhatsAppMessage::query()->whereIn('id', $latestIds)->get()->keyBy('context_id');
+
+        $guests->each(function (Guest $guest) use ($messages) {
+            $guest->setRelation('latestOutboundWhatsapp', $messages->get($guest->id));
+        });
     }
 
     public function updateTemplate(Request $request, Event $event): RedirectResponse
@@ -204,10 +230,25 @@ class EventWhatsAppController extends Controller
             'provider' => ['nullable', 'in:meta,twilio'],
         ]);
 
+        $guestIds = $validated['guest_ids'] ?? [];
+        $scope = $validated['scope'] ?? 'pending';
+
+        if ($scope === 'selected' && $guestIds === []) {
+            return response()->json([
+                'message' => 'Select at least one guest.',
+                'sent' => 0,
+                'skipped' => 0,
+                'failed' => 0,
+                'remaining' => 0,
+                'after_id' => (int) ($validated['after_id'] ?? 0),
+                'results' => [],
+            ], 422);
+        }
+
         $result = $whatsappInvites->sendBatch(
             $event,
-            $validated['guest_ids'] ?? [],
-            $validated['scope'] ?? 'pending',
+            $guestIds,
+            $scope,
             $request->boolean('force'),
             (int) ($validated['limit'] ?? EventWhatsAppInvitationService::BATCH_SIZE),
             (int) ($validated['after_id'] ?? 0),

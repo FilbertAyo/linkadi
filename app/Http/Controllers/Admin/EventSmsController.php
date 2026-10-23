@@ -58,6 +58,7 @@ class EventSmsController extends Controller
         }
 
         $guests = $query->latest()->paginate(15)->onEachSide(1)->withQueryString();
+        $this->attachLatestSmsLogs($guests->getCollection());
 
         $stats = [
             'total' => $event->guests()->count(),
@@ -87,6 +88,30 @@ class EventSmsController extends Controller
             'batchSize' => EventSmsInvitationService::BATCH_SIZE,
             'linkWarning' => $invitationService->localSmsUrlError(),
         ]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Guest>  $guests
+     */
+    protected function attachLatestSmsLogs($guests): void
+    {
+        $ids = $guests->pluck('id')->filter()->all();
+        if ($ids === []) {
+            return;
+        }
+
+        $latestIds = SmsLog::query()
+            ->selectRaw('MAX(id) as id')
+            ->where('context_type', Guest::class)
+            ->whereIn('context_id', $ids)
+            ->groupBy('context_id')
+            ->pluck('id');
+
+        $logs = SmsLog::query()->whereIn('id', $latestIds)->get()->keyBy('context_id');
+
+        $guests->each(function (Guest $guest) use ($logs) {
+            $guest->setRelation('latestSmsLog', $logs->get($guest->id));
+        });
     }
 
     public function updateTemplate(
@@ -173,10 +198,25 @@ class EventSmsController extends Controller
             'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
         ]);
 
+        $guestIds = $validated['guest_ids'] ?? [];
+        $scope = $validated['scope'] ?? 'pending';
+
+        if ($scope === 'selected' && $guestIds === []) {
+            return response()->json([
+                'message' => 'Select at least one guest.',
+                'sent' => 0,
+                'skipped' => 0,
+                'failed' => 0,
+                'remaining' => 0,
+                'after_id' => (int) ($validated['after_id'] ?? 0),
+                'results' => [],
+            ], 422);
+        }
+
         $result = $smsInvites->sendBatch(
             $event,
-            $validated['guest_ids'] ?? [],
-            $validated['scope'] ?? 'pending',
+            $guestIds,
+            $scope,
             $request->boolean('force'),
             (int) ($validated['limit'] ?? EventSmsInvitationService::BATCH_SIZE),
             (int) ($validated['after_id'] ?? 0),

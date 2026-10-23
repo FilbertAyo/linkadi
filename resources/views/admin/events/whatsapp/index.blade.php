@@ -12,6 +12,8 @@
         'sentUrl' => \App\Support\EventWorkspace::route('whatsapp.sent', [$event, '__GUEST__']),
         'revokeUrl' => \App\Support\EventWorkspace::route('whatsapp.revoke-sent', [$event, '__GUEST__']),
         'csrf' => csrf_token(),
+        'pageIds' => $guests->getCollection()->filter(fn ($guest) => filled($guest->phone))->pluck('uuid')->values(),
+        'pickKey' => 'linkadi-wa-picks-'.$event->id,
     ]))">
         @include('admin.events.partials.nav', ['event' => $event, 'active' => 'whatsapp'])
 
@@ -142,15 +144,36 @@
                 </div>
 
                 <div class="bg-white rounded-lg border overflow-hidden">
-                    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
-                        <p class="text-sm font-medium text-gray-900">{{ $stats['pending'] }} pending with phone</p>
-                        <button type="button"
-                            @click="sendAllPending()"
-                            :disabled="!canUseSelectedProvider || batchRunning || pendingCount < 1"
-                            class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">
-                            <span x-show="!batchRunning">Send all not yet sent</span>
-                            <span x-show="batchRunning" x-cloak>Sending…</span>
-                        </button>
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                                <input type="checkbox" class="rounded border-gray-300"
+                                    :checked="pageFullyPicked()"
+                                    @change="togglePage($event.target.checked)"
+                                    :disabled="pageIds.length < 1 || batchRunning">
+                                Select this page
+                            </label>
+                            <p class="text-sm text-gray-600">
+                                <span class="font-medium tabular-nums" x-text="picked.length"></span> selected
+                                <button type="button" x-show="picked.length" x-cloak @click="clearPicks()" class="ml-1 text-xs text-gray-500 underline">Clear</button>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button"
+                                @click="sendSelected()"
+                                :disabled="!canUseSelectedProvider || batchRunning || picked.length < 1 || !templateId"
+                                class="rounded-lg bg-[#25D366] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#20BD5A] disabled:cursor-not-allowed disabled:opacity-40">
+                                <span x-show="!(batchRunning && batchMode === 'selected')">Send selected</span>
+                                <span x-show="batchRunning && batchMode === 'selected'" x-cloak>Sending…</span>
+                            </button>
+                            <button type="button"
+                                @click="sendAllPending()"
+                                :disabled="!canUseSelectedProvider || batchRunning || pendingCount < 1"
+                                class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                <span x-show="!(batchRunning && batchMode === 'pending')">Send all not yet sent</span>
+                                <span x-show="batchRunning && batchMode === 'pending'" x-cloak>Sending…</span>
+                            </button>
+                        </div>
                     </div>
                     <div x-show="batch.remaining !== null || batch.sent || batch.error" x-cloak class="border-b border-gray-100 px-4 py-3 text-sm">
                         <div class="mb-2 h-2 overflow-hidden rounded-full bg-gray-100">
@@ -163,14 +186,25 @@
                             · remaining <span x-text="batch.remaining === null ? '—' : batch.remaining"></span>
                         </p>
                         <p x-show="batch.error" class="mt-1 text-red-600" x-text="batch.error"></p>
-                        <button type="button" x-show="batch.error && !batchRunning" @click="sendAllPending(true)" class="mt-2 text-xs font-medium text-brand-600 hover:underline">Retry remaining</button>
+                        <button type="button" x-show="batch.error && !batchRunning" @click="batchMode === 'selected' ? sendSelected(true) : sendAllPending(true)" class="mt-2 text-xs font-medium text-brand-600 hover:underline">Retry remaining</button>
                     </div>
                     <div class="divide-y divide-gray-100 max-h-[560px] overflow-y-auto">
                         @forelse($guests as $guest)
+                        @php
+                            $waSent = $guest->invitations->isNotEmpty();
+                            $waMessage = $guest->latestOutboundWhatsapp;
+                            $waFailed = ! $waSent && $waMessage?->isFailed();
+                        @endphp
                         <div x-data="{ revoked: false, revoking: false }"
                              class="relative w-full px-4 py-3 hover:bg-gray-50 dark:hover:bg-neutral-900 transition-colors"
                              :class="selectedGuestId === '{{ $guest->uuid }}' ? 'bg-brand-50 border-l-4 border-brand-600' : ''">
                             <div class="flex justify-between items-start gap-3">
+                                <input type="checkbox" class="mt-1 rounded border-gray-300"
+                                    @click.stop
+                                    @disabled(! filled($guest->phone))
+                                    :checked="isPicked('{{ $guest->uuid }}')"
+                                    @change="togglePick('{{ $guest->uuid }}', $event.target.checked)"
+                                    aria-label="Select {{ $guest->full_name }}">
                                 <button type="button"
                                     @click="selectGuest('{{ $guest->uuid }}', '{{ addslashes($guest->full_name) }}', '{{ $guest->phone ?? '' }}', {{ $guest->qrCode ? 'true' : 'false' }}, {{ $guest->invitations->isNotEmpty() ? 'true' : 'false' }})"
                                     class="flex-1 text-left min-w-0">
@@ -179,11 +213,18 @@
                                 </button>
                                 <div class="text-right shrink-0">
                                     @if($guest->phone)
-                                        <span class="text-xs text-green-600">{{ $guest->phone }}</span>
+                                        <span class="text-xs {{ $waFailed ? 'font-medium text-red-600' : 'text-green-600' }}"
+                                            :class="rowLive['{{ $guest->uuid }}'] === 'failed' ? '!text-red-600 font-medium' : (rowLive['{{ $guest->uuid }}'] === 'sent' ? '!text-green-600' : '')">{{ $guest->phone }}</span>
                                     @else
                                         <span class="text-xs text-red-400">No phone</span>
                                     @endif
-                                    @if($guest->invitations->isNotEmpty())
+                                    <div x-show="rowLive['{{ $guest->uuid }}'] === 'failed'" x-cloak>
+                                        <p class="mt-0.5 text-xs font-medium text-red-600">Failed</p>
+                                        <p class="max-w-[14rem] truncate text-xs text-red-500" :title="rowErrors['{{ $guest->uuid }}'] || ''" x-text="rowErrors['{{ $guest->uuid }}'] || ''"></p>
+                                    </div>
+                                    <p x-show="rowLive['{{ $guest->uuid }}'] === 'sent'" x-cloak class="mt-0.5 text-xs text-gray-400">Sent just now</p>
+                                    <div x-show="!rowLive['{{ $guest->uuid }}']">
+                                    @if($waSent)
                                         <div x-show="!revoked" class="mt-0.5 flex items-center justify-end gap-2">
                                             <p class="text-xs text-gray-400 dark:text-gray-500">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
                                             <button type="button"
@@ -195,7 +236,13 @@
                                             <span x-show="revoking" x-cloak class="text-xs text-gray-400 dark:text-gray-500">Undoing…</span>
                                         </div>
                                         <p x-show="revoked" x-cloak class="text-xs text-gray-400 mt-0.5">Not sent</p>
+                                    @elseif($waFailed)
+                                        <p class="mt-0.5 text-xs font-medium text-red-600">Failed</p>
+                                        @if(filled($waMessage->error_message))
+                                            <p class="max-w-[14rem] truncate text-xs text-red-500" title="{{ $waMessage->error_message }}">{{ $waMessage->error_message }}</p>
+                                        @endif
                                     @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -359,8 +406,74 @@
             statusMessage: '',
             statusOk: true,
             batchRunning: false,
+            batchMode: 'pending',
             batchResumeAfterId: 0,
             batch: { sent: 0, skipped: 0, failed: 0, remaining: null, error: '' },
+            pageIds: config.pageIds || [],
+            pickKey: config.pickKey || '',
+            picked: [],
+            rowLive: {},
+            rowErrors: {},
+
+            init() {
+                try {
+                    const saved = JSON.parse(sessionStorage.getItem(this.pickKey) || '[]');
+                    this.picked = Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
+                } catch (_) {
+                    this.picked = [];
+                }
+            },
+
+            isPicked(id) {
+                return this.picked.includes(id);
+            },
+
+            persistPicks() {
+                try { sessionStorage.setItem(this.pickKey, JSON.stringify(this.picked)); } catch (_) {}
+            },
+
+            togglePick(id, on) {
+                if (on) {
+                    if (!this.picked.includes(id)) this.picked.push(id);
+                } else {
+                    this.picked = this.picked.filter((item) => item !== id);
+                }
+                this.persistPicks();
+            },
+
+            pageFullyPicked() {
+                return this.pageIds.length > 0 && this.pageIds.every((id) => this.picked.includes(id));
+            },
+
+            togglePage(on) {
+                if (on) {
+                    this.pageIds.forEach((id) => {
+                        if (!this.picked.includes(id)) this.picked.push(id);
+                    });
+                } else {
+                    this.picked = this.picked.filter((id) => !this.pageIds.includes(id));
+                }
+                this.persistPicks();
+            },
+
+            clearPicks() {
+                this.picked = [];
+                this.persistPicks();
+            },
+
+            applyRowResult(row) {
+                if (!row || !row.guest_id) return;
+                if (row.status === 'sent') {
+                    this.rowLive = { ...this.rowLive, [row.guest_id]: 'sent' };
+                    const errors = { ...this.rowErrors };
+                    delete errors[row.guest_id];
+                    this.rowErrors = errors;
+                    this.picked = this.picked.filter((id) => id !== row.guest_id);
+                } else if (row.status === 'failed') {
+                    this.rowLive = { ...this.rowLive, [row.guest_id]: 'failed' };
+                    this.rowErrors = { ...this.rowErrors, [row.guest_id]: row.reason || 'WhatsApp failed.' };
+                }
+            },
 
             get shareButtonLabel() {
                 if (this.sharing) return 'Sharing…';
@@ -461,6 +574,16 @@
                         this.statusMessage = this.provider === 'meta'
                             ? 'WhatsApp sent via Meta.'
                             : 'WhatsApp sent via Twilio.';
+                        this.applyRowResult({ guest_id: this.selectedGuestId, status: 'sent' });
+                        this.persistPicks();
+                    } else if (data.status === 'failed') {
+                        this.statusOk = false;
+                        this.statusMessage = this.sendFailureMessage(data);
+                        this.applyRowResult({
+                            guest_id: this.selectedGuestId,
+                            status: 'failed',
+                            reason: this.statusMessage,
+                        });
                     } else {
                         this.statusOk = false;
                         this.statusMessage = this.sendFailureMessage(data);
@@ -473,9 +596,61 @@
                 }
             },
 
+            async sendSelected(resume) {
+                if (!this.canUseSelectedProvider || this.batchRunning || !this.templateId || this.picked.length < 1) return;
+                if (!resume && !confirm('Send WhatsApp to ' + this.picked.length + ' selected guests? Guests already sent are skipped.')) return;
+                this.batchMode = 'selected';
+                this.batchRunning = true;
+                this.batch.error = '';
+                if (!resume) {
+                    this.batch = { sent: 0, skipped: 0, failed: 0, remaining: this.picked.length, error: '' };
+                    this.batchResumeAfterId = 0;
+                }
+                const ids = this.picked.slice();
+                try {
+                    while (true) {
+                        const res = await fetch(config.batchUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': config.csrf,
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                scope: 'selected',
+                                guest_ids: ids,
+                                force: false,
+                                limit: config.batchSize,
+                                after_id: this.batchResumeAfterId,
+                                whatsapp_template_id: this.templateId || null,
+                                provider: this.provider || null,
+                            }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.batch.error = data.message || data.reason || 'Batch failed.';
+                            break;
+                        }
+                        this.batch.sent += data.sent;
+                        this.batch.skipped += data.skipped;
+                        this.batch.failed += data.failed;
+                        this.batch.remaining = data.remaining;
+                        this.batchResumeAfterId = data.after_id;
+                        (data.results || []).forEach((row) => this.applyRowResult(row));
+                        this.persistPicks();
+                        if (data.remaining === 0) break;
+                    }
+                } catch (e) {
+                    this.batch.error = 'Batch stopped. Retry to continue.';
+                } finally {
+                    this.batchRunning = false;
+                }
+            },
+
             async sendAllPending(resume) {
                 if (!this.canUseSelectedProvider || this.batchRunning || !this.templateId) return;
                 if (!resume && !confirm('Send WhatsApp to all guests who have a phone and have not received one yet?')) return;
+                this.batchMode = 'pending';
                 this.batchRunning = true;
                 this.batch.error = '';
                 if (!resume) {
@@ -510,6 +685,8 @@
                         this.batch.failed += data.failed;
                         this.batch.remaining = data.remaining;
                         this.batchResumeAfterId = data.after_id;
+                        (data.results || []).forEach((row) => this.applyRowResult(row));
+                        this.persistPicks();
                         if (data.failed > 0 && data.sent === 0) {
                             this.batch.error = 'A batch had failures. Retry to continue.';
                             break;

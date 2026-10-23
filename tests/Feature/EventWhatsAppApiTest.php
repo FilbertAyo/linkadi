@@ -95,7 +95,70 @@ class EventWhatsAppApiTest extends TestCase
             ->assertSee('Sending service')
             ->assertSee('Meta Cloud API')
             ->assertSee('Twilio')
-            ->assertDontSee('Send test');
+            ->assertDontSee('Send test')
+            ->assertSee('Send selected');
+    }
+
+    public function test_whatsapp_page_shows_failed_delivery_on_the_number(): void
+    {
+        WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'invite',
+            'status' => WhatsAppMessage::STATUS_FAILED,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'error_message' => 'Recipient is not on WhatsApp',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.index', $this->event))
+            ->assertOk()
+            ->assertSee('+255700000001')
+            ->assertSee('Recipient is not on WhatsApp')
+            ->assertSee('Failed');
+    }
+
+    public function test_batch_sends_only_the_selected_guests(): void
+    {
+        $this->fakeTwilioSuccess();
+
+        $picked = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Picked Guest',
+            'phone' => '0755237692',
+        ]);
+        $other = Guest::create([
+            'event_id' => $this->event->id,
+            'full_name' => 'Other Guest',
+            'phone' => '0755000111',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send-batch', $this->event), [
+                'scope' => 'selected',
+                'guest_ids' => [],
+            ])
+            ->assertStatus(422);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.send-batch', $this->event), [
+                'scope' => 'selected',
+                'guest_ids' => [$picked->uuid],
+                'limit' => 10,
+                'after_id' => 0,
+            ]);
+
+        $response->assertOk();
+        $this->assertSame(1, $response->json('sent'));
+        $this->assertDatabaseHas('invitations', [
+            'guest_id' => $picked->id,
+            'channel' => 'whatsapp',
+        ]);
+        $this->assertSame(0, $other->invitations()->where('channel', 'whatsapp')->count());
+        $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
     }
 
     public function test_admin_can_send_via_selected_meta_provider(): void
