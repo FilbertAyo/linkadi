@@ -11,6 +11,7 @@ use App\Services\EventGuestDeletionService;
 use App\Services\GuestQrCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class EventGuestController extends Controller
 {
@@ -116,7 +117,7 @@ class EventGuestController extends Controller
         abort_unless($guest->event_id === $event->id, 404);
 
         $old = $guest->toArray();
-        $validated = $this->guestAttributes($this->validateGuest($request, $event));
+        $validated = $this->guestAttributes($this->validateGuest($request, $event, $guest));
         $guest->update($validated);
 
         if ($request->has('amount')) {
@@ -172,9 +173,9 @@ class EventGuestController extends Controller
             ->with('success', "{$count} guest(s) deleted successfully.");
     }
 
-    protected function validateGuest(Request $request, Event $event): array
+    protected function validateGuest(Request $request, Event $event, ?Guest $except = null): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'guest_category' => ['nullable', 'string', 'max:100'],
@@ -193,6 +194,21 @@ class EventGuestController extends Controller
             'amount' => ['nullable', 'numeric', 'min:0'],
             'payment_date' => ['nullable', 'date'],
         ]);
+
+        $phone = trim((string) ($validated['phone'] ?? ''));
+        $validated['phone'] = $phone !== '' ? $phone : null;
+
+        if ($validated['phone'] !== null) {
+            $duplicate = Guest::findPhoneDuplicate($event->id, $validated['phone'], $except?->id);
+
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'phone' => 'This phone number is already used by '.$duplicate->full_name.'.',
+                ]);
+            }
+        }
+
+        return $validated;
     }
 
     /**

@@ -111,6 +111,47 @@ class Guest extends Model
         return $this->vip_category === VipCategory::Family;
     }
 
+    /**
+     * Digits used to compare phones on one event. 0712…, 712…, and +255712… match.
+     */
+    public static function phoneMatchKey(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $national = substr($digits, 1);
+
+            return strlen($national) === 9 ? '255'.$national : $digits;
+        }
+
+        if (strlen($digits) === 9 && in_array($digits[0], ['6', '7'], true)) {
+            return '255'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public static function findPhoneDuplicate(int $eventId, string $phone, ?int $ignoreId = null): ?self
+    {
+        $key = static::phoneMatchKey($phone);
+
+        if ($key === null) {
+            return null;
+        }
+
+        return static::query()
+            ->where('event_id', $eventId)
+            ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->whereNotNull('phone')
+            ->where('phone', '!=', '')
+            ->get(['id', 'full_name', 'phone'])
+            ->first(fn (self $guest) => static::phoneMatchKey($guest->phone) === $key);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';

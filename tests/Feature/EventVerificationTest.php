@@ -528,6 +528,51 @@ class EventVerificationTest extends TestCase
             ->assertSee('6 guests');
     }
 
+    public function test_create_and_edit_reject_a_phone_already_used_on_the_event(): void
+    {
+        $existing = $this->event->guests()->create([
+            'full_name' => 'Asha Mushi',
+            'phone' => '0712345678',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.events.guests.create', $this->event))
+            ->post(route('admin.events.guests.store', $this->event), [
+                'full_name' => 'Another Guest',
+                'phone' => '+255712345678',
+            ])
+            ->assertRedirect(route('admin.events.guests.create', $this->event))
+            ->assertSessionHasErrors('phone');
+
+        $this->assertSame(1, $this->event->guests()->where('phone', 'like', '%712345678')->count());
+
+        $other = $this->event->guests()->create([
+            'full_name' => 'John Solo',
+            'phone' => '0755000111',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.events.guests.edit', [$this->event, $other]))
+            ->put(route('admin.events.guests.update', [$this->event, $other]), [
+                'full_name' => 'John Solo',
+                'phone' => '255712345678',
+            ])
+            ->assertRedirect(route('admin.events.guests.edit', [$this->event, $other]))
+            ->assertSessionHasErrors('phone');
+
+        $this->assertSame('0755000111', $other->fresh()->phone);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.events.guests.update', [$this->event, $existing]), [
+                'full_name' => 'Asha Mushi Updated',
+                'phone' => '0712 345 678',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('Asha Mushi Updated', $existing->fresh()->full_name);
+    }
+
     public function test_scanner_page_includes_search_guest_and_offline_assets(): void
     {
         $this->actingAs($this->admin)
