@@ -47,29 +47,6 @@
             </div>
         @endif
 
-        <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <div class="landing-card p-4 text-center">
-                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total'] }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Total guests</p>
-            </div>
-            <div class="landing-card p-4 text-center">
-                <p class="text-2xl font-bold text-emerald-600">{{ $stats['with_phone'] }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">With phone</p>
-            </div>
-            <div class="landing-card p-4 text-center">
-                <p class="text-2xl font-bold text-brand-600">{{ $stats['sent'] }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">SMS sent</p>
-            </div>
-            <div class="landing-card p-4 text-center">
-                <p class="text-2xl font-bold text-red-600">{{ $stats['failed'] }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Failed</p>
-            </div>
-            <div class="landing-card border-emerald-200 p-4 text-center dark:border-emerald-900/50">
-                <p class="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300" x-text="selectedBalanceText"></p>
-                <p class="text-xs text-gray-500 dark:text-gray-400"><span x-text="selectedLabel"></span> credits</p>
-            </div>
-        </div>
-
         <div class="mb-6 landing-card p-4">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-semibold text-gray-900 dark:text-white">Sending service</h2>
@@ -464,15 +441,6 @@
 
             get canUseSelectedProvider() {
                 return !!(this.selectedOption && this.selectedOption.configured);
-            },
-
-            get selectedLabel() {
-                return this.selectedOption ? this.selectedOption.label : 'SMS';
-            },
-
-            get selectedBalanceText() {
-                const balance = this.selectedOption ? this.selectedOption.balance : null;
-                return balance === null || balance === undefined ? '—' : Number(balance).toLocaleString();
             },
 
             applyProviderState(data) {
