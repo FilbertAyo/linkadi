@@ -400,7 +400,7 @@ class EventWhatsAppInvitationService
             'event_title' => (string) ($event?->messageTitle() ?? ''),
             'event_date' => $event?->event_date?->format('d M Y') ?? '',
             'event_date_sw' => $this->swahiliLongDate($event?->event_date),
-            'event_time' => $event?->event_date?->format('h:i A') ?? '',
+            'event_time' => $this->eventTimeForTemplate($event?->event_date, $template),
             'venue' => (string) ($event?->venue ?? ''),
             'guest_code' => (string) ($guest->guest_code ?? ''),
             'invite_code' => $inviteCode,
@@ -454,6 +454,57 @@ class EventWhatsAppInvitationService
             ->isoFormat($withWeekday ? 'dddd, D MMMM YYYY' : 'DD MMMM YYYY');
 
         return mb_convert_case($formatted, MB_CASE_TITLE, 'UTF-8');
+    }
+
+    /**
+     * English clock for English templates. Swahili templates already say "saa",
+     * so the value is the East African clock, e.g. 7:00 PM becomes "1:00 usiku".
+     */
+    public function eventTimeForTemplate(mixed $date, ?WhatsAppTemplate $template): string
+    {
+        if ($date === null || $date === '') {
+            return '';
+        }
+
+        $parsed = Carbon::parse($date);
+
+        if ($this->templateUsesSwahili($template)) {
+            return $this->swahiliTime($parsed);
+        }
+
+        return $parsed->format('h:i A');
+    }
+
+    public function swahiliTime(mixed $date): string
+    {
+        if ($date === null || $date === '') {
+            return '';
+        }
+
+        $parsed = Carbon::parse($date);
+        $hour = (int) $parsed->format('G');
+        $swahiliHour = ($hour - 6 + 12) % 12;
+
+        if ($swahiliHour === 0) {
+            $swahiliHour = 12;
+        }
+
+        $period = match (true) {
+            $hour >= 4 && $hour < 6 => 'alfajiri',
+            $hour >= 6 && $hour < 12 => 'asubuhi',
+            $hour >= 12 && $hour < 16 => 'mchana',
+            $hour >= 16 && $hour < 19 => 'jioni',
+            default => 'usiku',
+        };
+
+        return $swahiliHour.':'.$parsed->format('i').' '.$period;
+    }
+
+    protected function templateUsesSwahili(?WhatsAppTemplate $template): bool
+    {
+        $language = strtolower(trim((string) ($template?->language ?? '')));
+
+        return str_starts_with($language, 'sw');
     }
 
     public function sendBlockReason(Event $event, WhatsAppTemplate $template, ?string $provider = null): ?string

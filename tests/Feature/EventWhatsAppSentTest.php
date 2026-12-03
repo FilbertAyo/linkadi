@@ -322,6 +322,52 @@ class EventWhatsAppSentTest extends TestCase
         );
     }
 
+    public function test_swahili_template_receives_swahili_clock_time(): void
+    {
+        $service = app(EventWhatsAppInvitationService::class);
+        $swahili = WhatsAppTemplate::query()->where('name', 'event_invite_v1')->firstOrFail();
+        $english = $swahili->replicate();
+        $english->name = 'event_invite_en';
+        $english->content_sid = 'HXenglishtime000000000000000001';
+        $english->language = 'en';
+        $english->save();
+
+        $this->event->update(['event_date' => '2026-10-10 19:00:00']);
+        $this->event->refresh();
+        $this->guest->setRelation('event', $this->event);
+
+        $variables = $service->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $swahili);
+        $this->assertSame('1:00 usiku', $variables['4']);
+
+        $englishVariables = $service->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $english);
+        $this->assertSame('07:00 PM', $englishVariables['4']);
+
+        $this->event->update(['event_date' => '2026-10-10 14:30:00']);
+        $this->event->refresh();
+        $this->guest->setRelation('event', $this->event);
+
+        $afternoon = $service->contentVariables($this->guest, 'https://www.linkadi.co.tz/g/ABC123', $swahili);
+        $this->assertSame('8:30 mchana', $afternoon['4']);
+
+        $this->assertSame([
+            '1:00 asubuhi',
+            '6:00 mchana',
+            '8:00 mchana',
+            '10:00 jioni',
+            '12:00 jioni',
+            '1:00 usiku',
+            '6:00 usiku',
+        ], [
+            $service->swahiliTime('2026-10-10 07:00:00'),
+            $service->swahiliTime('2026-10-10 12:00:00'),
+            $service->swahiliTime('2026-10-10 14:00:00'),
+            $service->swahiliTime('2026-10-10 16:00:00'),
+            $service->swahiliTime('2026-10-10 18:00:00'),
+            $service->swahiliTime('2026-10-10 19:00:00'),
+            $service->swahiliTime('2026-10-10 00:00:00'),
+        ]);
+    }
+
     public function test_preview_without_poster_cannot_share_poster(): void
     {
         $response = $this->actingAs($this->admin)
