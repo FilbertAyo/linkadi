@@ -80,10 +80,11 @@ class TwilioWhatsAppWebhookController extends Controller
         }
 
         $mapped = $this->twilio->mapOutboundStatus((string) $request->input('MessageStatus', ''));
-        if ($mapped === null) {
+        if ($mapped === null || ! $message->canTransitionStatusTo($mapped)) {
             return response('OK', 200);
         }
 
+        $wasFailed = $message->isFailed();
         $error = $request->input('ErrorMessage') ?: $request->input('ErrorCode');
         $payload = $message->payload ?? [];
         if (! is_array($payload)) {
@@ -92,7 +93,7 @@ class TwilioWhatsAppWebhookController extends Controller
 
         $errorMessage = $mapped === WhatsAppMessage::STATUS_FAILED
             ? $this->twilio->describeError($request->input('ErrorCode'), is_scalar($error) ? (string) $error : $message->error_message)
-            : $message->error_message;
+            : (in_array($mapped, [WhatsAppMessage::STATUS_DELIVERED, WhatsAppMessage::STATUS_READ], true) ? null : $message->error_message);
 
         $message->update([
             'status' => $mapped,
@@ -100,7 +101,7 @@ class TwilioWhatsAppWebhookController extends Controller
             'payload' => array_merge($payload, $request->all()),
         ]);
 
-        if ($mapped === WhatsAppMessage::STATUS_FAILED && $message->context_type === Guest::class && $message->context_id) {
+        if ($mapped === WhatsAppMessage::STATUS_FAILED && ! $wasFailed && $message->context_type === Guest::class && $message->context_id) {
             Invitation::query()
                 ->where('guest_id', $message->context_id)
                 ->where('channel', 'whatsapp')

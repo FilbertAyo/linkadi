@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\WhatsAppMessage;
 use App\Models\WhatsAppTemplate;
 use Illuminate\Http\Request;
@@ -11,12 +12,30 @@ use Illuminate\Support\Facades\Log;
 
 class MetaWhatsAppService
 {
+    public const LAST_STATUS_WEBHOOK_SETTING = 'whatsapp.meta.last_status_webhook_at';
+
     public function __construct(protected PhoneNumberService $phones) {}
 
     public function isConfigured(): bool
     {
         return filled(config('whatsapp.meta.access_token'))
             && filled(config('whatsapp.meta.phone_number_id'));
+    }
+
+    public function isWebhookConfigured(): bool
+    {
+        return filled(config('whatsapp.meta.app_secret'))
+            && filled(config('whatsapp.meta.webhook_verify_token'));
+    }
+
+    public function lastStatusWebhookAt(): ?string
+    {
+        return AppSetting::valueFor(self::LAST_STATUS_WEBHOOK_SETTING);
+    }
+
+    public function recordStatusWebhookReceived(): void
+    {
+        AppSetting::store(self::LAST_STATUS_WEBHOOK_SETTING, now()->toIso8601String());
     }
 
     public function toE164Digits(string $phone): ?string
@@ -147,7 +166,8 @@ class MetaWhatsAppService
     public function mapOutboundStatus(string $status): ?string
     {
         return match (strtolower($status)) {
-            'accepted', 'sent' => WhatsAppMessage::STATUS_SENT,
+            'accepted' => WhatsAppMessage::STATUS_QUEUED,
+            'sent' => WhatsAppMessage::STATUS_SENT,
             'delivered' => WhatsAppMessage::STATUS_DELIVERED,
             'read' => WhatsAppMessage::STATUS_READ,
             'failed' => WhatsAppMessage::STATUS_FAILED,
@@ -161,6 +181,30 @@ class MetaWhatsAppService
 
         if (in_array($code, ['131026', '130472'], true)) {
             return 'This number is not on WhatsApp.';
+        }
+
+        if ($code === '131049') {
+            return 'WhatsApp blocked delivery to protect the recipient from too many marketing messages.';
+        }
+
+        if ($code === '131030') {
+            return 'Recipient phone number is not in the Meta WhatsApp allowed test list.';
+        }
+
+        if ($code === '131047') {
+            return 'Cannot send a free-form message outside the 24-hour customer service window.';
+        }
+
+        if ($code === '131042') {
+            return 'Meta WhatsApp billing or payment method issue prevented delivery.';
+        }
+
+        if ($code === '131056') {
+            return 'Too many messages sent to this number in a short time. Try again later.';
+        }
+
+        if ($code === '131021') {
+            return 'Recipient phone number cannot be the same as the sender WhatsApp number.';
         }
 
         if ($code === '131053') {
@@ -301,8 +345,11 @@ class MetaWhatsAppService
             $messageId = data_get($data, 'messages.0.id');
 
             if ($response->successful()) {
+                $initialStatus = $this->mapOutboundStatus((string) data_get($data, 'messages.0.message_status', ''))
+                    ?? WhatsAppMessage::STATUS_QUEUED;
+
                 $log?->update([
-                    'status' => WhatsAppMessage::STATUS_SENT,
+                    'status' => $initialStatus,
                     'twilio_sid' => is_string($messageId) ? $messageId : null,
                     'payload' => $data,
                     'sent_at' => now(),

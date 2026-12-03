@@ -641,7 +641,7 @@ class EventWhatsAppApiTest extends TestCase
         $this->assertDatabaseHas('whatsapp_messages', [
             'context_id' => $this->guest->id,
             'provider' => WhatsAppMessage::PROVIDER_META,
-            'status' => WhatsAppMessage::STATUS_SENT,
+            'status' => WhatsAppMessage::STATUS_QUEUED,
             'twilio_sid' => 'wamid.TEST123',
         ]);
 
@@ -717,6 +717,174 @@ class EventWhatsAppApiTest extends TestCase
         $this->assertSame(WhatsAppMessage::STATUS_FAILED, $log->fresh()->status);
         $this->assertSame('This number is not on WhatsApp.', $log->fresh()->error_message);
         $this->assertSame(0, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+    }
+
+    public function test_meta_status_webhook_progresses_and_blocks_out_of_order_regression(): void
+    {
+        $log = WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'test',
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'twilio_sid' => 'wamid.PROG1',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        foreach (['sent' => WhatsAppMessage::STATUS_SENT, 'delivered' => WhatsAppMessage::STATUS_DELIVERED, 'read' => WhatsAppMessage::STATUS_READ] as $metaStatus => $expected) {
+            $this->postMetaWebhook([
+                'object' => 'whatsapp_business_account',
+                'entry' => [[
+                    'changes' => [[
+                        'field' => 'messages',
+                        'value' => [
+                            'statuses' => [[
+                                'id' => 'wamid.PROG1',
+                                'status' => $metaStatus,
+                            ]],
+                        ],
+                    ]],
+                ]],
+            ])->assertOk();
+
+            $this->assertSame($expected, $log->fresh()->status);
+        }
+
+        // Delayed 'sent' callback must not regress 'read'.
+        $this->postMetaWebhook([
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'changes' => [[
+                    'field' => 'messages',
+                    'value' => [
+                        'statuses' => [[
+                            'id' => 'wamid.PROG1',
+                            'status' => 'sent',
+                        ]],
+                    ],
+                ]],
+            ]],
+        ])->assertOk();
+
+        $this->assertSame(WhatsAppMessage::STATUS_READ, $log->fresh()->status);
+    }
+
+    public function test_meta_out_of_order_sent_does_not_overwrite_failed_and_duplicate_failed_is_idempotent(): void
+    {
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'link_snapshot' => 'https://www.linkadi.co.tz/g/EARLIER',
+            'sent_by' => $this->admin->id,
+            'sent_at' => now()->subHour(),
+        ]);
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'link_snapshot' => 'https://www.linkadi.co.tz/g/LATEST',
+            'sent_by' => $this->admin->id,
+            'sent_at' => now(),
+        ]);
+
+        $log = WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'test',
+            'status' => WhatsAppMessage::STATUS_QUEUED,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'twilio_sid' => 'wamid.FAIL2',
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $failedPayload = [
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'changes' => [[
+                    'field' => 'messages',
+                    'value' => [
+                        'statuses' => [[
+                            'id' => 'wamid.FAIL2',
+                            'status' => 'failed',
+                            'errors' => [[
+                                'code' => 131049,
+                                'title' => 'Ecosystem engagement',
+                                'error_data' => ['details' => 'This message was not delivered to maintain healthy ecosystem engagement.'],
+                            ]],
+                        ]],
+                    ],
+                ]],
+            ]],
+        ];
+
+        $this->postMetaWebhook($failedPayload)->assertOk();
+        $this->assertSame(WhatsAppMessage::STATUS_FAILED, $log->fresh()->status);
+        $this->assertSame(
+            'WhatsApp blocked delivery to protect the recipient from too many marketing messages.',
+            $log->fresh()->error_message
+        );
+        $this->assertSame(1, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+
+        // Duplicate failed webhook must not delete the earlier invitation.
+        $this->postMetaWebhook($failedPayload)->assertOk();
+        $this->assertSame(1, $this->guest->invitations()->where('channel', 'whatsapp')->count());
+
+        // Delayed 'sent' webhook must not overwrite 'failed'.
+        $this->postMetaWebhook([
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'changes' => [[
+                    'field' => 'messages',
+                    'value' => [
+                        'statuses' => [[
+                            'id' => 'wamid.FAIL2',
+                            'status' => 'sent',
+                        ]],
+                    ],
+                ]],
+            ]],
+        ])->assertOk();
+
+        $this->assertSame(WhatsAppMessage::STATUS_FAILED, $log->fresh()->status);
+    }
+
+    public function test_whatsapp_page_shows_delivery_badge_and_meta_webhook_warning(): void
+    {
+        config([
+            'whatsapp.provider' => 'meta',
+            'whatsapp.meta.app_secret' => '',
+            'whatsapp.meta.webhook_verify_token' => '',
+        ]);
+
+        Invitation::create([
+            'guest_id' => $this->guest->id,
+            'channel' => 'whatsapp',
+            'link_snapshot' => 'https://www.linkadi.co.tz/g/TESTCODE01',
+            'sent_by' => $this->admin->id,
+            'sent_at' => now(),
+        ]);
+
+        WhatsAppMessage::create([
+            'direction' => WhatsAppMessage::DIRECTION_OUTBOUND,
+            'phone' => '+255700000001',
+            'body' => 'invite',
+            'status' => WhatsAppMessage::STATUS_DELIVERED,
+            'provider' => WhatsAppMessage::PROVIDER_META,
+            'context_type' => Guest::class,
+            'context_id' => $this->guest->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.index', $this->event))
+            ->assertOk()
+            ->assertSee('Delivered')
+            ->assertSee('Meta delivery feedback is not configured.')
+            ->assertSee('/webhooks/meta/whatsapp');
     }
 
     /**

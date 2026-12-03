@@ -61,6 +61,24 @@
             Sandbox: the guest must send <code class="text-xs">{{ $sandboxJoin }}</code> to <code class="text-xs">{{ $sandboxNumber }}</code> before they can receive a message.
         </div>
 
+        @if(! $metaWebhookConfigured)
+            <div x-show="provider === 'meta'" x-cloak
+                class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                <p class="font-medium">Meta delivery feedback is not configured.</p>
+                <p class="mt-1 text-xs">
+                    Meta accepts messages before checking if a number is on WhatsApp. Set <code class="font-mono">META_WHATSAPP_APP_SECRET</code> and <code class="font-mono">META_WHATSAPP_WEBHOOK_VERIFY_TOKEN</code> in <code class="font-mono">.env</code>, run <code class="font-mono">php artisan config:clear</code>, and subscribe the <code class="font-mono">messages</code> webhook field to <code class="font-mono">{{ $metaWebhookUrl }}</code> in Meta Developer Dashboard so undeliverable numbers are marked as failed.
+                </p>
+            </div>
+        @elseif($metaHasUnconfirmedSends)
+            <div x-show="provider === 'meta'" x-cloak
+                class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                <p class="font-medium">No Meta delivery callbacks received yet.</p>
+                <p class="mt-1 text-xs">
+                    Meta messages stay queued until Meta posts status updates to <code class="font-mono">{{ $metaWebhookUrl }}</code>. Check Meta Developer Dashboard → WhatsApp → Configuration → Webhook and make sure the <code class="font-mono">messages</code> field is subscribed and <code class="font-mono">META_WHATSAPP_APP_SECRET</code> matches your Meta App Secret.
+                </p>
+            </div>
+        @endif
+
         @if($templates->isEmpty())
             <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
                 No approved WhatsApp template is available.
@@ -239,7 +257,23 @@
                                     <p x-show="rowLive['{{ $guest->uuid }}'] === 'sent'" x-cloak class="mt-0.5 text-xs text-gray-400">Sent just now</p>
                                     <div x-show="!rowLive['{{ $guest->uuid }}']">
                                     @if($waSent)
+                                        @php
+                                            $waDeliveryStatus = $waMessage?->status;
+                                            $waBadgeClass = match ($waDeliveryStatus) {
+                                                \App\Models\WhatsAppMessage::STATUS_READ => 'bg-sky-100 text-sky-700',
+                                                \App\Models\WhatsAppMessage::STATUS_DELIVERED => 'bg-emerald-100 text-emerald-700',
+                                                \App\Models\WhatsAppMessage::STATUS_SENT => 'bg-gray-100 text-gray-700',
+                                                \App\Models\WhatsAppMessage::STATUS_QUEUED => 'bg-amber-100 text-amber-700',
+                                                default => null,
+                                            };
+                                        @endphp
                                         <div x-show="!revoked" class="mt-0.5 flex items-center justify-end gap-2">
+                                            @if($waBadgeClass && $waMessage)
+                                                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium {{ $waBadgeClass }}"
+                                                    @if($waDeliveryStatus === \App\Models\WhatsAppMessage::STATUS_QUEUED) title="Accepted by WhatsApp provider; waiting for delivery confirmation" @endif>
+                                                    {{ $waMessage->deliveryLabel() }}
+                                                </span>
+                                            @endif
                                             <p class="text-xs text-gray-400 dark:text-gray-500">Sent {{ $guest->invitations->first()->sent_at->diffForHumans() }}</p>
                                             <button type="button"
                                                 x-show="!revoking"

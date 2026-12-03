@@ -111,4 +111,46 @@ class WhatsAppMessage extends Model
     {
         return $this->status === self::STATUS_FAILED;
     }
+
+    public function canTransitionStatusTo(string $next): bool
+    {
+        $current = (string) $this->status;
+
+        if ($current === $next) {
+            return false;
+        }
+
+        $ranks = [
+            self::STATUS_QUEUED => 1,
+            self::STATUS_SENT => 2,
+            self::STATUS_DELIVERED => 3,
+            self::STATUS_READ => 4,
+        ];
+
+        if ($next === self::STATUS_FAILED) {
+            return ! in_array($current, [self::STATUS_DELIVERED, self::STATUS_READ, self::STATUS_FAILED], true);
+        }
+
+        if ($current === self::STATUS_FAILED) {
+            return in_array($next, [self::STATUS_DELIVERED, self::STATUS_READ], true);
+        }
+
+        if (isset($ranks[$current], $ranks[$next])) {
+            return $ranks[$next] > $ranks[$current];
+        }
+
+        return true;
+    }
+
+    public function deliveryLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_QUEUED => 'Queued',
+            self::STATUS_SENT => 'Sent',
+            self::STATUS_DELIVERED => 'Delivered',
+            self::STATUS_READ => 'Read',
+            self::STATUS_FAILED => 'Failed',
+            default => ucfirst((string) $this->status),
+        };
+    }
 }

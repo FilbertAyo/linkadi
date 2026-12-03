@@ -12,6 +12,7 @@ use App\Services\EventInvitationService;
 use App\Services\EventWhatsAppInvitationService;
 use App\Services\GuestQrCodeService;
 use App\Services\GuestSharePosterService;
+use App\Services\MetaWhatsAppService;
 use App\Services\WhatsAppGateway;
 use App\Services\WhatsAppGuestListPdf;
 use App\Support\EventWorkspace;
@@ -31,6 +32,7 @@ class EventWhatsAppController extends Controller
         EventInvitationService $invitationService,
         EventWhatsAppInvitationService $whatsappInvites,
         WhatsAppGateway $whatsapp,
+        MetaWhatsAppService $metaWhatsapp,
     ): View {
         $this->authorize('manageGuests', $event);
 
@@ -72,10 +74,9 @@ class EventWhatsAppController extends Controller
             'total' => $event->guests()->count(),
             'with_phone' => $event->guests()->whereNotNull('phone')->where('phone', '!=', '')->count(),
             'sent' => $event->guests()->whereHas('invitations', fn ($q) => $q->where('channel', 'whatsapp'))->count(),
-            'failed' => WhatsAppMessage::query()
-                ->failed()
-                ->where('event_id', $event->id)
-                ->where('context_type', Guest::class)
+            'failed' => $event->guests()
+                ->whereDoesntHave('invitations', fn ($q) => $q->where('channel', 'whatsapp'))
+                ->whereHas('whatsappMessages', fn ($q) => $q->where('status', WhatsAppMessage::STATUS_FAILED))
                 ->count(),
             'pending' => $event->guests()
                 ->whereNotNull('phone')
@@ -91,6 +92,16 @@ class EventWhatsAppController extends Controller
                 ?? $defaultProvider;
         }
 
+        $metaWebhookConfigured = $metaWhatsapp->isWebhookConfigured();
+        $metaLastStatusWebhookAt = $metaWhatsapp->lastStatusWebhookAt();
+        $metaHasUnconfirmedSends = $metaLastStatusWebhookAt === null
+            && WhatsAppMessage::query()
+                ->outbound()
+                ->where('event_id', $event->id)
+                ->where('provider', WhatsAppMessage::PROVIDER_META)
+                ->whereIn('status', [WhatsAppMessage::STATUS_QUEUED, WhatsAppMessage::STATUS_SENT])
+                ->exists();
+
         return view('admin.events.whatsapp.index', [
             'event' => $event,
             'guests' => $guests,
@@ -105,6 +116,10 @@ class EventWhatsAppController extends Controller
             'linkWarning' => $invitationService->localWhatsAppUrlError(),
             'sandboxJoin' => (string) config('twilio.whatsapp.sandbox_join'),
             'sandboxNumber' => (string) config('twilio.whatsapp.sandbox_number'),
+            'metaWebhookConfigured' => $metaWebhookConfigured,
+            'metaWebhookUrl' => route('webhooks.meta.whatsapp.handle'),
+            'metaLastStatusWebhookAt' => $metaLastStatusWebhookAt,
+            'metaHasUnconfirmedSends' => $metaHasUnconfirmedSends,
         ]);
     }
 
