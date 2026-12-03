@@ -85,7 +85,7 @@ class EventWhatsAppController extends Controller
         ];
 
         $providerOptions = $whatsapp->providerOptions();
-        $defaultProvider = $whatsapp->provider();
+        $defaultProvider = $whatsapp->eventProvider($event->id) ?? $whatsapp->provider();
         if (! $whatsapp->isConfigured($defaultProvider)) {
             $defaultProvider = collect($providerOptions)->firstWhere('configured', true)['id']
                 ?? $defaultProvider;
@@ -184,6 +184,7 @@ class EventWhatsAppController extends Controller
         Event $event,
         Guest $guest,
         EventWhatsAppInvitationService $whatsappInvites,
+        WhatsAppGateway $whatsapp,
     ): JsonResponse {
         $this->authorize('manageGuests', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -193,6 +194,10 @@ class EventWhatsAppController extends Controller
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
             'provider' => ['nullable', 'in:meta,twilio'],
         ]);
+
+        if (! empty($validated['provider'])) {
+            $whatsapp->setEventProvider($event->id, $validated['provider'], $request->user()?->id);
+        }
 
         try {
             $result = $whatsappInvites->sendToGuest(
@@ -218,8 +223,25 @@ class EventWhatsAppController extends Controller
         return response()->json($result, $status);
     }
 
-    public function sendBatch(Request $request, Event $event, EventWhatsAppInvitationService $whatsappInvites): JsonResponse
+    public function updateProvider(Request $request, Event $event, WhatsAppGateway $whatsapp): JsonResponse
     {
+        $this->authorize('manageGuests', $event);
+
+        $validated = $request->validate([
+            'provider' => ['required', 'in:meta,twilio'],
+        ]);
+
+        $whatsapp->setEventProvider($event->id, $validated['provider'], $request->user()?->id);
+
+        return response()->json(['provider' => $validated['provider']]);
+    }
+
+    public function sendBatch(
+        Request $request,
+        Event $event,
+        EventWhatsAppInvitationService $whatsappInvites,
+        WhatsAppGateway $whatsapp,
+    ): JsonResponse {
         $this->authorize('manageGuests', $event);
 
         $validated = $request->validate([
@@ -232,6 +254,10 @@ class EventWhatsAppController extends Controller
             'whatsapp_template_id' => ['nullable', 'integer', 'exists:whatsapp_templates,id'],
             'provider' => ['nullable', 'in:meta,twilio'],
         ]);
+
+        if (! empty($validated['provider'])) {
+            $whatsapp->setEventProvider($event->id, $validated['provider'], $request->user()?->id);
+        }
 
         $guestIds = $validated['guest_ids'] ?? [];
         $scope = $validated['scope'] ?? 'pending';

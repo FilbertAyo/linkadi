@@ -1,8 +1,26 @@
 <x-admin-layout>
+    @php
+        $providerCards = [
+            [
+                'id' => 'soscom',
+                'label' => 'Linkadi SMS credits',
+                'balance' => $soscomBalance,
+                'sender' => $soscomSenderId,
+                'configured' => $soscomConfigured,
+            ],
+            [
+                'id' => 'beem',
+                'label' => 'Beem credits',
+                'balance' => $analytics['remaining'],
+                'sender' => $senderId,
+                'configured' => $configured,
+            ],
+        ];
+    @endphp
     <div class="space-y-6">
         <x-admin.page-header
             title="SMS"
-            subtitle="Beem is used while credits remain. SOSCOM takes over when the Beem balance is zero."
+            subtitle="Linkadi SMS is the default service. Beem is used when you pick it, or when Linkadi SMS credits reach zero."
         >
             <x-slot:actions>
                 <a
@@ -14,40 +32,57 @@
             </x-slot:actions>
         </x-admin.page-header>
 
+        @if(! $soscomConfigured)
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                Linkadi SMS (SOSCOM) is not set. Add <code class="text-xs">SOSCOM_API_KEY</code> to your <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
+            </div>
+        @endif
+
         @if(! $configured)
             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
                 Beem credentials are not set. Add <code class="text-xs">BEEM_API_KEY</code>, <code class="text-xs">BEEM_SECRET_KEY</code>, and <code class="text-xs">BEEM_SENDER_ID</code> to your <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
             </div>
         @endif
 
-        @if(! $soscomConfigured)
-            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                SOSCOM is not set. Add <code class="text-xs">SOSCOM_API_KEY</code> to your <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
-            </div>
-        @endif
-
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
-                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">Beem credits</p>
-                <p class="mt-2 text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                    {{ $analytics['remaining'] === null ? '—' : number_format($analytics['remaining']) }}
-                </p>
-                <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Sender {{ $senderId }}</p>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    {{ $activeProvider === 'beem' ? 'Sending now' : 'Paused. Credits are finished.' }}
-                </p>
-            </div>
-            <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
-                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">SOSCOM credits</p>
-                <p class="mt-2 text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                    {{ $soscomBalance === null ? '—' : number_format($soscomBalance) }}
-                </p>
-                <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Sender {{ $soscomSenderId }}</p>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    {{ $activeProvider === 'soscom' ? 'Sending now' : 'Starts when Beem credits reach zero' }}
-                </p>
-            </div>
+            @foreach($providerCards as $card)
+                <div class="landing-card border-emerald-200 p-6 dark:border-emerald-900/50">
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="text-sm font-medium text-emerald-800 dark:text-emerald-400">{{ $card['label'] }}</p>
+                        @if($defaultProvider === $card['id'])
+                            <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">Default</span>
+                        @endif
+                    </div>
+                    <p class="mt-2 text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                        {{ $card['balance'] === null ? '—' : number_format($card['balance']) }}
+                    </p>
+                    <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Sender {{ $card['sender'] }}</p>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        @if($activeProvider === $card['id'])
+                            Sending now
+                        @elseif($card['configured'] && $card['balance'] !== null && $card['balance'] <= 0)
+                            Credits are finished
+                        @elseif(! $card['configured'])
+                            Not configured
+                        @else
+                            Standby
+                        @endif
+                    </p>
+                    @if($defaultProvider !== $card['id'] && $card['configured'])
+                        <form method="POST" action="{{ route('admin.sms.default-provider') }}" class="mt-4">
+                            @csrf
+                            <input type="hidden" name="provider" value="{{ $card['id'] }}">
+                            <button type="submit" class="rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-200 dark:hover:bg-neutral-800">
+                                Make default
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endforeach
         </div>
+        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+            The default service sends app SMS (OTP, test cards) and event SMS unless an event has its own service selected. If its credits reach zero the other service takes over automatically.
+        </p>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="landing-card p-5">

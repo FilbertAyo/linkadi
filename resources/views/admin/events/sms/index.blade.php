@@ -4,7 +4,10 @@
         'templateCredits' => $templateCredits['credits'],
         'batchSize' => $batchSize,
         'pendingCount' => $stats['pending'],
-        'configured' => $configured,
+        'provider' => $provider,
+        'providerOptions' => $providerOptions,
+        'providerPinned' => $providerPinned,
+        'providerUrl' => route('admin.events.sms.provider', $event),
         'previewUrl' => route('admin.events.sms.preview', [$event, '__GUEST__']),
         'sendUrl' => route('admin.events.sms.send', [$event, '__GUEST__']),
         'batchUrl' => route('admin.events.sms.send-batch', $event),
@@ -22,7 +25,7 @@
 
         @if(! $configured)
             <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                Beem credentials are not set. Add <code class="text-xs">BEEM_API_KEY</code> and <code class="text-xs">BEEM_SECRET_KEY</code> to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
+                No SMS service is configured. Add <code class="text-xs">SOSCOM_API_KEY</code> (Linkadi SMS) and/or the Beem keys to <code class="text-xs">.env</code>, then run <code class="text-xs">php artisan config:clear</code>.
             </div>
         @endif
 
@@ -62,9 +65,46 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400">Failed</p>
             </div>
             <div class="landing-card border-emerald-200 p-4 text-center dark:border-emerald-900/50">
-                <p class="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">{{ $stats['remaining_credits'] === null ? '—' : number_format($stats['remaining_credits']) }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Beem credits</p>
+                <p class="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300" x-text="selectedBalanceText"></p>
+                <p class="text-xs text-gray-500 dark:text-gray-400"><span x-text="selectedLabel"></span> credits</p>
             </div>
+        </div>
+
+        <div class="mb-6 landing-card p-4">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold text-gray-900 dark:text-white">Sending service</h2>
+                <button type="button" x-show="pinned" x-cloak @click="resetProvider()" class="text-xs text-gray-500 underline hover:text-gray-700">
+                    Use default ({{ $defaultProvider === 'soscom' ? 'Linkadi SMS' : 'Beem' }})
+                </button>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <template x-for="option in providerOptions" :key="option.id">
+                    <label class="flex items-start gap-3 rounded-lg border px-3 py-3"
+                        :class="[
+                            provider === option.id ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/30' : 'border-gray-200 dark:border-neutral-700',
+                            option.configured && !batchRunning ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-900' : 'cursor-not-allowed opacity-60'
+                        ]">
+                        <input type="radio" name="sms_provider" class="mt-1"
+                            :value="option.id"
+                            :checked="provider === option.id"
+                            @change="chooseProvider(option.id)"
+                            :disabled="!option.configured || batchRunning">
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-medium text-gray-900 dark:text-white" x-text="option.label"></span>
+                            <span class="block text-xs text-gray-500" x-text="'Sender ' + option.sender"></span>
+                            <span class="mt-1 block text-lg font-bold tabular-nums"
+                                :class="option.configured && option.balance !== null && option.balance <= 0 ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-300'"
+                                x-text="option.balance === null ? '—' : Number(option.balance).toLocaleString() + ' credits'"></span>
+                            <span class="block text-xs font-medium"
+                                :class="!option.configured ? 'text-amber-600' : (option.balance !== null && option.balance <= 0 ? 'text-red-600' : 'text-emerald-600')"
+                                x-text="!option.configured ? 'Not configured' : (option.balance !== null && option.balance <= 0 ? 'No credits left' : 'Ready')"></span>
+                        </span>
+                    </label>
+                </template>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">
+                The service you pick is saved for this event and used for every send here. Credits update after each send.
+            </p>
         </div>
 
         <div class="grid gap-6 lg:grid-cols-2">
@@ -340,7 +380,9 @@
             statusMessage: '',
             statusOk: true,
             testPhone: '',
-            configured: config.configured,
+            provider: config.provider,
+            providerOptions: config.providerOptions || [],
+            pinned: !!config.providerPinned,
             pendingCount: config.pendingCount,
             batchRunning: false,
             batchMode: 'pending',
@@ -412,6 +454,75 @@
                 }
             },
 
+            get configured() {
+                return this.canUseSelectedProvider;
+            },
+
+            get selectedOption() {
+                return this.providerOptions.find((item) => item.id === this.provider) || null;
+            },
+
+            get canUseSelectedProvider() {
+                return !!(this.selectedOption && this.selectedOption.configured);
+            },
+
+            get selectedLabel() {
+                return this.selectedOption ? this.selectedOption.label : 'SMS';
+            },
+
+            get selectedBalanceText() {
+                const balance = this.selectedOption ? this.selectedOption.balance : null;
+                return balance === null || balance === undefined ? '—' : Number(balance).toLocaleString();
+            },
+
+            applyProviderState(data) {
+                if (!data || !data.provider) return;
+                this.providerOptions = this.providerOptions.map((option) => (
+                    option.id === data.provider && data.balance !== undefined
+                        ? { ...option, balance: data.balance }
+                        : option
+                ));
+            },
+
+            async saveProvider(value) {
+                const res = await fetch(config.providerUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': config.csrf,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ provider: value }),
+                });
+                if (!res.ok) throw new Error('Could not save the sending service.');
+                return res.json();
+            },
+
+            async chooseProvider(id) {
+                const previous = this.provider;
+                this.provider = id;
+                try {
+                    const data = await this.saveProvider(id);
+                    this.pinned = !!data.pinned;
+                } catch (e) {
+                    this.provider = previous;
+                    this.statusOk = false;
+                    this.statusMessage = 'Could not save the sending service.';
+                }
+            },
+
+            async resetProvider() {
+                try {
+                    const data = await this.saveProvider('default');
+                    this.pinned = !!data.pinned;
+                    this.provider = data.provider;
+                    this.applyProviderState(data);
+                } catch (e) {
+                    this.statusOk = false;
+                    this.statusMessage = 'Could not save the sending service.';
+                }
+            },
+
             get canSend() {
                 return this.configured && this.selectedGuestId && this.hasPhone && !this.sending && this.previewMessage;
             },
@@ -475,9 +586,10 @@
                             'Accept': 'application/json',
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({ force: !!force, template: this.template }),
+                        body: JSON.stringify({ force: !!force, template: this.template, provider: this.provider }),
                     });
                     const data = await res.json();
+                    this.applyProviderState(data);
                     if (data.status === 'sent') {
                         this.hasSent = true;
                         this.lastSent = 'just now';
@@ -540,9 +652,11 @@
                                 limit: config.batchSize,
                                 after_id: this.batchResumeAfterId,
                                 template: this.template,
+                                provider: this.provider,
                             }),
                         });
                         const data = await res.json();
+                        this.applyProviderState(data);
                         if (!res.ok) {
                             this.batch.error = data.message || data.reason || 'Batch failed.';
                             break;
@@ -595,9 +709,11 @@
                                 limit: config.batchSize,
                                 after_id: this.batchResumeAfterId,
                                 template: this.template,
+                                provider: this.provider,
                             }),
                         });
                         const data = await res.json();
+                        this.applyProviderState(data);
                         if (!res.ok) {
                             this.batch.error = data.message || data.reason || 'Batch failed.';
                             break;
@@ -641,9 +757,11 @@
                             phone: this.testPhone,
                             guest_id: this.selectedGuestId,
                             template: this.template,
+                            provider: this.provider,
                         }),
                     });
                     const data = await res.json();
+                    this.applyProviderState(data);
                     this.statusOk = !!data.ok;
                     this.statusMessage = data.ok ? 'Test SMS sent.' : (data.error || 'Test SMS failed.');
                 } catch (e) {

@@ -35,6 +35,7 @@ Route::prefix('{event}')->group(function () {
 
     Route::get('whatsapp', [EventWhatsAppController::class, 'index'])->name('whatsapp.index');
     Route::post('whatsapp/template', [EventWhatsAppController::class, 'updateTemplate'])->name('whatsapp.template');
+    Route::post('whatsapp/provider', [EventWhatsAppController::class, 'updateProvider'])->name('whatsapp.provider');
     Route::post('whatsapp/test', [EventWhatsAppController::class, 'test'])->name('whatsapp.test');
     Route::post('whatsapp/send-batch', [EventWhatsAppController::class, 'sendBatch'])->name('whatsapp.send-batch');
     Route::post('whatsapp/download', [EventWhatsAppController::class, 'download'])->name('whatsapp.download');

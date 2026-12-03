@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\WhatsAppMessage;
 use App\Models\WhatsAppTemplate;
 
@@ -33,6 +34,28 @@ class WhatsAppGateway
         return in_array($provider, [self::PROVIDER_META, self::PROVIDER_TWILIO], true)
             ? $provider
             : self::PROVIDER_TWILIO;
+    }
+
+    /**
+     * Service an admin last chose for an event (kept so it survives a page refresh).
+     */
+    public function eventProvider(int $eventId): ?string
+    {
+        $stored = AppSetting::valueFor($this->eventKey($eventId));
+
+        return in_array($stored, [self::PROVIDER_META, self::PROVIDER_TWILIO], true) ? $stored : null;
+    }
+
+    public function setEventProvider(int $eventId, ?string $provider, ?int $userId = null): void
+    {
+        $valid = in_array($provider, [self::PROVIDER_META, self::PROVIDER_TWILIO], true);
+
+        AppSetting::store($this->eventKey($eventId), $valid ? $provider : null, $userId);
+    }
+
+    protected function eventKey(int $eventId): string
+    {
+        return 'event.'.$eventId.'.whatsapp_provider';
     }
 
     public function usesMeta(?string $requested = null): bool

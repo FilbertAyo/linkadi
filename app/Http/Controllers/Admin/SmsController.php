@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\BeemSmsService;
 use App\Services\SmsGateway;
 use App\Services\SoscomSmsService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,7 @@ class SmsController extends Controller
             'soscomSenderId' => $soscom->senderId(),
             'soscomBalance' => $soscom->getSmsBalance(),
             'activeProvider' => $gateway->activeProvider(),
+            'defaultProvider' => $gateway->defaultProvider(),
             'accountInfo' => $accountInfo,
             'analytics' => $analytics,
             'dailySeries' => $dailySeries,
@@ -103,6 +105,19 @@ class SmsController extends Controller
             'filters' => $request->only(['status', 'search']),
             'maxDaily' => max(1, (int) $dailySeries->max('total')),
         ]);
+    }
+
+    public function updateDefaultProvider(Request $request, SmsGateway $gateway): RedirectResponse
+    {
+        $this->authorizeStaff();
+
+        $validated = $request->validate([
+            'provider' => ['required', 'in:soscom,beem'],
+        ]);
+
+        $gateway->setDefaultProvider($validated['provider'], $request->user()?->id);
+
+        return back()->with('success', 'Default SMS service set to '.$gateway->label($validated['provider']).'.');
     }
 
     protected function authorizeStaff(): void

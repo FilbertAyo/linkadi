@@ -243,9 +243,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])
         ->name('transactions.index');
 
-    // SMS balances and usage. Sends use Beem until its credits reach zero, then SOSCOM.
+    // SMS balances and usage. Sends use the default service (Linkadi SMS unless changed), and fall back to the other when its credits reach zero.
     Route::get('sms', [App\Http\Controllers\Admin\SmsController::class, 'index'])
         ->name('sms.index');
+    Route::post('sms/default-provider', [App\Http\Controllers\Admin\SmsController::class, 'updateDefaultProvider'])
+        ->name('sms.default-provider');
 
     // Inventory (cards by color)
     Route::prefix('inventory')->name('inventory.')->group(function () {
@@ -347,6 +349,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             Route::get('sms', [App\Http\Controllers\Admin\EventSmsController::class, 'index'])->name('sms.index');
             Route::post('sms/template', [App\Http\Controllers\Admin\EventSmsController::class, 'updateTemplate'])->name('sms.template');
             Route::post('sms/test', [App\Http\Controllers\Admin\EventSmsController::class, 'test'])->name('sms.test');
+            Route::post('sms/provider', [App\Http\Controllers\Admin\EventSmsController::class, 'updateProvider'])->name('sms.provider');
             Route::post('sms/send-batch', [App\Http\Controllers\Admin\EventSmsController::class, 'sendBatch'])->name('sms.send-batch');
             Route::get('sms/{guest}/preview', [App\Http\Controllers\Admin\EventSmsController::class, 'preview'])->name('sms.preview');
             Route::post('sms/{guest}/send', [App\Http\Controllers\Admin\EventSmsController::class, 'send'])->name('sms.send');

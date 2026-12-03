@@ -9,6 +9,7 @@ use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\SmsLog;
 use App\Models\User;
+use App\Services\SmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -424,6 +425,61 @@ class EventSmsInvitationTest extends TestCase
             'status' => SmsLog::STATUS_SENT,
             'event_id' => $this->event->id,
         ]);
+    }
+
+    public function test_event_sms_page_shows_credits_for_the_service_in_use(): void
+    {
+        config([
+            'soscom.api_key' => 'sk_test',
+            'soscom.base_url' => 'https://sms.soscom.co.tz/api/v1',
+            'soscom.sender_id' => 'LINKADI',
+        ]);
+
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'vendors/balance')) {
+                return Http::response(['data' => ['credit_balance' => 0]], 200);
+            }
+
+            if (str_contains($request->url(), 'sms.soscom.co.tz/api/v1/balance')) {
+                return Http::response(['sms_balance' => 777], 200);
+            }
+
+            return Http::response(['unexpected' => $request->url()], 500);
+        });
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.events.sms.index', $this->event))
+            ->assertOk()
+            ->assertSee('Sending service')
+            ->assertSee('Linkadi SMS')
+            ->assertSee('Beem')
+            ->assertSee('777');
+    }
+
+    public function test_service_chosen_for_an_event_is_remembered_and_used_for_sending(): void
+    {
+        config([
+            'soscom.api_key' => 'sk_test',
+            'soscom.base_url' => 'https://sms.soscom.co.tz/api/v1',
+            'soscom.sender_id' => 'LINKADI',
+        ]);
+        $this->fakeBeemSuccess();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.sms.send', [$this->event, $this->guest]), ['provider' => 'beem'])
+            ->assertOk()
+            ->assertJson(['status' => 'sent', 'provider' => 'beem', 'balance' => 42]);
+
+        $this->assertDatabaseHas('sms_logs', [
+            'context_id' => $this->guest->id,
+            'provider' => 'beem',
+        ]);
+        $this->assertSame('beem', app(SmsGateway::class)->providerForEvent($this->event->id));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.sms.provider', $this->event), ['provider' => 'default'])
+            ->assertOk()
+            ->assertJson(['pinned' => false, 'provider' => 'soscom']);
     }
 
     public function test_send_on_guest_from_other_event_returns_404(): void

@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventStatus;
+use App\Enums\EventType;
+use App\Models\Event;
 use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\SmsGateway;
 use App\Services\SoscomSmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -39,23 +43,10 @@ class SoscomSmsTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
-    public function test_gateway_uses_beem_while_credits_remain(): void
-    {
-        $this->fakeProviders(beemBalance: 12);
-
-        $result = app(SmsGateway::class)->sendSms('0712345678', 'Hello from Linkadi');
-
-        $this->assertTrue($result['ok']);
-        $this->assertSame('beem', $result['log']->provider);
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'apisms.beem.africa/v1/send'));
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'sms.soscom.co.tz/api/v1/sms/send'));
-    }
-
-    public function test_gateway_uses_soscom_when_beem_balance_is_zero(): void
+    public function test_gateway_uses_linkadi_sms_by_default_while_credits_remain(): void
     {
         config(['soscom.sender_id' => 'LINKADI']);
-
-        $this->fakeProviders(beemBalance: 0);
+        $this->fakeProviders(beemBalance: 12);
 
         $result = app(SmsGateway::class)->sendSms('0712345678', 'Hello from Linkadi');
 
@@ -73,15 +64,28 @@ class SoscomSmsTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'apisms.beem.africa/v1/send'));
     }
 
-    public function test_gateway_stays_on_beem_when_balance_is_unknown(): void
+    public function test_gateway_falls_back_to_beem_when_linkadi_sms_credits_are_zero(): void
     {
+        $this->fakeProviders(beemBalance: 12, soscomBalance: 0);
+
+        $result = app(SmsGateway::class)->sendSms('0712345678', 'Hello from Linkadi');
+
+        $this->assertTrue($result['ok']);
+        $this->assertSame('beem', $result['log']->provider);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'sms.soscom.co.tz/api/v1/sms/send'));
+    }
+
+    public function test_gateway_stays_on_linkadi_sms_when_balance_is_unknown(): void
+    {
+        config(['soscom.sender_id' => 'LINKADI']);
+
         Http::fake(function ($request) {
-            if (str_contains($request->url(), 'vendors/balance')) {
+            if (str_contains($request->url(), 'sms.soscom.co.tz/api/v1/balance')) {
                 return Http::response(['message' => 'unavailable'], 500);
             }
 
-            if (str_contains($request->url(), 'apisms.beem.africa/v1/send')) {
-                return Http::response(['successful' => true, 'request_id' => 'beem-1'], 200);
+            if (str_contains($request->url(), '/sms/send')) {
+                return Http::response(['id' => 5, 'status' => 'queued', 'segments' => 1], 201);
             }
 
             return Http::response(['unexpected' => $request->url()], 500);
@@ -90,7 +94,49 @@ class SoscomSmsTest extends TestCase
         $result = app(SmsGateway::class)->sendSms('0712345678', 'Hello');
 
         $this->assertTrue($result['ok']);
+        $this->assertSame('soscom', $result['log']->provider);
+    }
+
+    public function test_gateway_uses_beem_when_it_is_the_chosen_default(): void
+    {
+        $this->fakeProviders(beemBalance: 12);
+        app(SmsGateway::class)->setDefaultProvider('beem');
+
+        $result = app(SmsGateway::class)->sendSms('0712345678', 'Hello');
+
+        $this->assertTrue($result['ok']);
         $this->assertSame('beem', $result['log']->provider);
+    }
+
+    public function test_event_pinned_service_overrides_the_default(): void
+    {
+        config(['soscom.sender_id' => 'LINKADI']);
+        $this->fakeProviders(beemBalance: 12);
+        $gateway = app(SmsGateway::class);
+        $pinnedEvent = $this->makeEvent();
+        $otherEvent = $this->makeEvent();
+        $gateway->setEventProvider($pinnedEvent->id, 'beem');
+
+        $pinned = $gateway->sendSms('0712345678', 'Hello', ['event_id' => $pinnedEvent->id]);
+        $other = $gateway->sendSms('0712345678', 'Hello', ['event_id' => $otherEvent->id]);
+
+        $this->assertSame('beem', $pinned['log']->provider);
+        $this->assertSame('soscom', $other['log']->provider);
+        $this->assertSame('beem', $gateway->providerForEvent($pinnedEvent->id));
+        $this->assertSame('soscom', $gateway->providerForEvent($otherEvent->id));
+    }
+
+    public function test_admin_can_change_the_default_service(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.sms.default-provider'), ['provider' => 'beem'])
+            ->assertRedirect();
+
+        $this->assertSame('beem', app(SmsGateway::class)->defaultProvider());
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.sms.default-provider'), ['provider' => 'twilio'])
+            ->assertSessionHasErrors('provider');
     }
 
     public function test_admin_sms_page_shows_both_balances_and_only_linkadi(): void
@@ -102,18 +148,18 @@ class SoscomSmsTest extends TestCase
             ->get(route('admin.sms.index'))
             ->assertOk()
             ->assertSee('Beem credits')
-            ->assertSee('SOSCOM credits')
+            ->assertSee('Linkadi SMS credits')
             ->assertSee('40')
             ->assertSee('10,104')
             ->assertSee('LINKADI')
             ->assertSee('Sending now')
-            ->assertSee('Starts when Beem credits reach zero')
+            ->assertSee('Default')
             ->assertDontSee('Send test via SOSCOM')
             ->assertDontSee('MWALIKO')
             ->assertDontSee('HARUSI');
 
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.sms.test'));
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.sms.sender'));
+        $this->assertFalse(Route::has('admin.sms.test'));
+        $this->assertFalse(Route::has('admin.sms.sender'));
     }
 
     public function test_soscom_failure_is_logged(): void
@@ -178,9 +224,23 @@ class SoscomSmsTest extends TestCase
         $this->assertSame(SmsLog::STATUS_FAILED, $result['log']->status);
     }
 
-    protected function fakeProviders(int|float $beemBalance): void
+    protected function makeEvent(): Event
     {
-        Http::fake(function ($request) use ($beemBalance) {
+        return Event::create([
+            'user_id' => $this->admin->id,
+            'event_type' => EventType::Wedding,
+            'bride_name' => 'Jane',
+            'groom_name' => 'John',
+            'title' => 'Jane & John Wedding',
+            'event_date' => now()->addMonth(),
+            'venue' => 'Dar es Salaam',
+            'status' => EventStatus::Active,
+        ]);
+    }
+
+    protected function fakeProviders(int|float $beemBalance, int|float $soscomBalance = 10104): void
+    {
+        Http::fake(function ($request) use ($beemBalance, $soscomBalance) {
             $url = $request->url();
 
             if (str_contains($url, 'vendors/balance')) {
@@ -201,7 +261,7 @@ class SoscomSmsTest extends TestCase
             }
 
             if (str_contains($url, '/balance')) {
-                return Http::response(['sms_balance' => 10104], 200);
+                return Http::response(['sms_balance' => $soscomBalance], 200);
             }
 
             if (str_contains($url, '/sms/send')) {

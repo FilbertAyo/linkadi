@@ -9,6 +9,7 @@
         'previewUrl' => \App\Support\EventWorkspace::route('whatsapp.preview', [$event, '__GUEST__']),
         'sendUrl' => \App\Support\EventWorkspace::route('whatsapp.send', [$event, '__GUEST__']),
         'batchUrl' => \App\Support\EventWorkspace::route('whatsapp.send-batch', $event),
+        'providerUrl' => \App\Support\EventWorkspace::route('whatsapp.provider', $event),
         'downloadUrl' => \App\Support\EventWorkspace::route('whatsapp.download', $event),
         'sentUrl' => \App\Support\EventWorkspace::route('whatsapp.sent', [$event, '__GUEST__']),
         'revokeUrl' => \App\Support\EventWorkspace::route('whatsapp.revoke-sent', [$event, '__GUEST__']),
@@ -429,6 +430,20 @@
             rowErrors: {},
 
             init() {
+                // Remember the chosen sending service for this event so a refresh keeps it.
+                this.$watch('provider', (value) => {
+                    if (!value || !config.providerUrl) return;
+                    fetch(config.providerUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': config.csrf,
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ provider: value }),
+                    }).catch(() => {});
+                });
+
                 try {
                     const saved = JSON.parse(sessionStorage.getItem(this.pickKey) || '[]');
                     this.picked = Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];

@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\SmsLog;
-use App\Services\BeemSmsService;
 use App\Services\EventInvitationService;
 use App\Services\EventSmsInvitationService;
+use App\Services\SmsGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class EventSmsController extends Controller
         Event $event,
         EventInvitationService $invitationService,
         EventSmsInvitationService $smsInvites,
-        BeemSmsService $beem,
+        SmsGateway $gateway,
     ): View {
         $this->authorize('sendEventSms', $event);
 
@@ -69,7 +69,6 @@ class EventSmsController extends Controller
                 ->where('event_id', $event->id)
                 ->where('context_type', Guest::class)
                 ->count(),
-            'remaining_credits' => $beem->getSmsBalance(),
             'pending' => $event->guests()
                 ->whereNotNull('phone')
                 ->where('phone', '!=', '')
@@ -77,12 +76,19 @@ class EventSmsController extends Controller
                 ->count(),
         ];
 
+        $provider = $gateway->providerForEvent($event->id);
+        $providerOptions = $this->providerOptions($gateway);
+
         return view('admin.events.sms.index', [
             'event' => $event,
             'guests' => $guests,
             'template' => $template,
             'stats' => $stats,
-            'configured' => $beem->isConfigured(),
+            'configured' => $gateway->isConfigured(),
+            'provider' => $provider,
+            'providerOptions' => $providerOptions,
+            'providerPinned' => $gateway->eventProvider($event->id) !== null,
+            'defaultProvider' => $gateway->defaultProvider(),
             'maxLength' => EventInvitationService::SMS_TEMPLATE_MAX_LENGTH,
             'templateCredits' => $smsInvites->creditsForTemplate($event, $template),
             'batchSize' => EventSmsInvitationService::BATCH_SIZE,
@@ -162,6 +168,7 @@ class EventSmsController extends Controller
         Event $event,
         Guest $guest,
         EventSmsInvitationService $smsInvites,
+        SmsGateway $gateway,
     ): JsonResponse {
         $this->authorize('sendEventSms', $event);
         abort_unless($guest->event_id === $event->id, 404);
@@ -169,7 +176,10 @@ class EventSmsController extends Controller
         $validated = $request->validate([
             'force' => ['sometimes', 'boolean'],
             'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
+            'provider' => ['nullable', 'in:soscom,beem'],
         ]);
+
+        $provider = $this->rememberProvider($gateway, $event, $validated['provider'] ?? null, $request);
 
         $result = $smsInvites->sendToGuest(
             $event,
@@ -177,18 +187,44 @@ class EventSmsController extends Controller
             $validated['template'] ?? null,
             $request->boolean('force'),
             $request->user()?->id,
+            $provider,
         );
 
         $status = $result['status'] === 'sent' ? 200 : ($result['status'] === 'skipped' ? 409 : 422);
 
-        return response()->json($result, $status);
+        return response()->json(array_merge($result, $this->providerState($gateway, $event, $provider)), $status);
     }
 
-    public function sendBatch(Request $request, Event $event, EventSmsInvitationService $smsInvites): JsonResponse
+    public function updateProvider(Request $request, Event $event, SmsGateway $gateway): JsonResponse
     {
         $this->authorize('sendEventSms', $event);
 
         $validated = $request->validate([
+            'provider' => ['required', 'in:soscom,beem,default'],
+        ]);
+
+        $gateway->setEventProvider(
+            $event->id,
+            $validated['provider'] === 'default' ? null : $validated['provider'],
+            $request->user()?->id,
+        );
+
+        return response()->json(array_merge(
+            ['pinned' => $gateway->eventProvider($event->id) !== null],
+            $this->providerState($gateway, $event, null),
+        ));
+    }
+
+    public function sendBatch(
+        Request $request,
+        Event $event,
+        EventSmsInvitationService $smsInvites,
+        SmsGateway $gateway,
+    ): JsonResponse {
+        $this->authorize('sendEventSms', $event);
+
+        $validated = $request->validate([
+            'provider' => ['nullable', 'in:soscom,beem'],
             'scope' => ['nullable', 'in:pending,selected,failed'],
             'force' => ['sometimes', 'boolean'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:25'],
@@ -213,6 +249,8 @@ class EventSmsController extends Controller
             ], 422);
         }
 
+        $provider = $this->rememberProvider($gateway, $event, $validated['provider'] ?? null, $request);
+
         $result = $smsInvites->sendBatch(
             $event,
             $guestIds,
@@ -222,16 +260,22 @@ class EventSmsController extends Controller
             (int) ($validated['after_id'] ?? 0),
             $request->user()?->id,
             $validated['template'] ?? null,
+            $provider,
         );
 
-        return response()->json($result);
+        return response()->json(array_merge($result, $this->providerState($gateway, $event, $provider)));
     }
 
-    public function test(Request $request, Event $event, EventSmsInvitationService $smsInvites): JsonResponse
-    {
+    public function test(
+        Request $request,
+        Event $event,
+        EventSmsInvitationService $smsInvites,
+        SmsGateway $gateway,
+    ): JsonResponse {
         $this->authorize('sendEventSms', $event);
 
         $validated = $request->validate([
+            'provider' => ['nullable', 'in:soscom,beem'],
             'phone' => ['required', 'string', 'max:20'],
             'guest_id' => ['nullable', 'string'],
             'template' => ['nullable', 'string', 'max:'.EventInvitationService::SMS_TEMPLATE_MAX_LENGTH],
@@ -243,14 +287,64 @@ class EventSmsController extends Controller
             abort_unless($guest !== null, 404);
         }
 
+        $provider = $this->rememberProvider($gateway, $event, $validated['provider'] ?? null, $request);
+
         $result = $smsInvites->sendTest(
             $event,
             $validated['phone'],
             $guest,
             $validated['template'] ?? null,
             $request->user()?->id,
+            $provider,
         );
 
-        return response()->json($result, $result['ok'] ? 200 : 422);
+        return response()->json(
+            array_merge($result, $this->providerState($gateway, $event, $provider)),
+            $result['ok'] ? 200 : 422,
+        );
+    }
+
+    /**
+     * Keep the service the admin chose for this event so it survives a page refresh.
+     */
+    protected function rememberProvider(SmsGateway $gateway, Event $event, ?string $provider, Request $request): ?string
+    {
+        if ($provider !== null) {
+            $gateway->setEventProvider($event->id, $provider, $request->user()?->id);
+        }
+
+        return $provider;
+    }
+
+    /**
+     * Service used for this event and its credits right now.
+     *
+     * @return array{provider: string, provider_label: string, balance: float|null}
+     */
+    protected function providerState(SmsGateway $gateway, Event $event, ?string $provider): array
+    {
+        $provider ??= $gateway->providerForEvent($event->id);
+
+        return [
+            'provider' => $provider,
+            'provider_label' => $gateway->label($provider),
+            'balance' => $gateway->balance($provider),
+        ];
+    }
+
+    /**
+     * @return list<array{id: string, label: string, sender: string, configured: bool, balance: float|null}>
+     */
+    protected function providerOptions(SmsGateway $gateway): array
+    {
+        return collect([SmsGateway::PROVIDER_SOSCOM, SmsGateway::PROVIDER_BEEM])
+            ->map(fn (string $id) => [
+                'id' => $id,
+                'label' => $gateway->label($id),
+                'sender' => $gateway->senderId($id),
+                'configured' => $gateway->isProviderConfigured($id),
+                'balance' => $gateway->balance($id),
+            ])
+            ->all();
     }
 }

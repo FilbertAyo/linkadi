@@ -70,7 +70,7 @@ class EventSmsInvitationService
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string, length?: int}
      */
-    public function sendToGuest(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId): array
+    public function sendToGuest(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId, ?string $provider = null): array
     {
         abort_unless($guest->event_id === $event->id, 404);
 
@@ -85,7 +85,7 @@ class EventSmsInvitationService
         }
 
         try {
-            return $this->sendToGuestLocked($event, $guest, $template, $force, $userId);
+            return $this->sendToGuestLocked($event, $guest, $template, $force, $userId, $provider);
         } finally {
             $lock->release();
         }
@@ -103,6 +103,7 @@ class EventSmsInvitationService
         int $afterId,
         ?int $userId,
         ?string $template,
+        ?string $provider = null,
     ): array {
         $limit = max(1, min($limit, 25));
 
@@ -118,7 +119,7 @@ class EventSmsInvitationService
         $failed = 0;
 
         foreach ($guests as $guest) {
-            $row = $this->sendToGuest($event, $guest, $template, $force, $userId);
+            $row = $this->sendToGuest($event, $guest, $template, $force, $userId, $provider);
             $results[] = array_merge($row, ['name' => $guest->full_name]);
 
             match ($row['status']) {
@@ -148,7 +149,7 @@ class EventSmsInvitationService
      *
      * @return array{ok: bool, error: ?string, message: ?string}
      */
-    public function sendTest(Event $event, string $phone, ?Guest $guest, ?string $template, ?int $userId): array
+    public function sendTest(Event $event, string $phone, ?Guest $guest, ?string $template, ?int $userId, ?string $provider = null): array
     {
         $normalized = $this->sms->normalizePhone($phone);
         if ($normalized === null) {
@@ -188,6 +189,7 @@ class EventSmsInvitationService
             'user_id' => $userId,
             'context_type' => Event::class,
             'context_id' => $event->id,
+            'provider' => $provider,
         ]);
 
         return [
@@ -230,12 +232,20 @@ class EventSmsInvitationService
     /**
      * @return array{status: string, reason: ?string, guest_id: string, phone?: ?string, length?: int}
      */
-    protected function sendToGuestLocked(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId): array
+    protected function sendToGuestLocked(Event $event, Guest $guest, ?string $template, bool $force, ?int $userId, ?string $provider = null): array
     {
         if (! $this->sms->isConfigured()) {
             return [
                 'status' => 'failed',
                 'reason' => 'SMS is not configured.',
+                'guest_id' => $guest->uuid,
+            ];
+        }
+
+        if ($provider !== null && ! $this->sms->isProviderConfigured($provider)) {
+            return [
+                'status' => 'failed',
+                'reason' => $this->sms->label($provider).' is not configured.',
                 'guest_id' => $guest->uuid,
             ];
         }
@@ -286,6 +296,7 @@ class EventSmsInvitationService
             'context_id' => $guest->id,
             'event_id' => $event->id,
             'user_id' => $userId,
+            'provider' => $provider,
         ]);
 
         if (! $result['ok']) {

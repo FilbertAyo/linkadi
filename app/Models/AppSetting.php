@@ -35,6 +35,30 @@ class AppSetting extends Model
         return filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 
+    public static function valueFor(string $key): ?string
+    {
+        $value = static::query()->where('key', $key)->value('value');
+
+        return $value === null || $value === '' ? null : (string) $value;
+    }
+
+    /**
+     * Store a value, or remove the setting when the value is null.
+     */
+    public static function store(string $key, ?string $value, ?int $updatedBy = null): void
+    {
+        if ($value === null) {
+            static::query()->where('key', $key)->delete();
+
+            return;
+        }
+
+        static::updateOrCreate(
+            ['key' => $key],
+            ['value' => $value, 'updated_by' => $updatedBy]
+        );
+    }
+
     public static function setAdminEmailOtpEnabled(bool $enabled, ?int $updatedBy = null): self
     {
         return static::updateOrCreate(

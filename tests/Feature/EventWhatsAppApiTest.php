@@ -239,6 +239,26 @@ class EventWhatsAppApiTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.twilio.com'));
     }
 
+    public function test_chosen_whatsapp_service_is_remembered_after_refresh(): void
+    {
+        config(['whatsapp.provider' => 'twilio']);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.provider', $this->event), ['provider' => 'meta'])
+            ->assertOk()
+            ->assertJson(['provider' => 'meta']);
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.events.whatsapp.index', $this->event))
+            ->assertOk();
+
+        $this->assertSame('meta', $response->viewData('provider'));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.events.whatsapp.provider', $this->event), ['provider' => 'nope'])
+            ->assertUnprocessable();
+    }
+
     public function test_first_send_records_invitation_and_whatsapp_message(): void
     {
         $this->fakeTwilioSuccess();
