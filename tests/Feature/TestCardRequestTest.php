@@ -11,7 +11,6 @@ use App\Models\SampleInvitation;
 use App\Models\SmsLog;
 use App\Models\TestCardRequest;
 use App\Models\User;
-use App\Models\WhatsAppTemplate;
 use App\Services\EventStatusLifecycleService;
 use App\Services\TestCardService;
 use App\Support\SalesWhatsApp;
@@ -457,20 +456,21 @@ class TestCardRequestTest extends TestCase
                 return Http::response(['successful' => true, 'request_id' => 'req-123'], 200);
             }
 
-            if (str_contains($request->url(), 'api.twilio.com')) {
-                return Http::response(['sid' => 'SMtest123', 'status' => 'queued'], 201);
+            if (str_contains($request->url(), 'graph.facebook.com')) {
+                return Http::response([
+                    'messages' => [['id' => 'wamid.TESTCARD123']],
+                ], 200);
             }
 
             return Http::response(['unexpected' => $request->url()], 500);
         });
 
         config([
-            'twilio.account_sid' => 'ACtestsid',
-            'twilio.auth_token' => 'test-token',
-            'twilio.api_base_url' => 'https://api.twilio.com',
-            'twilio.link_base_url' => 'https://www.linkadi.co.tz',
-            'twilio.whatsapp.from' => 'whatsapp:+14155238886',
-            'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
+            'whatsapp.provider' => 'twilio',
+            'whatsapp.meta.access_token' => 'meta-test-token',
+            'whatsapp.meta.phone_number_id' => '1301140976422994',
+            'whatsapp.meta.api_base_url' => 'https://graph.facebook.com',
+            'whatsapp.meta.api_version' => 'v21.0',
         ]);
 
         $this->postJson(route('test-card.store'), [
@@ -493,10 +493,16 @@ class TestCardRequestTest extends TestCase
             'channel' => 'whatsapp',
         ]);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.twilio.com')
-            && ($request->data()['ContentSid'] ?? null) === WhatsAppTemplate::query()
-                ->where('name', TestCardService::WHATSAPP_TEMPLATE)
-                ->value('content_sid'));
+        Http::assertSent(function ($request) {
+            if (! str_contains($request->url(), 'graph.facebook.com')) {
+                return false;
+            }
+
+            $data = $request->data();
+
+            return ($data['template']['name'] ?? null) === TestCardService::WHATSAPP_TEMPLATE;
+        });
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.twilio.com'));
 
         $this->actingAs($this->admin)
             ->get(route('admin.event-settings.sample-cards.index'))
@@ -512,10 +518,12 @@ class TestCardRequestTest extends TestCase
                 return Http::response(['successful' => true, 'request_id' => 'req-123'], 200);
             }
 
-            if (str_contains($request->url(), 'api.twilio.com')) {
+            if (str_contains($request->url(), 'graph.facebook.com')) {
                 return Http::response([
-                    'code' => 63003,
-                    'message' => 'Channel could not find To address',
+                    'error' => [
+                        'code' => 131026,
+                        'message' => 'Message undeliverable.',
+                    ],
                 ], 400);
             }
 
@@ -523,12 +531,11 @@ class TestCardRequestTest extends TestCase
         });
 
         config([
-            'twilio.account_sid' => 'ACtestsid',
-            'twilio.auth_token' => 'test-token',
-            'twilio.api_base_url' => 'https://api.twilio.com',
-            'twilio.link_base_url' => 'https://www.linkadi.co.tz',
-            'twilio.whatsapp.from' => 'whatsapp:+14155238886',
-            'twilio.whatsapp.messaging_service_sid' => 'MGtestservice',
+            'whatsapp.provider' => 'twilio',
+            'whatsapp.meta.access_token' => 'meta-test-token',
+            'whatsapp.meta.phone_number_id' => '1301140976422994',
+            'whatsapp.meta.api_base_url' => 'https://graph.facebook.com',
+            'whatsapp.meta.api_version' => 'v21.0',
         ]);
 
         $this->postJson(route('test-card.store'), [

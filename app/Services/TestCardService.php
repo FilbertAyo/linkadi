@@ -185,6 +185,7 @@ class TestCardService
 
     /**
      * WhatsApp is best-effort: SMS already succeeded, and numbers not on WhatsApp are skipped.
+     * Landing test cards always use Meta Cloud API (not Twilio).
      */
     protected function dispatchWhatsApp(TestCardRequest $row, Guest $guest): void
     {
@@ -194,7 +195,9 @@ class TestCardService
             return;
         }
 
-        if (! $this->whatsapp->isConfigured()) {
+        $provider = WhatsAppGateway::PROVIDER_META;
+
+        if (! $this->whatsapp->isConfigured($provider)) {
             return;
         }
 
@@ -204,7 +207,14 @@ class TestCardService
             ->value('id');
 
         try {
-            $result = $this->whatsappInvites->sendToGuest($guest->event, $guest, $templateId, false, null);
+            $result = $this->whatsappInvites->sendToGuest(
+                $guest->event,
+                $guest,
+                $templateId,
+                false,
+                null,
+                $provider,
+            );
 
             if ($result['status'] !== 'sent') {
                 Log::info('Test card WhatsApp not sent', [
